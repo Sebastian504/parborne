@@ -58,4 +58,4 @@ jobs:
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           PROJECT: ${{ vars.SUPABASE_PROJECT_ID || secrets.SUPABASE_PROJECT_ID }}
-        run: npx --yes "$CLI" functions deploy --project-ref "$PROJECT" --use-api
+        run: npx --yes "$CLI" functions deploy --remote="$PROJECT" --use-api --yes
