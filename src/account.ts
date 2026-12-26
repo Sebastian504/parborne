@@ -3,6 +3,7 @@
  * client is made when first needed, and does not renew the session by itself.
  */
 import type { SupabaseClient } from '@supabase/supabase-js';
+import type { Upload } from './serverCheck';
 
 export interface ServerConfig {
   url: string;
@@ -21,6 +22,17 @@ export interface Passkey {
   label: string;
   created: string;
   lastUsed?: string;
+}
+
+/** A race as the server has it */
+export interface Uploaded {
+  rideId: string;
+  /** From the server's own ride over the course, s */
+  seconds: number;
+  /** Absent for a calibration race, and while the ability was not measured */
+  par?: number;
+  score?: number;
+  unofficial?: 'provisional' | 'far';
 }
 
 export const passkeysSupported = (): boolean =>
@@ -181,6 +193,40 @@ export class Accounts {
     await this.userId();
     const { error } = await (await this.server()).auth.passkey.delete({ passkeyId });
     if (error) throw explain(error);
+  }
+
+  async uploads(): Promise<Uploaded[]> {
+    await this.userId();
+    const { data, error } = await (
+      await this.server()
+    )
+      .from('races')
+      .select('ride_id, seconds, par, score, unofficial');
+    if (error) throw explain(error);
+    return (data ?? []).map((r) => ({
+      rideId: r.ride_id,
+      seconds: r.seconds,
+      par: r.par ?? undefined,
+      score: r.score ?? undefined,
+      unofficial: r.unofficial ?? undefined,
+    }));
+  }
+
+  /** The server rides the power itself, and keeps the race (FR-30.6) */
+  async upload(race: Upload): Promise<void> {
+    await this.userId();
+    const { error } = await (await this.server()).functions.invoke('upload-race', { body: race });
+    if (!error) return;
+    // the function says why in its reply
+    const reply = (error as { context?: unknown }).context;
+    const said =
+      reply instanceof Response
+        ? await reply.json().then(
+            (b: { error?: string }) => b.error,
+            () => undefined,
+          )
+        : undefined;
+    throw new Error(said ?? 'The upload did not reach the server. Try again later.');
   }
 
   private async userId(): Promise<string> {

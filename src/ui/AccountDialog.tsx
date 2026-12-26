@@ -7,13 +7,19 @@ import {
   type Accounts,
   type Passkey,
 } from '../account';
+import type { Controller } from '../controller';
 import { backdrop } from './backdrop';
 import { ConfirmDialog } from './ConfirmDialog';
+import { UploadList } from './UploadList';
 
 const day = (iso: string) => new Date(iso).toLocaleDateString();
 
 /** Sign in with a passkey or an e-mailed code, pick a display name, manage passkeys, and sign out */
-export function AccountDialog(props: { accounts: Accounts; onClose: () => void }) {
+export function AccountDialog(props: {
+  controller: Controller;
+  accounts: Accounts;
+  onClose: () => void;
+}) {
   const accounts = props.accounts;
   const [account, setAccount] = useState(() => accounts.remembered());
   const [email, setEmail] = useState('');
@@ -138,7 +144,7 @@ export function AccountDialog(props: { accounts: Accounts; onClose: () => void }
             </label>
             <p class="hint">
               Your e-mail address and display name are stored with Supabase, which runs our server.
-              Nothing about your rides is sent.{' '}
+              No ride is sent unless you upload it.{' '}
               <a href={`${import.meta.env.BASE_URL}privacy.html`} target="_blank" rel="noopener">
                 Privacy notice
               </a>
@@ -243,6 +249,7 @@ export function AccountDialog(props: { accounts: Accounts; onClose: () => void }
                 </div>
               </>
             )}
+            <UploadList c={props.controller} accounts={accounts} />
             {message}
             <div class="row">
               <button disabled={busy} onClick={signOut}>

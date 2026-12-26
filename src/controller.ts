@@ -1,4 +1,5 @@
 import { stateOf, valuesAt } from './ability';
+import { localRaces, testsOf, type LocalRace } from './raceUpload';
 import {
   brokenEffort,
   MIN_SHORT_S,
@@ -1701,6 +1702,12 @@ export class Controller {
   async deleteRide(id: string): Promise<void> {
     await this.opts.store.deleteFromHistory(id);
     await this.boards.deleteCalibration(id).catch((e: unknown) => this.log(message(e)));
+  }
+
+  /** The races and test efforts that can be uploaded to the server (FR-30.5) */
+  async localRaces(): Promise<LocalRace[]> {
+    const tests = testsOf(this.profile.profile.efforts, await this.history());
+    return localRaces(await this.boards.all(), await this.boards.calibrations(), tests);
   }
 
   /** Adds the recordings of races from before they were kept, while their rides are still there */

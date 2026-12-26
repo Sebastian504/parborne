@@ -1,0 +1,116 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { parOf, steadyRide, totalOf } from '../src/par';
+import { bodyOf } from '../src/physics';
+import { courseOf } from '../src/race';
+import { parseRouteText, type Route } from '../src/route';
+import { testsOf } from '../src/raceUpload';
+import { abilityFrom, invalid, judge, judgeTest, type Past, type Upload } from '../src/serverCheck';
+import type { Ride } from '../src/types';
+
+const course = (file: string): Route => {
+  const text = readFileSync(`routes/${file}.gpx`, 'utf8');
+  const r = parseRouteText(text, file, new DOMParser());
+  if (!r.ok) throw new Error(r.error);
+  return r.value.route;
+};
+
+const setup = { riderMass: 75, bikeMass: 10, cda: 0.32, crr: 0.004 };
+const DAY = 86_400_000;
+const T0 = Date.UTC(2026, 9, 1);
+
+/** A race at a steady power, as the app would upload it */
+function race(route: Route, watts: number, over: Partial<Upload> = {}): Upload {
+  const seconds = totalOf(steadyRide(route, watts, bodyOf(setup)));
+  return {
+    kind: 'race',
+    rideId: 'r1',
+    route: 'builtin:tokyo',
+    course: courseOf(route),
+    date: T0 + 10 * DAY,
+    seconds,
+    model: 1,
+    ...setup,
+    power: new Array(Math.floor(seconds)).fill(watts),
+    ...over,
+  };
+}
+
+const past: Past[] = [
+  { kind: 'short', date: T0, seconds: 180, efforts: [{ seconds: 180, watts: 300 }] },
+  { kind: 'long', date: T0 + DAY, seconds: 720, efforts: [{ seconds: 720, watts: 250 }] },
+];
+
+describe('server check (FR-30.6)', () => {
+  const tokyo = course('Tokyo');
+
+  it('gets the time the app had, within 0.5 %', () => {
+    const u = race(tokyo, 250);
+    const v = judge(u, tokyo, past);
+    expect(v.ok && Math.abs(v.seconds - u.seconds) / u.seconds).toBeLessThan(0.005);
+  });
+
+  it('measures the ability from the two calibration races alone', () => {
+    expect(abilityFrom(past.slice(0, 1), T0 + 5 * DAY)).toBeUndefined();
+    const a = abilityFrom(past, T0 + 5 * DAY)!;
+    expect(a.measured).toBe(true);
+    expect(Math.round(a.cp)).toBe(233);
+    // nothing from the day of the race or later counts
+    expect(abilityFrom(past, T0)).toBeUndefined();
+  });
+
+  it('scores against par, and not at all without a measurement', () => {
+    const u = race(tokyo, 250);
+    const v = judge(u, tokyo, past);
+    if (!v.ok || !v.scored) throw new Error('not scored');
+    const par = parOf(tokyo, abilityFrom(past, u.date)!, bodyOf(setup)).seconds;
+    expect(v.scored.par).toBeCloseTo(par, 0);
+    expect(v.scored.score).toBeCloseTo((v.seconds - v.scored.par) / v.scored.par, 6);
+    const none = judge(u, tokyo, []);
+    expect(none.ok && none.scored).toBeFalsy();
+  });
+
+  it('does not rank a ride far above the ability', () => {
+    const v = judge(race(tokyo, 400), tokyo, past);
+    expect(v.ok && v.scored?.unofficial).toBe('far');
+  });
+
+  it('refuses a time the power does not give, and another course', () => {
+    const u = race(tokyo, 250);
+    expect(judge({ ...u, seconds: u.seconds * 0.9 }, tokyo, past).ok).toBe(false);
+    expect(judge({ ...u, power: u.power.slice(0, 60) }, tokyo, past).ok).toBe(false);
+    expect(judge({ ...u, course: 'other' }, tokyo, past).ok).toBe(false);
+  });
+
+  it('refuses an upload that is not as expected', () => {
+    const u = race(tokyo, 250);
+    const now = T0 + 20 * DAY;
+    expect(invalid(u, now)).toBeUndefined();
+    expect(invalid(null, now)).toBeDefined();
+    expect(invalid({ ...u, route: 'builtin:etna' }, now)).toBeDefined();
+    expect(invalid({ ...u, riderMass: 5 }, now)).toBeDefined();
+    expect(invalid({ ...u, power: [9999] }, now)).toBeDefined();
+    expect(invalid({ ...u, model: 0 }, now)).toBeDefined();
+    expect(invalid({ ...u, date: now + 2 * DAY }, now)).toBeDefined();
+  });
+
+  it('takes a test effort cut out of its ride, in place of a calibration race', () => {
+    const end = T0 + 600_000;
+    const ride = {
+      id: 'x',
+      startedAt: T0,
+      samples: Array.from({ length: 601 }, (_, i) => ({ t: T0 + i * 1000, power: 300 })),
+      ftpResults: [{ kind: 'cp', seconds: 180 }],
+    } as unknown as Ride;
+    const effort = { id: 'e', seconds: 180, watts: 300, at: new Date(end).toISOString() };
+    const [test] = testsOf([{ ...effort, source: 'ride' }], [ride]);
+    expect(test!.upload).toMatchObject({ kind: 'short', rideId: 'x:short', seconds: 180 });
+    expect(test!.upload.power).toHaveLength(180);
+    expect(invalid(test!.upload, T0 + DAY)).toBeUndefined();
+    expect(invalid({ ...test!.upload, kind: 'long' }, T0 + DAY)).toBeDefined();
+    const v = judgeTest(test!.upload);
+    expect(v.ok && v.efforts[v.efforts.length - 1]).toMatchObject({ seconds: 180, watts: 300 });
+    expect(testsOf([{ ...effort, source: 'entered' }], [ride])).toEqual([]);
+    expect(testsOf([{ ...effort, source: 'ride' }], [])).toEqual([]);
+  });
+});

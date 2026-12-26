@@ -6,6 +6,7 @@
   "description": "Parborne, a browser trainer app: virtual gearing for a smart trainer over Web Bluetooth FTMS",
   "scripts": {
     "docs": "node scripts/build-docs.mjs",
+    "server": "node scripts/build-server.mjs",
     "predev": "npm run docs",
     "dev": "vite",
     "build": "npm run docs && tsc --noEmit && vite build",

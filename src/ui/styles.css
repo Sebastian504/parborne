@@ -390,6 +390,21 @@ button.primary {
 .passkeys li .hint {
   display: block;
 }
+.uploads {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.uploads li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 0;
+}
+.uploads li span span {
+  display: block;
+}
 
 .panel form {
   display: flex;

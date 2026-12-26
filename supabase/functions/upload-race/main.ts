@@ -1,0 +1,135 @@
+/**
+ * The upload of one race (FR-30.5, FR-30.6). Bundled with the app's code into `index.js` by
+ * `npm run server`, as the server scores a race with the same code as the app.
+ *
+ * The secret key is read from the variables Supabase provides to its functions.
+ */
+import { createClient } from 'npm:@supabase/supabase-js@2.121.0';
+import { routeFromFile } from '../../../src/route';
+import {
+  invalid,
+  judge,
+  judgeTest,
+  TEST_ROUTE,
+  type Past,
+  type Upload,
+} from '../../../src/serverCheck';
+
+declare const Deno: {
+  env: { get(name: string): string | undefined };
+  serve(handler: (req: Request) => Promise<Response>): void;
+};
+
+/** The courses are those the app itself is served with */
+const COURSES_AT = 'https://app.parborne.com/routes/';
+
+const CORS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+};
+
+const reply = (status: number, body: unknown) => Response.json(body, { status, headers: CORS });
+const refuse = (error: string, status = 422) => reply(status, { error });
+
+function secretKey(): string {
+  const keys = Deno.env.get('SUPABASE_SECRET_KEYS');
+  return keys ? JSON.parse(keys).default : Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+}
+
+async function courseRoute(id: string) {
+  const res = await fetch(`${COURSES_AT}${id.replace(/^builtin:/, '')}.json`);
+  if (!res.ok) throw new Error(`the course could not be loaded (${res.status})`);
+  const r = routeFromFile(await res.json());
+  if (!r.ok) throw new Error(r.error);
+  return r.value.route;
+}
+
+async function packed(value: unknown): Promise<string> {
+  const stream = new Blob([JSON.stringify(value)])
+    .stream()
+    .pipeThrough(new CompressionStream('gzip'));
+  const bytes = new Uint8Array(await new Response(stream).arrayBuffer());
+  return btoa(Array.from(bytes, (b) => String.fromCharCode(b)).join(''));
+}
+
+async function upload(req: Request): Promise<Response> {
+  const server = createClient(Deno.env.get('SUPABASE_URL')!, secretKey(), {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  const token = req.headers.get('Authorization')?.replace(/^Bearer /, '') ?? '';
+  const { data: auth } = await server.auth.getUser(token);
+  if (!auth?.user) return refuse('You are signed out. Sign in again.', 401);
+  const rider = auth.user.id;
+
+  const u = (await req.json().catch(() => null)) as Upload | null;
+  const why = invalid(u, Date.now());
+  if (why || !u) return refuse(why ?? 'Nothing was sent.');
+
+  const profile = await server.from('profiles').select('id').eq('id', rider).maybeSingle();
+  if (profile.error) throw new Error(profile.error.message);
+  if (!profile.data) return refuse('Choose a display name first.');
+
+  const earlier = await server
+    .from('races')
+    .select('ride_id, kind, ridden_at, seconds, efforts')
+    .eq('rider', rider);
+  if (earlier.error) throw new Error(earlier.error.message);
+  if (earlier.data.some((r) => r.ride_id === u.rideId)) {
+    return refuse('This race has been uploaded already.', 409);
+  }
+  const past: Past[] = earlier.data.map((r) => ({
+    kind: r.kind,
+    date: Date.parse(r.ridden_at),
+    seconds: r.seconds,
+    efforts: r.efforts,
+  }));
+
+  const test = u.route === TEST_ROUTE;
+  const verdict = test ? judgeTest(u) : judge(u, await courseRoute(u.route), past);
+  if (!verdict.ok) return refuse(verdict.error);
+  const s = verdict.scored;
+  const row = {
+    rider,
+    ride_id: u.rideId,
+    kind: u.kind,
+    route: u.route,
+    course: u.course ?? '',
+    ridden_at: new Date(u.date).toISOString(),
+    seconds: verdict.seconds,
+    claimed_seconds: u.seconds,
+    efforts: verdict.efforts,
+    par: s?.par,
+    score: s?.score,
+    share: s?.share,
+    equivalent: s?.equivalent,
+    cp: s?.cp,
+    wprime_kj: s?.wprimeKj,
+    par_version: s?.parVersion,
+    unofficial: s?.unofficial,
+    model: u.model,
+    rider_mass: u.riderMass,
+    bike_mass: u.bikeMass,
+    cda: u.cda,
+    crr: u.crr,
+    // only a race's seconds are kept: of any other ride just the best efforts
+    recording: test ? null : await packed({ power: u.power, heartRate: u.heartRate }),
+  };
+  const saved = await server.from('races').insert(row);
+  if (saved.error) throw new Error(saved.error.message);
+  return reply(200, {
+    seconds: verdict.seconds,
+    ...(s && { par: s.par, score: s.score, unofficial: s.unofficial }),
+  });
+}
+
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
+  if (req.method !== 'POST') return refuse('Not found.', 404);
+  try {
+    return await upload(req);
+  } catch (e) {
+    console.error(e);
+    return refuse('The server could not handle the upload. Try again later.', 500);
+  }
+});

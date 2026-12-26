@@ -1004,7 +1004,7 @@ export function App({
       )}
 
       {showAccount && accounts && (
-        <AccountDialog accounts={accounts} onClose={() => setShowAccount(false)} />
+        <AccountDialog controller={c} accounts={accounts} onClose={() => setShowAccount(false)} />
       )}
 
       {showAbout && <AboutDialog onClose={() => setShowAbout(false)} />}

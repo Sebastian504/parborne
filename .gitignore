@@ -48,3 +48,6 @@ tmp/
 
 # Long-term v2 PRDs, not published yet
 specs/longterm-v2/
+
+# Server functions bundled by scripts/build-server.mjs
+supabase/functions/*/index.js

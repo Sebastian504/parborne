@@ -251,10 +251,11 @@ A coach that cannot see your folder can give you a link. Clicking it opens the a
 
 ### Account
 
-An account is optional. It is meant for global boards, which are still being built, so for now it only holds your display name.
+An account is optional. It is meant for global boards, which are still being built. For now you can set a display name and upload your races.
 
 - **Sign up:** **☰ → Account**, enter your e-mail address, and type the code that is mailed to you. Then pick a display name.
 - **Passkey:** while signed in, **Add a passkey** lets you sign in later with your fingerprint, face, screen lock, or password manager. An e-mail code always works too.
+- **Upload:** while signed in, **Account** lists your calibration and course races, and your 2 to 5 and 10 to 20 minute test efforts. The server rides the power itself and scores it from your uploaded races, so upload a short and a long calibration race or test effort first. A race with a pause or a lost connection is refused. Heart rate is only sent if you tick the box.
 - **Sign out** forgets the account in this browser. Your rides stay.
 - To have your account deleted, see the [privacy notice](privacy.html).
 

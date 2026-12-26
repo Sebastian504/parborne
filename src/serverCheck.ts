@@ -1,0 +1,247 @@
+/**
+ * The server's check of an uploaded race (FR-30.6): it rides the power on its own copy of the
+ * course, works out the rider's ability from the earlier uploads, and scores the race with the
+ * same code as the app. Pure: the server's glue is in `supabase/functions/`.
+ */
+import {
+  bestAverage,
+  fitAbility,
+  measuredAbility,
+  PROVISIONAL_AFTER_DAYS,
+  rideEfforts,
+  stateOf,
+  valuesAt,
+  withEfforts,
+  type Ability,
+  type Effort,
+} from './ability';
+import { bandOf } from './powerProfile';
+import { RACE_COURSES } from './courses';
+import { equivalentPower, PAR_VERSION, parOf } from './par';
+import { bodyOf, ride, SPEED_MODEL_VERSION } from './physics';
+import { courseOf } from './race';
+import { gradientAt, headwindAt, type Route } from './route';
+import { scoreOf, shareOf, unofficialOf } from './score';
+
+export type UploadKind = 'race' | 'short' | 'long';
+
+/** The `route` of an effort of the test workout, which has no course */
+export const TEST_ROUTE = 'test';
+
+export interface Upload {
+  /** 'short' and 'long' are the calibration races, and the test efforts that stand in for them */
+  kind: UploadKind;
+  rideId: string;
+  /** Library id of the course, or `TEST_ROUTE` */
+  route: string;
+  /** Unix ms of the Start, or of the end of a test effort */
+  date: number;
+  /** The time the app measured, or the length of the test effort, s */
+  seconds: number;
+  /** The course's fingerprint (FR-25.1), the speed model, and the setup: a race has them all */
+  course?: string;
+  model?: number;
+  riderMass?: number;
+  bikeMass?: number;
+  cda?: number;
+  crr?: number;
+  power: (number | null)[];
+  /** Absent without the rider's consent */
+  heartRate?: (number | null)[];
+}
+
+/** How far the server's time may be from the app's */
+export const TIME_TOLERANCE = 0.01;
+const MAX_SECONDS = 6 * 3600;
+const DAY = 86_400_000;
+
+const within = (v: unknown, min: number, max: number) =>
+  typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max;
+
+const series = (v: unknown, max: number) =>
+  Array.isArray(v) &&
+  v.length > 0 &&
+  v.length <= MAX_SECONDS &&
+  v.every((x) => x === null || within(x, 0, max));
+
+/** Why an upload is refused as it stands; undefined when it can be checked */
+export function invalid(u: Partial<Upload> | null, now: number): string | undefined {
+  const bad = 'This upload is not as expected. Update the app.';
+  if (!u || typeof u !== 'object') return bad;
+  if (u.kind !== 'race' && u.kind !== 'short' && u.kind !== 'long') return bad;
+  if (typeof u.rideId !== 'string' || !u.rideId || u.rideId.length > 100) return bad;
+  const day = within(u.date, Date.UTC(2026, 0, 1), now + DAY);
+  const heart = u.heartRate === undefined || series(u.heartRate, 250);
+  if (u.route === TEST_ROUTE) {
+    const effort =
+      day &&
+      heart &&
+      within(u.seconds, 60, MAX_SECONDS) &&
+      u.kind === bandOf(u.seconds!) &&
+      series(u.power, 2500) &&
+      Math.abs(u.power!.length - u.seconds!) <= 2;
+    return effort ? undefined : bad;
+  }
+  if (typeof u.route !== 'string' || !RACE_COURSES.includes(u.route)) {
+    return 'This is not a race course.';
+  }
+  if (u.model !== SPEED_MODEL_VERSION) {
+    return 'The race was ridden with another version of the speed model. Update the app.';
+  }
+  const sound =
+    typeof u.course === 'string' &&
+    day &&
+    within(u.seconds, 30, MAX_SECONDS) &&
+    within(u.riderMass, 30, 200) &&
+    within(u.bikeMass, 3, 40) &&
+    within(u.cda, 0.15, 0.8) &&
+    within(u.crr, 0.001, 0.02) &&
+    series(u.power, 2500) &&
+    heart;
+  return sound ? undefined : bad;
+}
+
+/**
+ * The time the speed model needs for the course with this power each second. Undefined when the
+ * power does not get the rider to the end.
+ */
+export function timeFromPower(
+  route: Route,
+  power: readonly (number | null)[],
+  body: ReturnType<typeof bodyOf>,
+): number | undefined {
+  let x = 0;
+  let speed = 0;
+  for (let i = 0; i < power.length; i++) {
+    const m = ride(body, speed, power[i] ?? 0, gradientAt(route, x) / 100, headwindAt(route, x), 1);
+    if (x + m.distance >= route.length) return i + (route.length - x) / m.distance;
+    x += m.distance;
+    speed = m.speed;
+  }
+  // the recording is in whole seconds: it may end a moment before the line
+  if (x < route.length * 0.99 || speed <= 0) return undefined;
+  return power.length + (route.length - x) / speed;
+}
+
+/** One earlier upload, as far as the ability needs it */
+export interface Past {
+  kind: UploadKind;
+  date: number;
+  seconds: number;
+  efforts: Effort[];
+}
+
+/** The average of the whole race, which a calibration measures from */
+export function wholeEffort(u: Upload, seconds: number): Effort {
+  const sum = u.power.reduce<number>((a, p) => a + (p ?? 0), 0);
+  return { seconds, watts: Math.round(sum / u.power.length) };
+}
+
+/** What this upload adds to the ability: its best efforts, and the race as one of its own length */
+export function effortsOf(u: Upload, seconds: number): Effort[] {
+  const power = u.power.map((p) => p ?? undefined);
+  const race = wholeEffort(u, seconds);
+  return [
+    ...rideEfforts(power),
+    { ...race, raises: seconds < 300 ? ('wprime' as const) : ('cp' as const) },
+  ].filter((e) => bestAverage(power, Math.floor(e.seconds)) !== undefined);
+}
+
+/** The rider's ability from the uploads before `at`, oldest first, by the rules of FR-28 */
+export function abilityFrom(past: readonly Past[], at: number): Ability | undefined {
+  let a: Ability | undefined;
+  let slots: Partial<Record<'short' | 'long', Effort & { date: number }>> = {};
+  for (const p of [...past].filter((p) => p.date < at).sort((x, y) => x.date - y.date)) {
+    if (a && !a.provisional && stateOf(a, p.date) === 'provisional') {
+      a = { ...a, provisional: true };
+      slots = {};
+    }
+    const whole = p.efforts[p.efforts.length - 1];
+    if (a) a = { ...withEfforts(a, p.efforts, p.date), lastRideAt: new Date(p.date).toISOString() };
+    if (p.kind === 'race' || !whole) continue;
+    for (const kind of ['short', 'long'] as const) {
+      const s = slots[kind];
+      if (s && p.date - s.date > PROVISIONAL_AFTER_DAYS * DAY) delete slots[kind];
+    }
+    const held = slots[p.kind];
+    if (!held || whole.watts > held.watts) {
+      slots[p.kind] = { seconds: whole.seconds, watts: whole.watts, date: p.date };
+    }
+    if (a && stateOf(a, p.date) === 'measured') continue;
+    const { short, long } = slots;
+    if (!short || !long) continue;
+    const fit = fitAbility(short, long);
+    if (fit.ok) a = measuredAbility(fit, p.date);
+  }
+  return a;
+}
+
+export type Verdict =
+  | { ok: false; error: string }
+  | {
+      ok: true;
+      seconds: number;
+      efforts: Effort[];
+      /** Absent for a calibration race, and while the rider's ability is not measured */
+      scored?: {
+        par: number;
+        score: number;
+        share: number;
+        equivalent: number;
+        cp: number;
+        wprimeKj: number;
+        parVersion: number;
+        unofficial?: 'provisional' | 'far';
+      };
+    };
+
+/** A test effort has no course to ride: its power is taken as recorded */
+export function judgeTest(u: Upload): Verdict {
+  const missing = u.power.filter((p) => p === null).length;
+  if (missing > u.seconds * 0.05) {
+    return { ok: false, error: 'Too many power readings are missing from this effort.' };
+  }
+  return { ok: true, seconds: u.seconds, efforts: effortsOf(u, u.seconds) };
+}
+
+export function judge(u: Upload, route: Route, past: readonly Past[]): Verdict {
+  if (courseOf(route) !== u.course) {
+    return { ok: false, error: 'The course has changed since this race. Update the app.' };
+  }
+  const body = bodyOf(u as Required<Upload>);
+  const seconds = timeFromPower(route, u.power, body);
+  if (seconds === undefined || Math.abs(seconds - u.seconds) > u.seconds * TIME_TOLERANCE) {
+    return {
+      ok: false,
+      error:
+        'The recorded power does not give the time of the race, for example after a pause or a lost connection.',
+    };
+  }
+  const verdict: Verdict = { ok: true, seconds, efforts: effortsOf(u, seconds) };
+  const a = abilityFrom(past, u.date);
+  if (u.kind !== 'race' || !a?.measured) return verdict;
+  const state = stateOf(a, u.date);
+  const values = valuesAt(a, u.date);
+  const par = parOf(route, values, body).seconds;
+  const equivalent = equivalentPower(route, seconds, body);
+  const share = shareOf(equivalent, values, seconds);
+  const unofficial = unofficialOf(state === 'provisional' ? 'provisional' : 'measured', share);
+  if (unofficial === 'far') {
+    // stronger than thought: the power the model gives for this time raises too
+    const race = verdict.efforts[verdict.efforts.length - 1]!;
+    race.watts = Math.max(race.watts, Math.round(equivalent));
+  }
+  return {
+    ...verdict,
+    scored: {
+      par,
+      score: scoreOf(seconds, par),
+      share,
+      equivalent: Math.round(equivalent),
+      cp: values.cp,
+      wprimeKj: values.wprime,
+      parVersion: PAR_VERSION,
+      ...(unofficial === 'far' || unofficial === 'provisional' ? { unofficial } : {}),
+    },
+  };
+}

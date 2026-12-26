@@ -21,3 +21,15 @@ Set up each project by hand in its dashboard. Secrets are typed there, and nowhe
 | Relying Party Display Name | Parborne                   | Parborne dev            |
 | Relying Party ID           | `parborne.com`             | `localhost`             |
 | Relying Party Origins      | `https://app.parborne.com` | `http://localhost:5173` |
+
+## Functions
+
+`functions/upload-race/main.ts` checks an uploaded race with the app's own code. `npm run server`
+bundles it into `index.js`, which is deployed. Deploy from your own terminal, where you log in
+yourself. The login token is stored on your computer: agents must not read it.
+
+    npm run server
+    npx supabase login
+    npx supabase functions deploy upload-race --project-ref <project ID>
+
+It loads the courses from `app.parborne.com`, so a changed course counts once the app is deployed.

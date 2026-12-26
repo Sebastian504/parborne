@@ -4,6 +4,7 @@ Each heading is a MINOR version, which comes with a new feature (and its PRD in 
 
 ## 0.22: Par and scores
 
+- **Upload races and test efforts.** Signed in, **☰ → Account** lists your calibration races, course races, and test efforts, each with **Upload**. The server computes your time, par, and score itself. Heart rate is only sent if you tick the box. Global boards are still to come.
 - **About** now has its own item at the end of the menu, instead of a button in Settings.
 - **Optional account (☰ → Account).** Sign in with a code sent by e-mail or with a passkey, and pick a display name. It does nothing yet: it is for global boards to come. Riding needs no account.
 - The app has moved to **app.parborne.com**. What you saved at the old address does not follow by itself: import a backup of it (**☰ → Backup data**), install the app again, and choose your coach folder and trainer again.

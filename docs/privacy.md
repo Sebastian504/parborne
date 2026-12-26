@@ -17,7 +17,17 @@ The owner of the app, [on GitHub](https://github.com/Sebastian504/parborne). To 
 | Passkeys: their public key, name, and dates of use | To sign you in                | You, and the owner                   |
 | Sign-in records, with IP address and browser       | To run and protect the server | The owner                            |
 
-No rides, heart rate, weight, or other figures are uploaded. Before that changes, this notice will say so, and uploading will take your click.
+## What an upload stores
+
+Nothing about a ride is sent unless you press **Upload** on it. You can upload races and test efforts. Of a race the server stores:
+
+- the power of every second, your and your bike's mass, the drag and rolling values, the course, and the date;
+- the time, par, and score that the server computes from them;
+- your **heart rate** of every second, only if you tick **Upload my heart rate too**. It counts as health data, and is kept to check for cheating. You can leave it off and still upload.
+
+Of a test effort it receives the power of every second (and your heart rate, if ticked), and keeps only the best efforts, the date, and the length.
+
+Uploads are seen only by you and the owner. Global boards, which will show names, scores, and times to other riders, are not there yet.
 
 Your fingerprint or face never leaves your device: a passkey only proves that the device checked them.
 

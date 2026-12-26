@@ -22,3 +22,8 @@ enabled = true
 rp_display_name = "Parborne"
 rp_id = "parborne.com"
 rp_origins = ["https://app.parborne.com"]
+
+[functions.upload-race]
+# the function checks the rider's token itself: the gateway's check does not fit the new API keys
+verify_jwt = false
+entrypoint = "./functions/upload-race/index.js"
