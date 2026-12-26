@@ -1,9 +1,14 @@
 // Bundles each server function with the app's code into one file, which is what gets deployed
 // (supabase/README.md). The bundles are not kept in the repository.
+import process from 'node:process';
+import { pathToFileURL } from 'node:url';
 import { build } from 'vite';
 
-for (const name of ['upload-race']) {
-  await build({
+export const FUNCTIONS = ['upload-race'];
+
+/** Writes the bundle of a function, and returns the files that went into it */
+export async function bundle(name) {
+  const result = await build({
     configFile: false,
     logLevel: 'warn',
     publicDir: false,
@@ -20,5 +25,12 @@ for (const name of ['upload-race']) {
       rollupOptions: { external: [/^npm:/] },
     },
   });
-  console.log(`supabase/functions/${name}/index.js`);
+  return [result].flat().flatMap((r) => r.output.flatMap((chunk) => chunk.moduleIds ?? []));
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  for (const name of FUNCTIONS) {
+    await bundle(name);
+    console.log(`supabase/functions/${name}/index.js`);
+  }
 }

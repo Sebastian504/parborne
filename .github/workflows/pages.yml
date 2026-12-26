@@ -10,9 +10,10 @@ permissions:
   pages: write
   id-token: write
 
+# a run is never cut off, as it may be changing the database
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -38,8 +39,49 @@ jobs:
         with:
           path: dist
 
+  # did the server change since it was last deployed to production?
+  changes:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      deployments: read
+    outputs:
+      server: ${{ steps.compare.outputs.server }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - id: compare
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          last=""
+          for d in $(gh api "repos/$GITHUB_REPOSITORY/deployments?environment=production&per_page=30" --jq '.[] | "\(.id):\(.sha)"'); do
+            state=$(gh api "repos/$GITHUB_REPOSITORY/deployments/${d%%:*}/statuses" --jq '.[0].state')
+            if [ "$state" = success ] || [ "$state" = inactive ]; then last=${d#*:}; break; fi
+          done
+          echo "last server deploy: ${last:-none}"
+          node scripts/server-changed.mjs "$last" | tee -a "$GITHUB_OUTPUT"
+
+  # before the app, which must never be ahead of its server
+  server:
+    needs: [build, changes]
+    if: needs.changes.outputs.server == 'true'
+    uses: ./.github/workflows/server.yml
+    with:
+      environment: production
+    secrets: inherit
+
   deploy:
-    needs: build
+    needs: [build, changes, server]
+    if: >-
+      ${{ !cancelled() && needs.build.result == 'success' && needs.changes.result == 'success' &&
+      (needs.server.result == 'success' || needs.server.result == 'skipped') }}
     runs-on: ubuntu-latest
     environment:
       name: github-pages

@@ -7,7 +7,7 @@ server they are in `.env.local`. Without them the app has no **Account** menu it
 
 Set up each project by hand in its dashboard. Secrets are typed there, and nowhere else.
 
-1. **SQL Editor:** run the files of `migrations/`, oldest first.
+1. **SQL:** the workflow below runs the files of `migrations/`.
 2. **Authentication → Emails → SMTP settings:** connect Scaleway Transactional Email.
 3. **Authentication → Emails → Templates:** in both "Confirm sign up" and "Magic link or OTP", set
    the subject from `config.toml` and the body from `templates/code.html`. This needs step 2.
@@ -22,14 +22,35 @@ Set up each project by hand in its dashboard. Secrets are typed there, and nowhe
 | Relying Party ID           | `parborne.com`             | `localhost`             |
 | Relying Party Origins      | `https://app.parborne.com` | `http://localhost:5173` |
 
+## Deploying
+
+`.github/workflows/server.yml` applies new SQL files and deploys the functions.
+
+- **parborne-dev:** on GitHub, **Actions → Deploy the server → Run workflow**.
+- **parborne:** on a push to `main`, when something the server is made of changed. It waits for the
+  owner's approval, and the app is deployed only after it. A rejected or failed deploy holds the
+  app back.
+
+Set up once, by the owner, under **Settings → Environments**: `development` and `production`. Give
+`production` the owner as required reviewer, and limit it to the `main` branch. In each:
+
+| Kind     | Name                    | Value                           |
+| -------- | ----------------------- | ------------------------------- |
+| Secret   | `SUPABASE_ACCESS_TOKEN` | A personal access token         |
+| Secret   | `SUPABASE_DB_PASSWORD`  | The project's database password |
+| Variable | `SUPABASE_PROJECT_ID`   | The project's ID                |
+
+SQL files must be safe to run again, and are never edited after they have been deployed: add a new
+one. The dashboard settings above are not deployed.
+
 ## Functions
 
 `functions/upload-race/main.ts` checks an uploaded race with the app's own code. `npm run server`
-bundles it into `index.js`, which is deployed. Deploy from your own terminal, where you log in
-yourself. The login token is stored on your computer: agents must not read it.
+bundles it into `index.js`, which is deployed. It can also be deployed from your own terminal, where
+you log in yourself. The login token is stored on your computer: agents must not read it.
 
     npm run server
     npx supabase login
-    npx supabase functions deploy upload-race --project-ref <project ID>
+    npx supabase functions deploy upload-race --project-ref <project ID> --use-api
 
 It loads the courses from `app.parborne.com`, so a changed course counts once the app is deployed.
