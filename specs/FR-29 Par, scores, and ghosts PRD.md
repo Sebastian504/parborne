@@ -108,7 +108,7 @@ Each entry also keeps the par at every position, the versions of the speed model
 
 **The par ghost** rides the par ride. The gap reads "8 s under par" or "12 s over par". It is on by default in a race, and replaces the FR-25 ghost there.
 
-**Your best ghost** rides your best score on the course, converted to today's par. It can be switched on beside the par ghost.
+**Your best ghost** rides your best score on the course, converted to today's par. It rides beside the par ghost unless switched off; since [FR-37](FR-37%20Rival%20ghosts%20PRD.md) it also comes from your uploads, and other riders ride along.
 
 **Conversion.** A performance by someone with another ability, including yourself last month, is placed on your par position by position:
 

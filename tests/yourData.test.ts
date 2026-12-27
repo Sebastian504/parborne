@@ -310,6 +310,8 @@ const ride: Full<Ride> = {
       par: 1,
       unofficial: 'far',
       place: 1,
+      fieldPlace: 1,
+      fieldSize: 2,
       effort: { seconds: 1, watts: 1 },
     },
   },
@@ -406,7 +408,7 @@ function unnamed(value: unknown, into = new Set<string>()): string[] {
 }
 
 const sql = ['20261226000001_races', '20261227000000_bikes', '20261227000001_rides']
-  .concat('20261226000002_test_uploads', '20261228000000_your_data')
+  .concat('20261226000002_test_uploads', '20261228000000_your_data', '20261229000000_rivals')
   .map((name) => readFileSync(`supabase/migrations/${name}.sql`, 'utf8'))
   .join('\n');
 

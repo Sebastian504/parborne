@@ -485,6 +485,31 @@ export function CalibrationResult({ ride }: { ride: Ride }) {
   );
 }
 
+/** Who else is on the road, or why nobody is (FR-37 "Who gets rivals") */
+function Rivals({ c, hasPar }: { c: Controller; hasPar: boolean }) {
+  const field = c.fieldState;
+  let text: string | undefined;
+  if (!c.fieldSource?.signedIn()) {
+    text = 'Sign in under ☰ → Account to race against other riders.';
+  } else if (!hasPar) {
+    text = 'Ride the calibration races to race against other riders.';
+  } else if (field?.status === 'loading') {
+    text = 'Loading the other riders…';
+  } else if (field?.status === 'failed') {
+    text = 'The other riders could not be loaded.';
+  } else if (field) {
+    text =
+      field.riders === 0
+        ? 'No other rider has raced this course yet.'
+        : `${field.riders} other ${field.riders === 1 ? 'rider' : 'riders'} on this course.`;
+  }
+  return text ? (
+    <span class="hint" role="status">
+      {text}
+    </span>
+  ) : null;
+}
+
 /** What the ready screen says before a race against par (FR-29 "Par known before the start") */
 export function ScoredReady({ c }: { c: Controller }) {
   const route = c.route!;
@@ -493,7 +518,13 @@ export function ScoredReady({ c }: { c: Controller }) {
     () => c.parNow(route),
     [route, c.settings.riderMass, c.profile.profile.ability],
   );
-  const best = bestOf(entries?.filter((e) => e.course === courseOf(route)) ?? []);
+  const local = bestOf(entries?.filter((e) => e.course === courseOf(route)) ?? []);
+  const uploaded = c.uploadedBest;
+  // the better of your best in this browser and your best upload (FR-37.5)
+  const best =
+    uploaded && (!local || uploaded.score < local.score)
+      ? { seconds: uploaded.seconds, par: uploaded.seconds / (1 + uploaded.score) }
+      : local;
   return (
     <>
       <span>
@@ -515,14 +546,15 @@ export function ScoredReady({ c }: { c: Controller }) {
           <input
             type="checkbox"
             role="switch"
-            checked={c.settings.bestGhost}
+            checked={c.settings.yourGhost}
             onChange={(e) =>
-              c.updateSettings({ ...c.settings, bestGhost: e.currentTarget.checked })
+              c.updateSettings({ ...c.settings, yourGhost: e.currentTarget.checked })
             }
           />
           Ride your best score too
         </label>
       )}
+      <Rivals c={c} hasPar={!!now} />
     </>
   );
 }

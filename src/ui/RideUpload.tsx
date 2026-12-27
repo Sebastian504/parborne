@@ -19,7 +19,7 @@ export interface Uploading {
 export const UploadContext = createContext<Uploading | undefined>(undefined);
 
 export const PUBLIC_NOTE =
-  'Others see your name, score, time, date, threshold power, and W/kg, and ▲ if you raised your threshold power lately. You can delete an upload under Account.';
+  'Others see your name, score, time, date, threshold power, and W/kg, and ▲ if you raised your threshold power lately. They can race against your best ranked race, which shows how far you were after each second, and from that your power can be estimated. You can delete an upload under Account.';
 
 export function RideUpload({ c, ride }: { c: Controller; ride: Ride }) {
   const uploading = useContext(UploadContext);

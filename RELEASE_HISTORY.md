@@ -2,6 +2,14 @@
 
 Each heading is a MINOR version, which comes with a new feature (and its PRD in `specs/`). The version is MAJOR.MINOR.REVISION; the revision rises with every update, starts again at 0 with each new minor version, and is not listed here. See `CLAUDE.md` for the rules. Newest first.
 
+## 0.29: Rival ghosts
+
+- **Race real riders.** Signed in and with a threshold power, a race shows the rider next ahead of you to catch and the one next behind to stay away from, each riding as they really did, scaled to your par. Pass one and the next appears.
+- **Your place** on the road, such as 4th of 12, updates as you ride.
+- **Your best ghost** is now on by default, and also comes from your uploads, so it is there on a new device.
+- **Switch each ghost** off by itself in **☰ → Settings**.
+- **Others can race you.** Your best ranked race on a course shows other signed-in riders your name and how far you were after each second. The global board now shows no time of day.
+
 ## 0.28: Your data
 
 - **See and delete your uploads.** **☰ → Account** lists what the server has of you. Delete any upload, and it leaves the server and the global board. It does not come back by itself.

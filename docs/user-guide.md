@@ -256,7 +256,13 @@ Once your value is measured, **Race** lists the race courses instead.
 
 - **Choose Race.** Eight courses, from a few minutes to well over an hour, each with its length, ascent, your par, and your best score. Only races started here are scored; the same road chosen under **Route** keeps its table of times. On a computer or tablet, **Map** shows the courses where they are, each with your predicted time; press one to choose it. It needs **Map background** in the settings.
 - Every race starts with the warm-up. The ready screen shows par.
-- **The par ghost** rides the par ride: **8 s under par** in green, **12 s over par** in red. With **Your best** switched on (on the ready screen, or in **☰ → Settings**), your best score on the course rides too, converted to today’s par.
+- **Ghosts.** Four can ride with you, each with its gap above the profile:
+  - **The rider ahead** and **the rider behind** are other riders, each riding their best ranked race of this course, with their pacing, scaled to your par. They have their name. Their gaps are large: **+4 s** to the rider ahead, **−7 s** to the rider behind. Pass the rider ahead and they become the rider behind, and the next one appears. Over the first 100 m all are level.
+  - **Your best** (★) is your best score on the course, converted to today’s par, from this browser or your uploads.
+  - **The par ghost** (P) rides the par ride: **8 s under par** in green, **12 s over par** in red.
+- **Your place**, such as **4th of 12**, is among the riders of the course and you. It goes by the par in the app; the global board goes by the server’s figures, and is what counts.
+- **Who sees rivals.** Sign in under **☰ → Account** and have a threshold power; nothing has to be uploaded. You appear as a rival to others by uploading a race that ranks. Without a connection the race runs with your best and par.
+- Switch each ghost off by itself in **☰ → Settings**, or all of them with **Ghost**.
 - A race counts from start to finish at 100 % difficulty without a skip. The clock runs through pauses.
 - **It ranks** when your threshold power is measured. With an entered or provisional one, the score is **unofficial**. Without one there is no par, only your time.
 - **Far under par** (more than 5 % above the power your threshold power predicts) does not rank either: you are stronger than we thought, and the ride raises your threshold power.

@@ -101,13 +101,11 @@ describe('scored races against the mock trainer', () => {
   it('gives a ranked board, both ghosts, and a form after three', async () => {
     const { c, trainer, boards } = await rig();
     await race(c);
-    c.updateSettings({ ...c.settings, bestGhost: true });
     trainer.watts = PAR_W + 5;
     start(c);
     await run(40);
-    const g = c.ghostNow!;
-    expect(g.par).toBe(true);
-    expect(g.gap).toBeLessThan(0); // under par
+    const g = c.raceNow!;
+    expect(g.par!.gap).toBeLessThan(0); // under par
     expect(g.best!.gap).toBeLessThan(0); // and ahead of the earlier ride
     expect(g.best!.position).toBeGreaterThan(0);
     while (!c.routeComplete) await run(1);
@@ -198,7 +196,7 @@ describe('scored races against the mock trainer', () => {
     expect(ride.scored!.result!.seconds).toBeGreaterThan(0);
     expect(ride.scored!.result!.par).toBeUndefined();
     expect(boards.entries).toHaveLength(0);
-    expect(c.ghostNow).toBeUndefined();
+    expect(c.raceNow).toBeUndefined();
     c.dispose();
   });
 

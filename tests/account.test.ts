@@ -176,3 +176,42 @@ describe('global board (FR-30.7)', () => {
     expect(rpc).not.toHaveBeenCalled();
   });
 });
+
+describe('field (FR-37.2)', () => {
+  const row = (name: string, trace: string | null) => ({
+    name,
+    score: 0,
+    trace,
+    par_times: trace,
+    mine: false,
+  });
+
+  function withField(...answers: ReturnType<typeof row>[][]) {
+    const rpc = vi.fn(async () => ({ data: answers.shift(), error: null }));
+    const invoke = vi.fn(async () => ({ error: null }));
+    const auth = {
+      getSession: async () => ({ data: { session: { user: { id: 'u1' } } }, error: null }),
+      getUser: async () => ({ error: null }),
+    };
+    const client = { auth, rpc, functions: { invoke } } as unknown as SupabaseClient;
+    const accounts = new Accounts({ url: 'u', key: 'k' }, async () => client, memory());
+    return { accounts, rpc, invoke };
+  }
+
+  it('has earlier uploads filled in, and asks again', async () => {
+    const { accounts, rpc, invoke } = withField(
+      [row('Anna', null)],
+      [row('Anna', 't'), row('Ben', null)],
+    );
+    expect(await accounts.field('builtin:tokyo', 'abc')).toEqual([row('Anna', 't')]);
+    expect(invoke).toHaveBeenCalledWith('upload-race', { body: { fill: 'builtin:tokyo' } });
+    expect(rpc).toHaveBeenCalledTimes(2);
+  });
+
+  it('asks once when every trace is there', async () => {
+    const { accounts, rpc, invoke } = withField([row('Anna', 't')]);
+    expect(await accounts.field('builtin:tokyo', 'abc')).toHaveLength(1);
+    expect(invoke).not.toHaveBeenCalled();
+    expect(rpc).toHaveBeenCalledTimes(1);
+  });
+});

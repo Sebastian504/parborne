@@ -6,6 +6,11 @@
  */
 import { createClient } from 'npm:@supabase/supabase-js@2.121.0';
 import { setupOf } from '../../../src/bikes';
+import { pack, packTrace, unpack } from '../../../src/packed';
+import { PAR_VERSION } from '../../../src/par';
+import { SPEED_MODEL_VERSION } from '../../../src/physics';
+import { courseOf } from '../../../src/race';
+import { RACE_COURSES } from '../../../src/courses';
 import { routeFromFile } from '../../../src/route';
 import {
   invalid,
@@ -14,6 +19,7 @@ import {
   judgeTest,
   raisedBy,
   TEST_ROUTE,
+  tracesOf,
   type Past,
   type Upload,
 } from '../../../src/serverCheck';
@@ -48,14 +54,6 @@ async function courseRoute(id: string) {
   return r.value.route;
 }
 
-async function packed(value: unknown): Promise<string> {
-  const stream = new Blob([JSON.stringify(value)])
-    .stream()
-    .pipeThrough(new CompressionStream('gzip'));
-  const bytes = new Uint8Array(await new Response(stream).arrayBuffer());
-  return btoa(Array.from(bytes, (b) => String.fromCharCode(b)).join(''));
-}
-
 /** Everything the rider has uploaded, read in pages: the server gives 1000 rows at most */
 async function uploadsOf(server: ReturnType<typeof createClient>, rider: string) {
   const PAGE = 1000;
@@ -73,6 +71,51 @@ async function uploadsOf(server: ReturnType<typeof createClient>, rider: string)
   }
 }
 
+/** Rows filled in one call, within a function's share of the processor */
+const FILL_ROWS = 20;
+
+/**
+ * The trace and par times of races of a course uploaded before they were kept (FR-37.1), worked
+ * out from their recordings. Any signed-in rider may ask: it changes nothing that was measured.
+ */
+async function fill(server: ReturnType<typeof createClient>, courseId: string): Promise<Response> {
+  if (!RACE_COURSES.includes(courseId)) return refuse('This is not a race course.');
+  const route = await courseRoute(courseId);
+  const rows = await server
+    .from('races')
+    .select('rider, ride_id, rider_mass, bike, cp, wprime_kj, recording')
+    .eq('route', courseId)
+    .eq('course', courseOf(route))
+    .eq('model', SPEED_MODEL_VERSION)
+    .eq('par_version', PAR_VERSION)
+    .eq('kind', 'race')
+    .not('score', 'is', null)
+    .not('recording', 'is', null)
+    .is('trace', null)
+    .limit(FILL_ROWS);
+  if (rows.error) throw new Error(rows.error.message);
+  let filled = 0;
+  for (const row of rows.data) {
+    const recording = (await unpack(row.recording)) as { power: (number | null)[] };
+    const traces = tracesOf(route, {
+      riderMass: row.rider_mass,
+      bike: row.bike,
+      cp: row.cp,
+      wprimeKj: row.wprime_kj,
+      power: recording.power,
+    });
+    if (!traces) continue;
+    const saved = await server
+      .from('races')
+      .update({ trace: await packTrace(traces.trace), par_times: await pack(traces.parTimes) })
+      .eq('rider', row.rider)
+      .eq('ride_id', row.ride_id);
+    if (saved.error) throw new Error(saved.error.message);
+    filled++;
+  }
+  return reply(200, { filled });
+}
+
 async function upload(req: Request): Promise<Response> {
   const server = createClient(Deno.env.get('SUPABASE_URL')!, secretKey(), {
     auth: { persistSession: false, autoRefreshToken: false },
@@ -82,7 +125,9 @@ async function upload(req: Request): Promise<Response> {
   if (!auth?.user) return refuse('You are signed out. Sign in again.', 401);
   const rider = auth.user.id;
 
-  const u = (await req.json().catch(() => null)) as Upload | null;
+  const body = (await req.json().catch(() => null)) as Upload | { fill: string } | null;
+  if (body && 'fill' in body) return fill(server, String(body.fill));
+  const u = body;
   const why = invalid(u, Date.now());
   if (why || !u) return refuse(why ?? 'Nothing was sent.');
 
@@ -138,7 +183,10 @@ async function upload(req: Request): Promise<Response> {
     cda: setup?.cda,
     crr: setup?.crr,
     // only a race's seconds are kept: of any other ride just the best efforts
-    recording: onCourse ? await packed({ power: u.power, heartRate: u.heartRate }) : null,
+    recording: onCourse ? await pack({ power: u.power, heartRate: u.heartRate }) : null,
+    // what another rider's ghost needs, without the power (FR-37.1)
+    trace: verdict.trace ? await packTrace(verdict.trace) : null,
+    par_times: s ? await pack(s.parTimes) : null,
     raised: raisedBy(past, {
       kind: u.kind,
       date: u.date,

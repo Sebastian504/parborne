@@ -128,6 +128,8 @@ export interface Replay {
   seconds: number;
   /** The recorded seconds that count: those outside the zones */
   counted: (number | null)[];
+  /** Route position in whole metres for every second of race time, from second 0 (FR-37.1) */
+  trace: number[];
 }
 
 /**
@@ -143,14 +145,16 @@ export function replay(
   const zones = neutralZones(route);
   const finish = finishOf(route);
   const counted: (number | null)[] = [];
+  const trace: number[] = [];
   let x = 0;
   let speed = 0;
   for (let i = 0; i < power.length; i++) {
     const m = ride(body, speed, power[i] ?? 0, gradientAt(route, x) / 100, headwindAt(route, x), 1);
     counted.push(power[i] ?? null);
+    trace.push(Math.round(x));
     if (x + m.distance >= finish) {
       const share = m.distance > 0 ? Math.max(0, (finish - x) / m.distance) : 0;
-      return { seconds: counted.length - 1 + share, counted };
+      return { seconds: counted.length - 1 + share, counted, trace };
     }
     x += m.distance;
     speed = m.speed;
@@ -162,7 +166,8 @@ export function replay(
   }
   // the recording is in whole seconds: it may end a moment before the line
   if (x < finish * 0.99 || speed <= 0) return undefined;
-  return { seconds: counted.length + (finish - x) / speed, counted };
+  trace.push(Math.round(Math.min(x, finish)));
+  return { seconds: counted.length + (finish - x) / speed, counted, trace };
 }
 
 export const timeFromPower = (
@@ -255,9 +260,13 @@ export type Verdict =
       ok: true;
       seconds: number;
       efforts: Effort[];
+      /** Of a ride over a course */
+      trace?: number[];
       /** Absent for a calibration race, and while the rider's ability is not measured */
       scored?: {
         par: number;
+        /** Par at every step of the course, and at its end, s */
+        parTimes: number[];
         score: number;
         share: number;
         equivalent: number;
@@ -277,6 +286,35 @@ export function judgeTest(u: Upload): Verdict {
   return { ok: true, seconds: u.seconds, efforts: effortsOf(u, u.seconds) };
 }
 
+const roundedTimes = (times: readonly number[]) => times.map((t) => Math.round(t * 100) / 100);
+
+/** A race on the server, as far as its trace and par times are worked out from it */
+export interface StoredRace {
+  riderMass: number;
+  bike?: string | null;
+  /** The ability the server scored it with, and the par formula */
+  cp: number;
+  wprimeKj: number;
+  power: (number | null)[];
+}
+
+/**
+ * The trace and par times of an earlier upload, from its recording (FR-37.1). The caller picks
+ * rows of this route, speed model, and par formula. Undefined when the power does not get to the
+ * end.
+ */
+export function tracesOf(
+  route: Route,
+  race: StoredRace,
+): { trace: number[]; parTimes: number[] } | undefined {
+  const bike = isBikeId(race.bike) ? race.bike : LEGACY_BIKE;
+  const ridden = replay(route, race.power, bodyOf(race.riderMass, bike));
+  if (!ridden) return undefined;
+  const ability = { cp: race.cp, wprime: race.wprimeKj };
+  const par = parOf(route, ability, bodyOf(race.riderMass));
+  return { trace: ridden.trace, parTimes: roundedTimes(par.times) };
+}
+
 export function judge(u: Upload, route: Route, past: readonly Past[]): Verdict {
   if (courseOf(route) !== u.course) {
     return { ok: false, error: 'The course has changed since this race. Update the app.' };
@@ -293,13 +331,14 @@ export function judge(u: Upload, route: Route, past: readonly Past[]): Verdict {
   }
   const zones = neutralZones(route).length > 0;
   const efforts = effortsOf(u, seconds, zones ? ridden!.counted : undefined);
-  const verdict: Verdict = { ok: true, seconds, efforts };
+  const verdict: Verdict = { ok: true, seconds, efforts, trace: ridden!.trace };
   const a = abilityFrom(past, u.date);
   if (u.kind !== 'race' || !a?.measured) return verdict;
   const state = stateOf(a, u.date);
   const values = valuesAt(a, u.date);
   // par is always that of the normal bike; the equivalent power is of the bike ridden (FR-34.5)
-  const par = parOf(route, values, bodyOf(u.riderMass!)).seconds;
+  const ridePar = parOf(route, values, bodyOf(u.riderMass!));
+  const par = ridePar.seconds;
   const equivalent = equivalentPower(route, seconds, body);
   const share = shareOf(equivalent, values, seconds);
   const unofficial = unofficialOf(state === 'provisional' ? 'provisional' : 'measured', share);
@@ -312,6 +351,7 @@ export function judge(u: Upload, route: Route, past: readonly Past[]): Verdict {
     ...verdict,
     scored: {
       par,
+      parTimes: roundedTimes(ridePar.times),
       score: scoreOf(seconds, par),
       share,
       equivalent: Math.round(equivalent),

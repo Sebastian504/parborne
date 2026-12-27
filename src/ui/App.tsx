@@ -128,6 +128,14 @@ export function App({
     const server = serverConfig();
     return server && new Accounts(server);
   });
+  // the other riders of a race (FR-37.2)
+  useState(() => {
+    if (!accounts) return;
+    c.fieldSource = {
+      signedIn: () => !!accounts.remembered(),
+      field: (courseId, course) => accounts.field(courseId, course),
+    };
+  });
   const [uploader] = useState(() => accounts && new Uploader(accounts, () => c.localRaces()));
   /** What waits for the rider to sign in */
   const [afterSignIn, setAfterSignIn] = useState<() => void>();

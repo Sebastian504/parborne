@@ -5,7 +5,15 @@ import { bodyOf } from '../src/bikes';
 import { courseOf } from '../src/race';
 import { parseRouteText, type Route } from '../src/route';
 import { testsOf } from '../src/raceUpload';
-import { abilityFrom, invalid, judge, judgeTest, type Past, type Upload } from '../src/serverCheck';
+import {
+  abilityFrom,
+  invalid,
+  judge,
+  judgeTest,
+  tracesOf,
+  type Past,
+  type Upload,
+} from '../src/serverCheck';
 import type { Ride } from '../src/types';
 
 const course = (file: string): Route => {
@@ -48,6 +56,25 @@ describe('server check (FR-30.6)', () => {
     const u = race(tokyo, 250);
     const v = judge(u, tokyo, past);
     expect(v.ok && Math.abs(v.seconds - u.seconds) / u.seconds).toBeLessThan(0.005);
+  });
+
+  it('keeps a trace and the par times, which the recording gives again later (FR-37.1)', () => {
+    const u = race(tokyo, 250);
+    const v = judge(u, tokyo, past);
+    if (!v.ok || !v.scored) throw new Error('not scored');
+    expect(v.trace).toHaveLength(Math.floor(v.seconds) + 1);
+    expect(v.trace![0]).toBe(0);
+    expect(v.trace!.at(-1)).toBeLessThanOrEqual(tokyo.length);
+    expect(v.scored.parTimes.at(-1)).toBeCloseTo(v.scored.par, 1);
+    const again = tracesOf(tokyo, {
+      riderMass: u.riderMass!,
+      bike: u.bike,
+      cp: v.scored.cp,
+      wprimeKj: v.scored.wprimeKj,
+      power: u.power,
+    })!;
+    expect(again.trace).toEqual(v.trace);
+    expect(again.parTimes.at(-1)).toBeCloseTo(v.scored.par, 0);
   });
 
   it('measures the ability from the two calibration races alone', () => {

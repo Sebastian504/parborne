@@ -27,7 +27,9 @@ Nothing about a ride is sent unless you press **Upload** on it, or tick **Upload
 
 Of a test effort it receives the power of every second (and your heart rate, if ticked), and keeps only the best efforts, the date, and the length. Of any other ride it receives the power of every second and the date, never your heart rate, and keeps only the best efforts, the date, and the length.
 
-**Global boards.** A course race that ranks places you on the course's board, which every signed-in rider can see. For your best race on each course it shows your display name, place, score, time, date, bike, threshold power, and watts per kilogram, from which your weight can be worked out. A mark (▲) beside your name shows them that an upload of yours raised your threshold power in the last 30 days, without saying by how much. Nothing else of your uploads is seen by anyone but you and the owner. To be taken off a board, delete the race under **Account**.
+**Global boards.** A course race that ranks places you on the course's board, which every signed-in rider can see. For your best race on each course it shows your display name, place, score, time, date (not the time of day), bike, threshold power, and watts per kilogram, from which your weight can be worked out. A mark (▲) beside your name shows them that an upload of yours raised your threshold power in the last 30 days, without saying by how much. Nothing else of your uploads is seen by anyone but you and the owner. To be taken off a board, delete the race under **Account**.
+
+Other signed-in riders can race against your best ranked race on a course. They see your display name beside a figure that moves as you rode: how far you were after each second. From this your power during the race can be estimated. It carries no date or time of day. A race is taken out of this by deleting it under **Account**, or by deleting the account. A rider who has already started against it keeps it until that ride ends.
 
 Your fingerprint or face never leaves your device: a passkey only proves that the device checked them.
 

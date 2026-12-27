@@ -91,34 +91,36 @@ The server's log of what was done with the account.
 
 The names are those of the server's database. Times (`seconds`, `par`) are in seconds.
 
-| Field             | Meaning                                                                                                                                      |
-| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `rider`           | Your account's ID                                                                                                                            |
-| `ride_id`         | The ride's ID, the same as in a backup. A test effort has `:short` or `:long` after it.                                                      |
-| `kind`            | `race`, `short` or `long` (a calibration race, or a test effort in its place), or `ride` (any other ride)                                    |
-| `route`           | The course's ID, such as `builtin:montreal`; `test` for a test effort; `ride` for another ride                                               |
-| `course`          | A fingerprint of the course's road and wind; empty without a course                                                                          |
-| `ridden_at`       | When it was started, or for a test effort when it ended (ISO)                                                                                |
-| `seconds`         | The time, or the length, as the server worked it out                                                                                         |
-| `claimed_seconds` | The same as the app sent it                                                                                                                  |
-| `efforts`         | The best efforts: each with `seconds`, `watts` (average), and sometimes `raises` (`cp` or `wprime`: which figure it raises)                  |
-| `par`             | The par time, s; only for a scored race                                                                                                      |
-| `score`           | (time − par) / par; negative is better than par                                                                                              |
-| `share`           | The steady power of the race time as a share of what your figures allow for that time                                                        |
-| `equivalent`      | The steady power that gives the race time, W                                                                                                 |
-| `cp`              | Your threshold power (critical power) at the race, W                                                                                         |
-| `wprime_kj`       | Your W′ at the race, kJ                                                                                                                      |
-| `par_version`     | The version of the par formula                                                                                                               |
-| `unofficial`      | Why the score does not rank: `provisional` (the figures had declined too long ago) or `far` (far under par)                                  |
-| `model`           | The version of the speed model                                                                                                               |
-| `rider_mass`      | Your mass, kg                                                                                                                                |
-| `bike`            | `normal`, `tt`, `climb`, `omafiets`, or `old-standard` (before bike types)                                                                   |
-| `bike_mass`       | The bike's mass, kg                                                                                                                          |
-| `cda`             | The drag area CdA used, m²                                                                                                                   |
-| `crr`             | The coefficient of rolling resistance used                                                                                                   |
-| `raised`          | This upload raised your threshold power on the server                                                                                        |
-| `recording`       | Only for a course race or calibration race: `power` (W) and `heartRate` (bpm), one value per second; `heartRate` is left out without consent |
-| `uploaded_at`     | When the server received it (ISO)                                                                                                            |
+| Field             | Meaning                                                                                                                                                               |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `rider`           | Your account's ID                                                                                                                                                     |
+| `ride_id`         | The ride's ID, the same as in a backup. A test effort has `:short` or `:long` after it.                                                                               |
+| `kind`            | `race`, `short` or `long` (a calibration race, or a test effort in its place), or `ride` (any other ride)                                                             |
+| `route`           | The course's ID, such as `builtin:montreal`; `test` for a test effort; `ride` for another ride                                                                        |
+| `course`          | A fingerprint of the course's road and wind; empty without a course                                                                                                   |
+| `ridden_at`       | When it was started, or for a test effort when it ended (ISO)                                                                                                         |
+| `seconds`         | The time, or the length, as the server worked it out                                                                                                                  |
+| `claimed_seconds` | The same as the app sent it                                                                                                                                           |
+| `efforts`         | The best efforts: each with `seconds`, `watts` (average), and sometimes `raises` (`cp` or `wprime`: which figure it raises)                                           |
+| `par`             | The par time, s; only for a scored race                                                                                                                               |
+| `score`           | (time − par) / par; negative is better than par                                                                                                                       |
+| `share`           | The steady power of the race time as a share of what your figures allow for that time                                                                                 |
+| `equivalent`      | The steady power that gives the race time, W                                                                                                                          |
+| `cp`              | Your threshold power (critical power) at the race, W                                                                                                                  |
+| `wprime_kj`       | Your W′ at the race, kJ                                                                                                                                               |
+| `par_version`     | The version of the par formula                                                                                                                                        |
+| `unofficial`      | Why the score does not rank: `provisional` (the figures had declined too long ago) or `far` (far under par)                                                           |
+| `model`           | The version of the speed model                                                                                                                                        |
+| `rider_mass`      | Your mass, kg                                                                                                                                                         |
+| `bike`            | `normal`, `tt`, `climb`, `omafiets`, or `old-standard` (before bike types)                                                                                            |
+| `bike_mass`       | The bike's mass, kg                                                                                                                                                   |
+| `cda`             | The drag area CdA used, m²                                                                                                                                            |
+| `crr`             | The coefficient of rolling resistance used                                                                                                                            |
+| `raised`          | This upload raised your threshold power on the server                                                                                                                 |
+| `recording`       | Only for a course race or calibration race: `power` (W) and `heartRate` (bpm), one value per second; `heartRate` is left out without consent                          |
+| `trace`           | Only for a course race or calibration race: the position on the course in whole metres for every second of race time. Worked out from the recording; it holds no date |
+| `par_times`       | Only for a scored race: your par at every 25 m step of the course and at its end, s                                                                                   |
+| `uploaded_at`     | When the server received it (ISO)                                                                                                                                     |
 
 ## Backup
 
@@ -151,7 +153,7 @@ The names are those of the server's database. Times (`seconds`, `par`) are in se
 | `ability`     | Your figures at Start: `cp` (W), `wprimeKj` (kJ), and `state` (`entered`, `measured`, or `provisional`)                                                                                                                                              |
 | `standing`    | Where you stood at Start: `state` (`none`, `entered`, `measured`, or `provisional`), `watts`, `wprime` (kJ), `peak` (highest measured threshold power), and `last` (the last measured one)                                                           |
 | `calibration` | A calibration race: `kind` (`short` or `long`), `course` (its ID), `targetW` (suggested power), and `result`, see below                                                                                                                              |
-| `scored`      | A scored race: `course` (its ID), `bestGhost` (ID of the board entry raced), and `result`, see below                                                                                                                                                 |
+| `scored`      | A scored race: `course` (its ID), `bestGhost` (ID of the board entry raced as your best), and `result`, see below                                                                                                                                    |
 | `gearPreset`  | Gears of this ride only                                                                                                                                                                                                                              |
 | `bike`        | The bike ridden                                                                                                                                                                                                                                      |
 | `omaRatio`    | The ratio of the omafiets' one gear                                                                                                                                                                                                                  |
@@ -169,7 +171,7 @@ The names are those of the server's database. Times (`seconds`, `par`) are in se
 
 **`calibration.result`:** `why` (why it does not count), `seconds`, `watts` (average), `now` and `was` (threshold power after and before, W), `measured`, `kept` (an earlier, stronger effort stands, W), and `problem`.
 
-**`scored.result`:** `why`, `seconds`, `par` (s), `unofficial` (`entered`, `provisional`, or `far`), `place` (on your board), and `effort` (`seconds` and `watts` of the race as an effort).
+**`scored.result`:** `why`, `seconds`, `par` (s), `unofficial` (`entered`, `provisional`, or `far`), `place` (on your board), `fieldPlace` and `fieldSize` (your place among the ghosts of other riders and you, and how many that was), and `effort` (`seconds` and `watts` of the race as an effort).
 
 ### `races`: your times on routes
 
@@ -212,18 +214,18 @@ Each key starts with `trainer-app.`, and each value is a **string**. Parse it as
 
 ### Settings
 
-| Field                                                                                            | Meaning                                           |
-| ------------------------------------------------------------------------------------------------ | ------------------------------------------------- |
-| `gearing`                                                                                        | `virtual` or `physical`                           |
-| `chainring`, `cog`                                                                               | Teeth of the bike's gear in use on the trainer    |
-| `riderMass`, `trainerMass`                                                                       | kg                                                |
-| `gearPreset`                                                                                     | The set of virtual gears                          |
-| `autoPause`, `reminders`, `ghost`, `bestGhost`, `mapBackground`, `hideEmptyFields`, `nextTarget` | On or off                                         |
-| `historyWindowMin`                                                                               | Length of the small graphs, minutes               |
-| `fields`                                                                                         | The ride fields in order, each with `id` and `on` |
-| `fieldSize`                                                                                      | `small`, `medium`, or `large`                     |
-| `maxHr`                                                                                          | Maximum heart rate, bpm                           |
-| `zones`                                                                                          | `power` and `hr` boundaries, in percent           |
+| Field                                                                                                                                     | Meaning                                           |
+| ----------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| `gearing`                                                                                                                                 | `virtual` or `physical`                           |
+| `chainring`, `cog`                                                                                                                        | Teeth of the bike's gear in use on the trainer    |
+| `riderMass`, `trainerMass`                                                                                                                | kg                                                |
+| `gearPreset`                                                                                                                              | The set of virtual gears                          |
+| `autoPause`, `reminders`, `ghost`, `aheadGhost`, `behindGhost`, `yourGhost`, `parGhost`, `mapBackground`, `hideEmptyFields`, `nextTarget` | On or off                                         |
+| `historyWindowMin`                                                                                                                        | Length of the small graphs, minutes               |
+| `fields`                                                                                                                                  | The ride fields in order, each with `id` and `on` |
+| `fieldSize`                                                                                                                               | `small`, `medium`, or `large`                     |
+| `maxHr`                                                                                                                                   | Maximum heart rate, bpm                           |
+| `zones`                                                                                                                                   | `power` and `hr` boundaries, in percent           |
 
 ### Power profile
 

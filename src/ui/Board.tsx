@@ -186,6 +186,11 @@ export function ScoreResult(props: { c: Controller; ride: Ride; onCalibrate?: ()
         ) : (
           res.place !== undefined && <p>{ordinal(res.place)} of your efforts</p>
         )}
+        {res.fieldPlace !== undefined && res.fieldSize! > 1 && (
+          <p>
+            {ordinal(res.fieldPlace)} of {res.fieldSize} on the road
+          </p>
+        )}
       </div>
       {entries === null && <p class="hint">{UNREADABLE_BOARD}</p>}
       {same && <BoardTable c={c} entries={same} highlight={ride.id} />}

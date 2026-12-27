@@ -2,7 +2,7 @@ import { useId, useMemo } from 'preact/hooks';
 import { neutralZones } from '../neutral';
 import { bandColor, coordsAt, elevationAt, routeSections, type Route } from '../route';
 import type { RouteGap } from '../types';
-import { GhostShape } from './Ghost';
+import { GhostShape, markerKey, type Marker } from './Ghost';
 import { TiledMap } from './TiledMap';
 
 export { bandColor };
@@ -34,16 +34,13 @@ export function RouteProfile({
   route,
   at,
   gaps,
-  ghost,
-  best,
+  ghosts = [],
   class: cls,
 }: {
   route: Route;
   at?: number;
-  /** Where the ghost is, m; its marker lies over the parent box, which the profile must fill */
-  ghost?: number;
-  /** Where your best score is, beside the par ghost (FR-29.6) */
-  best?: number;
+  /** Their markers lie over the parent box, which the profile must fill */
+  ghosts?: readonly Marker[];
   /** Stretches skipped in this ride, greyed out */
   gaps?: readonly RouteGap[] | undefined;
   class?: string;
@@ -114,26 +111,26 @@ export function RouteProfile({
       )}
     </svg>
   );
-  if (ghost === undefined) return svg;
-  const mark = (at: number, isBest?: boolean) => {
-    const m = Math.min(Math.max(at, 0), route.length);
+  if (!ghosts.length) return svg;
+  const mark = (ghost: Marker) => {
+    const m = Math.min(Math.max(ghost.position, 0), route.length);
     return (
       <svg
+        key={markerKey(ghost)}
         class="ghost-mark"
         viewBox="-12 -12 24 24"
         style={{ left: `${(m / route.length) * 100}%`, top: `${top(m)}%` }}
         aria-hidden="true"
       >
-        <GhostShape best={isBest} />
+        <GhostShape kind={ghost.kind} name={ghost.name} />
       </svg>
     );
   };
   return (
     <>
       {svg}
-      {best !== undefined && mark(best, true)}
-      {mark(ghost)}
-      {/* the rider's line lies above the ghost */}
+      {ghosts.map(mark)}
+      {/* the rider's line lies above the ghosts */}
       {px !== undefined && <div class="rider-line" style={{ left: `${(px / W) * 100}%` }} />}
     </>
   );
@@ -170,14 +167,12 @@ export function mapGeometry(route: Route) {
 function LineMap({
   route,
   at,
-  ghost,
-  best,
+  ghosts = [],
   class: cls,
 }: {
   route: Route;
   at?: number;
-  ghost?: number;
-  best?: number;
+  ghosts?: readonly Marker[];
   class?: string;
 }) {
   const geo = useMemo(() => mapGeometry(route), [route]);
@@ -203,11 +198,6 @@ function LineMap({
     const upTo = Math.floor(d / route.step);
     const done = geo.pts.slice(0, upTo + 1).filter((_, i) => i % geo.every === 0);
     ridden = line([...done, dot]);
-  }
-  let haunt: { x: number; y: number } | undefined;
-  if (ghost !== undefined) {
-    const there = coordsAt(route, ghost);
-    haunt = geo.project(there.lat, there.lon);
   }
   return (
     <svg
@@ -241,21 +231,18 @@ function LineMap({
           vector-effect="non-scaling-stroke"
         />
       )}
-      {best !== undefined &&
-        (() => {
-          const there = coordsAt(route, best);
-          const p = geo.project(there.lat, there.lon);
-          return (
-            <g transform={`translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) scale(0.4)`}>
-              <GhostShape best />
-            </g>
-          );
-        })()}
-      {haunt && (
-        <g transform={`translate(${haunt.x.toFixed(1)} ${haunt.y.toFixed(1)}) scale(0.4)`}>
-          <GhostShape />
-        </g>
-      )}
+      {ghosts.map((g) => {
+        const there = coordsAt(route, g.position);
+        const p = geo.project(there.lat, there.lon);
+        return (
+          <g
+            key={markerKey(g)}
+            transform={`translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) scale(0.4)`}
+          >
+            <GhostShape kind={g.kind} name={g.name} />
+          </g>
+        );
+      })}
       {dot && (
         <circle cx={dot.x} cy={dot.y} r="3" fill="#fff" stroke="var(--bg)" stroke-width="1" />
       )}
@@ -267,8 +254,7 @@ function LineMap({
 export function RouteMap(props: {
   route: Route;
   at?: number;
-  ghost?: number;
-  best?: number;
+  ghosts?: readonly Marker[];
   class?: string;
   tiles: boolean;
   /** Centred on the rider instead of showing the whole route; needs tiles */

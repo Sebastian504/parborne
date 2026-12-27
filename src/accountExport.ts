@@ -3,6 +3,7 @@
  * fields are described in docs/data-format.md.
  */
 import { DATA_FORMAT_URL } from './dataFormat';
+import { unpack, unpackTrace } from './packed';
 
 export const EXPORT_FORMAT = 'parborne-account';
 export const EXPORT_VERSION = 1;
@@ -26,18 +27,11 @@ export interface ExportParts {
 export const exportFilename = (at: number): string =>
   `parborne-account-${new Date(at).toISOString().slice(0, 10)}.json`;
 
-/** The other way round than the server packs a race's recording: base64 of gzipped JSON */
-async function unpacked(packed: string): Promise<unknown> {
-  const bytes = Uint8Array.from(atob(packed), (c) => c.charCodeAt(0));
-  const gunzip = new DecompressionStream('gzip');
-  const writer = gunzip.writable.getWriter();
-  // the read below tells of a failure: here it would be told twice
-  void writer
-    .write(bytes)
-    .then(() => writer.close())
-    .catch(() => undefined);
+/** A packed column as it was, or null; an unreadable one fails the whole export */
+async function column<T>(value: unknown, read: (packed: string) => Promise<T>): Promise<T | null> {
+  if (typeof value !== 'string') return null;
   try {
-    return await new Response(gunzip.readable).json();
+    return await read(value);
   } catch {
     throw new Error('A recording on the server could not be read.');
   }
@@ -60,7 +54,9 @@ export async function buildExport(parts: ExportParts, now = Date.now()) {
     uploads: await Promise.all(
       uploads.map(async (row) => ({
         ...row,
-        recording: typeof row.recording === 'string' ? await unpacked(row.recording) : null,
+        recording: await column(row.recording, unpack),
+        trace: await column(row.trace, unpackTrace),
+        par_times: await column(row.par_times, unpack),
       })),
     ),
     deletedUploads,

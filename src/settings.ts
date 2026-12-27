@@ -23,6 +23,8 @@ export function loadSettings(): Settings {
     delete (s as unknown as Record<string, unknown>).bikeMass;
     delete (s as unknown as Record<string, unknown>).cda;
     delete (s as unknown as Record<string, unknown>).crr;
+    // was off by default; `yourGhost` replaces it, on by default (FR-37.5)
+    delete (s as unknown as Record<string, unknown>).bestGhost;
     if (s.gearing !== 'virtual' && s.gearing !== 'physical') s.gearing = DEFAULT_SETTINGS.gearing;
     if (!isGearPreset(s.gearPreset)) s.gearPreset = DEFAULT_SETTINGS.gearPreset;
     return s;

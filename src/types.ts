@@ -54,10 +54,13 @@ export interface Settings {
   trainerMass: number;
   gearPreset: GearPreset;
   autoPause: boolean;
-  /** Race the fastest time of a route as a ghost (FR-25.6), or par in a scored race (FR-29.6) */
+  /** Ghosts at all: your fastest time on a route (FR-25.6), or those of a scored race */
   ghost: boolean;
-  /** In a scored race, your best score rides beside the par ghost (FR-29.6) */
-  bestGhost: boolean;
+  /** The ghosts of a scored race, each by itself (FR-37.4) */
+  aheadGhost: boolean;
+  behindGhost: boolean;
+  yourGhost: boolean;
+  parGhost: boolean;
   /** Map tiles behind a route (FR-20.6) */
   mapBackground: boolean;
   /** Window of the tile history graphs in minutes (FR-9.3) */
@@ -86,7 +89,10 @@ export const DEFAULT_SETTINGS: Settings = {
   autoPause: true,
   reminders: true,
   ghost: true,
-  bestGhost: false,
+  aheadGhost: true,
+  behindGhost: true,
+  yourGhost: true,
+  parGhost: true,
   mapBackground: true,
   historyWindowMin: 5,
   fields: defaultFields(),
@@ -262,6 +268,9 @@ export interface RideScored {
     seconds?: number;
     /** Par time, s; absent without a threshold power */
     par?: number;
+    /** Your place among the other riders' ghosts and you (FR-37.3), and how many */
+    fieldPlace?: number;
+    fieldSize?: number;
     /** Why the score does not rank */
     unofficial?: 'entered' | 'provisional' | 'far';
     /** The place on the board it has, or would have had */

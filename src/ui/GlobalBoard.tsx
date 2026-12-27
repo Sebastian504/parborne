@@ -3,20 +3,12 @@ import { createContext } from 'preact';
 import { useContext, useRef, useState } from 'preact/hooks';
 import type { Accounts, BoardLine } from '../account';
 import { bikeName } from '../bikes';
+import { currentSince } from '../field';
 import { formatRaceTime } from '../race';
 import { formatScore } from '../score';
 
 /** Undefined in a build without a server */
 export const AccountsContext = createContext<Accounts | undefined>(undefined);
-
-/** The months of the Current view */
-const CURRENT_MONTHS = 24;
-
-const since = (now: number): string => {
-  const d = new Date(now);
-  d.setMonth(d.getMonth() - CURRENT_MONTHS);
-  return d.toISOString();
-};
 
 /** Closed until the rider opens it: only then is the server asked */
 export function GlobalBoard({ courseId, course }: { courseId: string; course: string }) {
@@ -33,7 +25,7 @@ export function GlobalBoard({ courseId, course }: { courseId: string; course: st
     setAll(allTime);
     setLines(undefined);
     setError(undefined);
-    accounts.board(courseId, course, allTime ? undefined : since(Date.now())).then(
+    accounts.board(courseId, course, allTime ? undefined : currentSince(Date.now())).then(
       (got) => n === asked.current && setLines(got),
       (e: unknown) => n === asked.current && setError(e instanceof Error ? e.message : String(e)),
     );

@@ -169,7 +169,9 @@ The app warns 200 m before, sets the trainer to 0 %, and counts down while you p
 
 Every recorded ride can raise it, from the best 3, 7, 12, and 20 minutes. A measured value cannot be edited. A measurement or a rise is celebrated after the ride (with a picture of a rise to share), the home screen shows the effort that would raise it next and warns two weeks before it would decline, and the power profile keeps its history and peak ([PRD](specs/FR-35%20Threshold%20progress%20PRD.md)). It declines by 1 % per 30 days after 90 days without an effort of at least 97 % of what it predicts, and after 180 days without a ride it is provisional until both races are ridden again. **☰ → Power profile** shows it with W′, the power curve they predict, and your best efforts. Everything is stored on the device. The [PRD](specs/FR-28%20Rider%20ability%20PRD.md) has the rules.
 
-**Par and scores.** Once measured, **Race** lists seven built-in courses. **Par** is the time the speed model gives for the course at the one power `P(T) = (CP + W′ / T) · f(T)` for that time (`f` allows for fading beyond 20 minutes), and the score is `(time − par) / par`. Par rides along as a ghost, optionally with your best score converted to today’s par. Each course has a board of your own races, and the last ranked races give a **race form**, shown in the Race dialog. Entered and provisional abilities give unofficial scores. The [PRD](specs/FR-29%20Par,%20scores,%20and%20ghosts%20PRD.md) has the rules.
+**Par and scores.** Once measured, **Race** lists seven built-in courses. **Par** is the time the speed model gives for the course at the one power `P(T) = (CP + W′ / T) · f(T)` for that time (`f` allows for fading beyond 20 minutes), and the score is `(time − par) / par`. Par rides along as a ghost, as does your best score converted to today’s par. Each course has a board of your own races, and the last ranked races give a **race form**, shown in the Race dialog. Entered and provisional abilities give unofficial scores. The [PRD](specs/FR-29%20Par,%20scores,%20and%20ghosts%20PRD.md) has the rules.
+
+**Rival ghosts.** A signed-in rider with a threshold power also races the other riders of a course: the one next ahead and the one next behind, each with the pacing of their best ranked upload, scaled to the rider’s own par, with the gaps and a live place. The field is fetched when the race is chosen, never holds power, heart rate, mass, or date, and leaves with the ride. The [PRD](specs/FR-37%20Rival%20ghosts%20PRD.md) has the rules.
 
 ## Recording, export and history
 
@@ -197,16 +199,17 @@ The first-run questions ask which one you want, and you can change it in **☰ �
 
 **☰ → Settings** opens the settings, saved in localStorage:
 
-| Setting                 | Meaning                                                          |
-| ----------------------- | ---------------------------------------------------------------- |
-| Gears                   | Virtual gears (default) or physical gears. Locked during a ride. |
-| Chainring, cog          | The real bike, with virtual gears. Defaults 34 × 14.             |
-| Rider mass              | Default 75 kg. The bike is [chosen for each ride](#bikes).       |
-| Trainer mass            | Kept per trainer: see [Trainer profiles](#trainer-profiles).     |
-| Graph window            | 1, 3, 5 or 10 minutes for the tile graphs.                       |
-| Auto-pause              | On by default.                                                   |
-| Reminders before a ride | Fan, water, towel, food, and power. On by default.               |
-| Ghost                   | Race the fastest time of a route. On by default.                 |
+| Setting                 | Meaning                                                           |
+| ----------------------- | ----------------------------------------------------------------- |
+| Gears                   | Virtual gears (default) or physical gears. Locked during a ride.  |
+| Chainring, cog          | The real bike, with virtual gears. Defaults 34 × 14.              |
+| Rider mass              | Default 75 kg. The bike is [chosen for each ride](#bikes).        |
+| Trainer mass            | Kept per trainer: see [Trainer profiles](#trainer-profiles).      |
+| Graph window            | 1, 3, 5 or 10 minutes for the tile graphs.                        |
+| Auto-pause              | On by default.                                                    |
+| Reminders before a ride | Fan, water, towel, food, and power. On by default.                |
+| Ghost                   | Race a ghost: a route’s fastest time, or a race’s riders and par. |
+| Ghosts in a race        | Rider ahead, rider behind, your best, par. All on by default.     |
 
 ## Bikes
 
@@ -324,6 +327,8 @@ src/
   neutral.ts        the neutralized descents of a route; no browser APIs
   race.ts           route races: course, race clock, which rides count, ranking, and the ghost
   raceStore.ts      the times of each course, in IndexedDB
+  field.ts          rival ghosts: other riders on your par, ahead and behind, and your place
+  packed.ts         the packed series kept on the server
   ability.ts        threshold power and W′: measuring, raising, and decline
   abilityRace.ts    the calibration races: courses, counting, and coaching
   par.ts            par, equivalent power, and the ghosts’ timelines; no browser APIs

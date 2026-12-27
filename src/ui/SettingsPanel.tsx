@@ -40,7 +40,10 @@ const SECTIONS = {
     'autoPause',
     'reminders',
     'ghost',
-    'bestGhost',
+    'aheadGhost',
+    'behindGhost',
+    'yourGhost',
+    'parGhost',
     'mapBackground',
     'historyWindowMin',
     'nextTarget',
@@ -240,18 +243,33 @@ export function SettingsPanel(props: {
                   Ghost
                 </label>
                 <p class="hint">
-                  On a route, race your fastest time; in a race, par. The gap goes with it.
+                  On a route, race your fastest time. In a race, the ghosts below. The gaps go with
+                  them.
                 </p>
-                <label class="check">
-                  <input
-                    type="checkbox"
-                    role="switch"
-                    checked={s.bestGhost}
-                    onChange={(e) => setS({ ...s, bestGhost: e.currentTarget.checked })}
-                  />
-                  Best score ghost
-                </label>
-                <p class="hint">In a race, your best score rides beside the par ghost.</p>
+                <fieldset class="ghost-kinds" disabled={!s.ghost}>
+                  <legend>Ghosts in a race</legend>
+                  {(
+                    [
+                      ['aheadGhost', 'Rider ahead'],
+                      ['behindGhost', 'Rider behind'],
+                      ['yourGhost', 'Your best score'],
+                      ['parGhost', 'Par'],
+                    ] as const
+                  ).map(([key, label]) => (
+                    <label class="check" key={key}>
+                      <input
+                        type="checkbox"
+                        role="switch"
+                        checked={s[key]}
+                        onChange={(e) => setS({ ...s, [key]: e.currentTarget.checked })}
+                      />
+                      {label}
+                    </label>
+                  ))}
+                </fieldset>
+                <p class="hint">
+                  The riders ahead and behind are others. They show when you are signed in.
+                </p>
                 <label class="check">
                   <input
                     type="checkbox"

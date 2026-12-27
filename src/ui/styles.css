@@ -4228,3 +4228,149 @@ button.connect-big {
   border-bottom: 1px solid var(--line);
   font-variant-numeric: tabular-nums;
 }
+
+/* ---- rival ghosts (FR-37) ---- */
+.gh-name,
+.gh-sign {
+  text-anchor: middle;
+  font-weight: 700;
+}
+.gh-sign {
+  font-size: 9px;
+  fill: #0c1512;
+}
+.gh-name {
+  font-size: 11px;
+  fill: #fff;
+  stroke: #0c1512;
+  stroke-width: 3px;
+  paint-order: stroke;
+}
+svg.route-map:not(.tiled) .gh-name {
+  font-size: 14px;
+}
+.ghost-shape.ahead .gh-body {
+  fill: #86efacb0;
+  stroke-width: 1.4;
+}
+.ghost-shape.behind .gh-body {
+  fill: #fca5a5b0;
+  stroke: #fff;
+  stroke-width: 1.4;
+  stroke-dasharray: 3 2;
+}
+.racebar {
+  display: grid;
+  grid-template-columns: auto;
+  justify-content: center;
+  align-items: center;
+  gap: 2px 12px;
+  text-align: center;
+}
+/* two riders of equal width around the middle, so that a change of rider moves nothing */
+.racebar.rivals {
+  grid-template-columns: minmax(0, 1fr) minmax(0, auto) minmax(0, 1fr);
+  justify-content: stretch;
+}
+.rival {
+  min-width: 0;
+  min-height: calc(clamp(24px, 5vh, 44px) * 1.05 + 1.4em);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.rival .gapval {
+  font-size: clamp(24px, 5vh, 44px);
+}
+.rcard.cv .rival .gapval {
+  font-size: clamp(28px, 6vh, 56px);
+}
+.rcard.cv .rival {
+  min-height: calc(clamp(28px, 6vh, 56px) * 1.05 + 1.4em);
+}
+/* held sideways there is no height to spare: the bar takes the place of the route's name */
+@media (orientation: landscape) {
+  .rtop.raced {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .rtop.raced .racebar {
+    order: -1;
+    flex: 1;
+    min-width: 0;
+  }
+  .rtop.raced .rhead > span {
+    display: none;
+  }
+}
+/* a phone held sideways: the riders' names need the width of the button's words */
+@media (orientation: landscape) and (max-height: 500px) {
+  .rtop.raced .flabel {
+    display: none;
+  }
+  .rtop.raced .rhead .focus {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+.rname,
+.rnone {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-weight: 600;
+}
+.rnone {
+  color: var(--dim);
+  font-weight: 400;
+}
+.rplace {
+  font-weight: 700;
+  font-size: clamp(15px, 2.6vh, 24px);
+  white-space: nowrap;
+}
+.rmid .rsmall .gap,
+.rmid .gap.small {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+.rmid .gap .gapval,
+.rcard.cv .rmid .gap .gapval {
+  font-size: clamp(14px, 2.4vh, 22px);
+}
+.rmid .glabel {
+  color: var(--dim);
+  font-size: 12px;
+}
+.rnote {
+  grid-column: 1 / -1;
+}
+.ghost-kinds {
+  border: 0;
+  padding: 0 0 0 1.5rem;
+  margin: 0;
+}
+.ghost-kinds legend {
+  font-size: 13px;
+  color: var(--dim);
+}
+.ghost-kinds .check {
+  min-height: 44px;
+}
+@media (max-height: 500px), (max-width: 500px) {
+  .rival .gapval,
+  .rcard.cv .rival .gapval {
+    font-size: 28px;
+  }
+  .rival,
+  .rcard.cv .rival {
+    min-height: calc(28px * 1.05 + 1.4em);
+  }
+  .racebar {
+    line-height: 1.2;
+  }
+}

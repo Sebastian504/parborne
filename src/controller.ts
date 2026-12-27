@@ -19,7 +19,15 @@ import { BIKES, bodyOf, LEGACY_BIKE, setupOf, type BikeId } from './bikes';
 import { omaRatio } from './omafiets';
 import { MemoryBoardStore, type BoardStore } from './boardStore';
 import {
-  convert,
+  onYourPar,
+  readField,
+  standingAt,
+  type FieldRide,
+  type FieldRow,
+  type Rival,
+  type Standing,
+} from './field';
+import {
   equivalentPower,
   PAR_VERSION,
   parOf,
@@ -71,7 +79,6 @@ import {
   entryOf,
   ghostGap,
   ghostPosition,
-  ghostTimeAt,
   newRace,
   sinceStart,
   rankEntries,
@@ -165,6 +172,8 @@ export interface ControllerOptions {
   /** The times of the courses (FR-25.4) */
   races?: RaceStore;
   boards?: BoardStore;
+  /** Where the field of the ride is kept; the browser's own storage without one */
+  fieldStorage?: Storage;
   /** Mock mode: Skip records the data the skipped step or stretch would have produced */
   fillSkips?: boolean;
   /** Called after Stop with the finished ride, e.g. to write it to the coach folder */
@@ -251,12 +260,47 @@ const isRace = (ride: Ride | undefined): boolean => !!(ride?.calibration || ride
 const roadNotRidden = (rr: RideRoute | undefined): number =>
   (rr?.passes ?? []).reduce((a, p) => a + (p.to - p.from), rr?.skipped ?? 0);
 
-/** A board entry converted to today's par (FR-29.6) */
-function bestLine(e: BoardEntry, par: Timeline): Timeline {
-  // their ride as times at the same positions, read from the trace
-  const at = { step: e.step, length: e.length };
-  const times = e.parTimes.map((_, i) => ghostTimeAt(e, Math.min(e.length, i * e.step), e.length));
-  return convert({ ...at, times }, { ...at, times: e.parTimes }, par);
+/** Where the other riders' rides of a course come from (FR-37.2) */
+export interface FieldSource {
+  signedIn(): boolean;
+  field(courseId: string, course: string): Promise<FieldRow[]>;
+}
+
+/**
+ * The field of the ride that is on, kept so that a reload keeps it. Not under the app's own prefix:
+ * others' data is in no backup, history, or coach folder.
+ */
+export const FIELD_KEY = 'parborne-field';
+
+/** The field of the race chosen or ridden */
+interface Field {
+  /** Fingerprint of the course */
+  course: string;
+  status: 'loading' | 'ready' | 'failed';
+  /** As the server sent it */
+  rows: FieldRow[];
+  rides: FieldRide[];
+}
+
+export interface GhostNow {
+  position: number;
+  /** The rider's race time less the ghost's at the same place: negative is ahead */
+  gap: number;
+}
+
+/** The ghosts of a scored race and your place (FR-37.4) */
+export interface RaceNow {
+  /** Each absent when switched off or not there */
+  par?: GhostNow;
+  best?: GhostNow;
+  /** The riders next ahead and behind; `null` when there is none, absent while all are level */
+  ahead?: (GhostNow & { name: string }) | null;
+  behind?: (GhostNow & { name: string }) | null;
+  /** Your place among the riders of the field and you */
+  place?: number;
+  of?: number;
+  /** Absent for a rider who gets no rivals */
+  field?: Field['status'];
 }
 
 export class Controller {
@@ -342,8 +386,14 @@ export class Controller {
   boardRev = 0;
   /** The par ride of the scored race that is on (FR-29.1) */
   private par?: Par;
-  /** Your best score on the course, converted to today's par (FR-29.6) */
-  private best?: Timeline;
+  /** Your best score on the course in this browser, converted to today's par (FR-29.6) */
+  private localBest?: { score: number; line: Timeline };
+  /** Other riders' rides, when signed in (FR-37.2) */
+  fieldSource?: FieldSource;
+  private field?: Field;
+  /** The field's ghosts on your par, once the ride and the field are both there */
+  private rivals?: { rivals: Rival[]; best?: { score: number; line: Timeline } };
+  private standing?: Standing;
   ftpResult?: FtpResult;
   /** A threshold power the last ride suggests, waiting for the rider's answer (FR-13.11) */
   thresholdOffer?: number;
@@ -816,6 +866,7 @@ export class Controller {
   selectRoute(route?: Route, id?: string): void {
     if (this.recorder.status === 'running' || this.recorder.status === 'paused') return;
     this.dropRace();
+    this.field = undefined;
     this.state.preset = undefined;
     this.state.bike = 'normal';
     if (this.workout) {
@@ -1029,6 +1080,7 @@ export class Controller {
     const pass = rr.passing ? rr.passes?.at(-1) : undefined;
     const inZone = pass ? Math.min(pass.seconds, Math.max(0, (now - pass.t) / 1000)) : 0;
     this.raceSeconds = sinceStart(race, now) - (race.seconds === undefined ? inZone : 0);
+    this.placeRivals();
     if (!finished) return;
     race.setup = setupOf(this.settings.riderMass, this.state.bike);
     if (!ruledOut(rr)) this.saveTime(ride, entryOf(race, ride));
@@ -1120,6 +1172,7 @@ export class Controller {
       length: par.length,
       parTimes: par.times,
     };
+    this.noteFieldPlace(ride);
     const earlier = this.raceSaving;
     this.raceSaving = (async () => {
       await earlier;
@@ -1141,7 +1194,7 @@ export class Controller {
     this.emit();
   }
 
-  /** Par and, from the board, your best score on the course: read at Start and after a reload */
+  /** Par, your best score on the course, and the field: at Start and after a reload */
   private async loadGhosts(ride: Ride): Promise<void> {
     const scored = ride.scored;
     const race = ride.route?.race;
@@ -1151,6 +1204,8 @@ export class Controller {
     this.par = par;
     this.emit();
     if (!par) return;
+    if (this.field) this.joinField();
+    else this.restoreField(ride, scored.course, race.course);
     try {
       const same = (await this.boards.all()).filter((e) => e.course === race.course);
       if (this.recorder.ride !== ride) return;
@@ -1159,11 +1214,165 @@ export class Controller {
         : bestOf(same.filter((e) => e.date < ride.startedAt));
       if (!entry) return;
       scored.bestGhost = entry.id;
-      this.best = bestLine(entry, par);
+      const line = onYourPar(entry, par, finishOf(route));
+      if (line) this.localBest = { score: entry.score, line };
       this.emit();
     } catch (e) {
       this.log(`your best ghost could not be loaded: ${message(e)}`);
     }
+  }
+
+  // ---- rival ghosts (FR-37) ----
+
+  private get fieldStore(): Storage {
+    return this.opts.fieldStorage ?? localStorage;
+  }
+
+  /** Fetch the field of a course. Nothing waits for it: it joins when it arrives. */
+  private loadField(courseId: string, course: string): void {
+    const source = this.fieldSource;
+    if (!source?.signedIn()) return;
+    const field: Field = { course, status: 'loading', rows: [], rides: [] };
+    this.field = field;
+    void source.field(courseId, course).then(
+      (rows) => this.takeField(field, rows),
+      (e: unknown) => {
+        if (this.field !== field) return;
+        field.status = 'failed';
+        this.log(`the other riders could not be loaded: ${message(e)}`);
+        this.emit();
+      },
+    );
+  }
+
+  private async takeField(field: Field, rows: FieldRow[]): Promise<void> {
+    const rides = await readField(rows);
+    // another race was chosen, or the ride has ended
+    if (this.field !== field) return;
+    Object.assign(field, { status: 'ready', rows, rides });
+    this.joinField();
+    this.emit();
+  }
+
+  /** After a reload: the field the ride had, or one fetched now if none had arrived */
+  private restoreField(ride: Ride, courseId: string, course: string): void {
+    let kept: { ride: string; rows: FieldRow[] } | undefined;
+    try {
+      kept = JSON.parse(this.fieldStore.getItem(FIELD_KEY) ?? 'null') ?? undefined;
+    } catch {
+      // unreadable: fetch it again
+    }
+    if (kept?.ride !== ride.id) return this.loadField(courseId, course);
+    const field: Field = { course, status: 'loading', rows: [], rides: [] };
+    this.field = field;
+    void this.takeField(field, kept.rows);
+  }
+
+  /** The field and the ride are both there: place their ghosts on your par, and keep it */
+  private joinField(): void {
+    const ride = this.recorder.ride;
+    const route = this.route;
+    const par = this.par;
+    const field = this.field;
+    const status = this.recorder.status;
+    if (status !== 'running' && status !== 'paused') return;
+    if (!ride?.scored || !route || !par || field?.status !== 'ready') return;
+    if (field.course !== ride.route?.race?.course) return;
+    const finish = finishOf(route);
+    const rivals: Rival[] = [];
+    let best: { score: number; line: Timeline } | undefined;
+    for (const r of field.rides) {
+      const line = onYourPar(r, par, finish);
+      if (!line) continue;
+      if (r.mine) best = { score: r.score, line };
+      else rivals.push({ name: r.name, line });
+    }
+    this.rivals = { rivals, ...(best ? { best } : {}) };
+    try {
+      this.fieldStore.setItem(FIELD_KEY, JSON.stringify({ ride: ride.id, rows: field.rows }));
+    } catch (e) {
+      this.log(`the other riders could not be kept for a reload: ${message(e)}`);
+    }
+    this.placeRivals();
+    this.noteFieldPlace(ride);
+  }
+
+  /** Who is next ahead and behind, and your place; once a second */
+  private placeRivals(): void {
+    const route = this.route;
+    const race = this.recorder.ride?.route?.race;
+    if (!this.rivals || !route || !race) return;
+    const done = race.seconds;
+    const x = done === undefined ? Math.min(this.routePosition, route.length) : finishOf(route);
+    this.standing = standingAt(
+      this.rivals.rivals,
+      done ?? this.raceSeconds,
+      x,
+      done === undefined ? this.standing : undefined,
+    );
+  }
+
+  /** The place among the riders of the field goes with the result of a race that counts */
+  private noteFieldPlace(ride: Ride): void {
+    const result = ride.scored?.result;
+    if (!result || result.why || result.par === undefined) return;
+    if (!this.rivals || !this.standing || this.recorder.ride !== ride) return;
+    result.fieldPlace = this.standing.place;
+    result.fieldSize = this.standing.of;
+  }
+
+  /** The field leaves with the ride */
+  private dropField(): void {
+    this.field = undefined;
+    this.rivals = undefined;
+    this.standing = undefined;
+    this.fieldStore.removeItem(FIELD_KEY);
+  }
+
+  /** What the ready screen says about the other riders */
+  get fieldState(): { status: Field['status']; riders: number } | undefined {
+    const f = this.field;
+    return f && { status: f.status, riders: f.rides.filter((r) => !r.mine).length };
+  }
+
+  /** The score of your best upload of the chosen course, once the field is there */
+  get uploadedBest(): { seconds: number; score: number } | undefined {
+    return this.field?.rides.find((r) => r.mine);
+  }
+
+  /** The ghosts of the scored race that is on, and your place */
+  get raceNow(): RaceNow | undefined {
+    const r = this.route;
+    const rr = this.routeRunning ? this.recorder.ride?.route : undefined;
+    if (!r || !rr?.race || !this.recorder.ride?.scored) return undefined;
+    if (!this.par || !this.settings.ghost || ruledOut(rr)) return undefined;
+    const t = this.raceSeconds;
+    const time = rr.race.seconds ?? t;
+    const here = Math.min(this.routePosition, finishOf(r));
+    const against = (line: Timeline): GhostNow => ({
+      position: parPositionAt(line, t),
+      gap: time - timeAt(line, here),
+    });
+    const s = this.settings;
+    const now: RaceNow = {};
+    if (s.parGhost) now.par = against(this.par);
+    // the better of the best in this browser and the best upload
+    const [best] = [this.localBest, this.rivals?.best]
+      .filter((b) => b !== undefined)
+      .sort((a, b) => a.score - b.score);
+    if (s.yourGhost && best) now.best = against(best.line);
+    if (this.field) now.field = this.field.status;
+    const standing = this.standing;
+    if (!standing || !this.rivals) return now;
+    now.place = standing.place;
+    now.of = standing.of;
+    const rival = (name: string | undefined) => {
+      const found = this.rivals!.rivals.find((v) => v.name === name);
+      return found ? { name: found.name, ...against(found.line) } : null;
+    };
+    if (s.aheadGhost) now.ahead = rival(standing.next);
+    if (s.behindGhost) now.behind = rival(standing.last);
+    return now;
   }
 
   async deleteRace(id: string): Promise<void> {
@@ -1198,6 +1407,8 @@ export class Controller {
     this.warmupTimer = setTimeout(() => this.endWarmup(), WARMUP_S * 1000);
     keepScreenOn(true);
     this.requestSend();
+    // fetched now, so that it is there before Start
+    if (race.kind === 'scored' && this.parNow(route)) this.loadField(race.course, courseOf(route));
     this.emit();
   }
 
@@ -1315,33 +1526,16 @@ export class Controller {
     return this.settings.ghost && (this.ghost || this.par) && rr ? ruledOut(rr) : undefined;
   }
 
-  /**
-   * The ghost of the ride that is on: where it is, and the gap to it. In a scored race it is the par
-   * ghost, and your best score may ride beside it.
-   */
-  get ghostNow():
-    | { position: number; gap: number; par?: true; best?: { position: number; gap: number } }
-    | undefined {
+  /** The ghost of a route ride that is on: your fastest time (FR-25.6) */
+  get ghostNow(): GhostNow | undefined {
     const r = this.route;
     const rr = this.routeRunning ? this.recorder.ride?.route : undefined;
-    if (!r || !rr?.race || !this.settings.ghost || ruledOut(rr)) return undefined;
+    const ghost = this.ghost;
+    if (!r || !ghost || !rr?.race || this.recorder.ride?.scored) return undefined;
+    if (!this.settings.ghost || ruledOut(rr)) return undefined;
     const t = this.raceSeconds;
     const time = rr.race.seconds ?? t;
     const here = Math.min(this.routePosition, r.length);
-    if (this.recorder.ride?.scored) {
-      if (!this.par) return undefined;
-      const against = (line: Timeline) => ({
-        position: parPositionAt(line, t),
-        gap: time - timeAt(line, here),
-      });
-      return {
-        ...against(this.par),
-        par: true,
-        ...(this.settings.bestGhost && this.best ? { best: against(this.best) } : {}),
-      };
-    }
-    const ghost = this.ghost;
-    if (!ghost) return undefined;
     return {
       position: ghostPosition(ghost, t, r.length),
       gap: ghostGap(ghost, time, here, r.length),
@@ -1789,7 +1983,10 @@ export class Controller {
       };
       this.ghost = undefined;
       this.par = undefined;
-      this.best = undefined;
+      this.localBest = undefined;
+      this.rivals = undefined;
+      this.standing = undefined;
+      this.fieldStore.removeItem(FIELD_KEY);
       this.raceSeconds = 0;
       if (rideRoute) this.state.startModel(() => this.headwind);
       r.start(now, rideWorkout, rideRoute, extra);
@@ -1825,6 +2022,7 @@ export class Controller {
     this.route = undefined;
     this.routeComplete = false;
     this.routeMessage = false;
+    this.dropField();
     if (isRace(ride)) this.difficulty = loadDifficulty();
     if (ride) {
       this.raiseAbility(ride);
@@ -1991,7 +2189,10 @@ export class Controller {
         this.state.omaRatio = this.recovered.omaRatio ?? this.state.omaRatio;
         this.ghost = undefined;
         this.par = undefined;
-        this.best = undefined;
+        this.localBest = undefined;
+        this.field = undefined;
+        this.rivals = undefined;
+        this.standing = undefined;
         const race = rr.race;
         this.raceSeconds = race ? sinceStart(race, Date.now()) : 0;
       } else {
@@ -2010,6 +2211,7 @@ export class Controller {
 
   async discardRecovered(): Promise<void> {
     this.recovered = undefined;
+    this.dropField();
     await this.opts.store.clearInProgress();
     this.emit();
   }

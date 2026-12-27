@@ -71,7 +71,7 @@ Rules:
 | Account | ID, e-mail address, display name, and dates of sign-up and last sign-in |
 | Passkeys | Name, public key, and dates |
 | Sign-in records | Sessions and the authentication log: dates, IP addresses, and browsers |
-| Uploads | Every field of every row. A race's recording is unpacked into one power and one heart rate value per second. |
+| Uploads | Every field of every row. A race's recording is unpacked into one power and one heart rate value per second, as are its trace and par times ([FR-37](FR-37%20Rival%20ghosts%20PRD.md)). |
 | Deleted uploads | The ride IDs that the server still keeps |
 
 - The sign-in records come from a database function that returns only the caller's own.

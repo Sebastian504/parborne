@@ -9,7 +9,8 @@ import {
   headwindLabel,
   type Route,
 } from '../route';
-import { Gap, ParGap } from './Ghost';
+import { Gap, type Marker } from './Ghost';
+import { RaceBar } from './RaceBar';
 import { DifficultyControl } from './GradientControl';
 import { km } from './format';
 import { Milestones } from './Milestones';
@@ -116,7 +117,14 @@ export function RouteCard({
   const d = started ? Math.min(c.shownPosition(still), r.length) : 0;
   const at = started ? d : undefined;
   const ghost = c.ghostNow;
+  const race = c.raceNow;
   const left = c.ghostLeft;
+  const ghosts: Marker[] = ghost ? [{ kind: 'ghost', position: ghost.position }] : [];
+  // the riders ahead and behind are drawn last, on top
+  for (const kind of ['par', 'best', 'behind', 'ahead'] as const) {
+    const g = race?.[kind];
+    if (g) ghosts.push({ kind, position: g.position, ...('name' in g ? { name: g.name } : {}) });
+  }
   // Ride view: a wide route gets the full width, with the numbers below it
   const wide = mapGeometry(r).aspect > WIDE_ASPECT;
 
@@ -133,30 +141,33 @@ export function RouteCard({
 
   return (
     <div class={`wcard rcard ${climb ? 'cv' : wide ? 'wide' : 'tall'}`}>
-      <div class="wname rhead">
-        <span>
-          {r.name}
-          <span class="hint">
-            {' '}
-            · {km(r.length)} km · +{Math.round(r.ascent)} m
+      <div class={race ? 'rtop raced' : 'rtop'}>
+        <div class="wname rhead">
+          <span>
+            {r.name}
+            <span class="hint">
+              {' '}
+              · {km(r.length)} km · +{Math.round(r.ascent)} m
+            </span>
           </span>
-        </span>
-        <button
-          class="focus"
-          onClick={onToggle}
-          title="Switch between ride values and the climb view (V)"
-          aria-pressed={climb}
-        >
-          {climb ? '⤡ Ride view' : '⤢ Climb view'}
-        </button>
+          <button
+            class="focus"
+            onClick={onToggle}
+            title="Switch between ride values and the climb view (V)"
+            aria-pressed={climb}
+          >
+            {climb ? '⤡' : '⤢'}
+            <span class="flabel">{climb ? ' Ride view' : ' Climb view'}</span>
+          </button>
+        </div>
+        {race && <RaceBar race={race} />}
       </div>
       <div class="pwrap">
         <RouteProfile
           route={r}
           at={at}
           gaps={started ? c.recorder.ride?.route?.gaps : undefined}
-          ghost={ghost?.position}
-          best={ghost?.best?.position}
+          ghosts={ghosts}
         />
         <div class={`pover ${side === 'left' ? 'at-l' : 'at-r'}`}>
           <div class="grad">
@@ -166,8 +177,7 @@ export function RouteCard({
             </div>
           </div>
           {climb && <DifficultyControl c={c} />}
-          {ghost && (ghost.par ? <ParGap gap={ghost.gap} /> : <Gap gap={ghost.gap} />)}
-          {ghost?.best && <Gap gap={ghost.best.gap} label="Your best" />}
+          {ghost && <Gap gap={ghost.gap} />}
           {left && (
             <div class="ghost-left" role="status">
               Ghost left: {left.charAt(0).toLowerCase() + left.slice(1)}
@@ -177,14 +187,7 @@ export function RouteCard({
       </div>
       {climb ? (
         <div class="mapbox" ref={boxRef}>
-          <RouteMap
-            route={r}
-            at={at}
-            ghost={ghost?.position}
-            best={ghost?.best?.position}
-            tiles={tiles}
-            follow={follow}
-          />
+          <RouteMap route={r} at={at} ghosts={ghosts} tiles={tiles} follow={follow} />
           {wind && <WindMark wind={wind} />}
           {tiles && (
             <button type="button" class="map-view" onClick={toggleMapView}>
@@ -209,13 +212,7 @@ export function RouteCard({
         </div>
       ) : (
         <div class="rrow">
-          <RouteMap
-            route={r}
-            at={at}
-            ghost={ghost?.position}
-            best={ghost?.best?.position}
-            tiles={tiles}
-          />
+          <RouteMap route={r} at={at} ghosts={ghosts} tiles={tiles} />
           {wind && <WindMark wind={wind} />}
           <div class="rside">
             <DifficultyControl c={c} />

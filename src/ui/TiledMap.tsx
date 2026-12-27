@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'preact/hooks';
 import { fitView, followView, project, TILE_SOURCE, tilesIn, type Tile } from '../mapTiles';
 import { neutralZones } from '../neutral';
 import { coordsAt, type Route } from '../route';
-import { GhostShape } from './Ghost';
+import { GhostShape, markerKey, type Marker } from './Ghost';
 import { useGlide } from './useGlide';
 import { useSize } from './useSize';
 
@@ -60,21 +60,35 @@ export function Attribution() {
 export const onMap = (t: Tile, w: number, h: number) =>
   t.left < w && t.top < h && t.left + t.width > 0 && t.top + t.height > 0;
 
+/** A ghost on the line: it glides like the rider */
+function Haunt(props: {
+  route: Route;
+  ghost: Marker;
+  follow: boolean;
+  px: (lat: number, lon: number) => string;
+}) {
+  const { route, ghost } = props;
+  const at = useGlide(Math.min(Math.max(ghost.position, 0), route.length), props.follow);
+  const there = coordsAt(route, at);
+  return (
+    <g transform={`translate(${props.px(there.lat, there.lon)})`}>
+      <GhostShape kind={ghost.kind} name={ghost.name} />
+    </g>
+  );
+}
+
 /** The route on map tiles, north up (FR-20). `at` is the distance in m. */
 export function TiledMap({
   route,
   at,
-  ghost,
-  best,
+  ghosts = [],
   follow = false,
   class: cls,
   aspect,
 }: {
   route: Route;
   at?: number;
-  /** Where the ghost is, m; it glides like the rider */
-  ghost?: number;
-  best?: number;
+  ghosts?: readonly Marker[];
   follow?: boolean;
   class?: string;
   aspect: number;
@@ -84,8 +98,6 @@ export function TiledMap({
   const glided = useGlide(Math.min(Math.max(at ?? 0, 0), route.length), follow);
   const d = at === undefined ? undefined : glided;
   const here = coordsAt(route, d ?? 0);
-  const haunting = useGlide(Math.min(Math.max(ghost ?? 0, 0), route.length), follow);
-  const chasing = useGlide(Math.min(Math.max(best ?? 0, 0), route.length), follow);
   const pad = Math.max(8, Math.min(w, h) * 0.05);
   // the attribution stays clear of the route; on a narrow map it takes two lines
   const inset = { top: pad, left: pad, right: pad, bottom: pad + (w < 360 ? 24 : 12) };
@@ -129,8 +141,6 @@ export function TiledMap({
   const dx = w / 2 + (origin.x - view.cx) * view.scale;
   const dy = h / 2 + (origin.y - view.cy) * view.scale;
   const [dotX, dotY] = dot?.split(',') ?? [];
-  const there = ghost === undefined ? undefined : coordsAt(route, haunting);
-  const other = best === undefined ? undefined : coordsAt(route, chasing);
 
   return (
     <div ref={ref} class={`route-map tiled ${cls ?? ''}`} style={{ '--aspect': String(aspect) }}>
@@ -158,16 +168,9 @@ export function TiledMap({
                 <polyline class="ml-ridden" points={tip} />
               </>
             )}
-            {other && (
-              <g transform={`translate(${px(other.lat, other.lon)})`}>
-                <GhostShape best />
-              </g>
-            )}
-            {there && (
-              <g transform={`translate(${px(there.lat, there.lon)})`}>
-                <GhostShape />
-              </g>
-            )}
+            {ghosts.map((g) => (
+              <Haunt key={markerKey(g)} route={route} ghost={g} follow={follow} px={px} />
+            ))}
             {dot && <circle class="ml-dot" cx={dotX} cy={dotY} r="6" />}
           </g>
         </svg>

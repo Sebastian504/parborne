@@ -5,6 +5,7 @@
 import type { BikeId } from './bikes';
 import { buildExport, type AccountExport, type SignInData } from './accountExport';
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { currentSince, type FieldRow } from './field';
 import { PAR_VERSION } from './par';
 import { SPEED_MODEL_VERSION } from './physics';
 import type { Upload, UploadKind } from './serverCheck';
@@ -344,6 +345,36 @@ export class Accounts {
       ...l,
       wkg: l.wkg ?? undefined,
     }));
+  }
+
+  /**
+   * The other riders' best ranked races of a course, and the caller's own best (FR-37.2). Races
+   * uploaded before traces were kept are filled in first.
+   */
+  async field(courseId: string, course: string): Promise<FieldRow[]> {
+    await this.userId();
+    const server = await this.server();
+    const ask = async () => {
+      const { data, error } = await server.rpc('course_field', {
+        course_id: courseId,
+        course_hash: course,
+        speed_model: SPEED_MODEL_VERSION,
+        formula: PAR_VERSION,
+        since: currentSince(Date.now()),
+      });
+      if (error) throw explain(error);
+      return (data ?? []) as (Omit<FieldRow, 'trace' | 'par_times'> & {
+        trace: string | null;
+        par_times: string | null;
+      })[];
+    };
+    let rows = await ask();
+    if (rows.some((r) => !r.trace)) {
+      const { error } = await server.functions.invoke('upload-race', { body: { fill: courseId } });
+      // without it, the field is the riders whose traces are there
+      if (!error) rows = await ask();
+    }
+    return rows.filter((r): r is FieldRow => !!r.trace && !!r.par_times);
   }
 
   /** The server rides the power itself, and keeps the race (FR-30.6) */
