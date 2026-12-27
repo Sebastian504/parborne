@@ -85,7 +85,7 @@ The omafiets has **one gear, chosen for the course**. A fixed ratio cannot serve
 - **The gear:** the ratio that gives 60 rpm (wheel circumference 2.1 m) at the rider's average speed on this course: the speed model's ride of the omafiets at the expected power of FR-32 (par power, predicted power, or the power of the estimate). Neutralized sections (FR-33) do not count. The ratio is held between 0.6 and 3.5. Without a power it is 2.0.
 - It is set at **Start** and does not change during the ride. Climbs and gusts are still hard, as they should be.
 - **Virtual gears:** **Easier** and **Harder** do nothing, and there are no bail-out gears (FR-32). The gear box names the one gear.
-- **Physical gears:** the app cannot hold the rider's gear, so the dialog names the nearest one with a 34-tooth ring and asks to keep it: "Omafiets: take about 34×28 and don't shift." There are no bail-out gears.
+- **Physical gears:** the app cannot hold the rider's gear, so the dialog names the nearest one, with a 34-tooth ring below a ratio of 2 and a 50-tooth ring from there, and asks to keep it: "Omafiets: take about 34×28 and don't shift." There are no bail-out gears.
 - The gearing warning of FR-32 names the cadence in this gear on the steepest 500 m, and offers nothing.
 
 It can be chosen for every route and race. The gear is the same whatever the other bikes would do, so it tells nothing about them.
