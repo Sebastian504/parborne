@@ -21,7 +21,13 @@ import { TrainerProfiles, TRAINERS_KEY } from './trainerProfile';
 import skill from '../skills/parborne-coach-folder/SKILL.md?raw';
 import linksSkill from '../skills/parborne-coach-links/SKILL.md?raw';
 import { acceptHandOvers, CoachLinks, type TabChannel } from './coachLink';
-import { canReload, fetchLatestVersion, UpdateNotice, updateMessage } from './appUpdate';
+import {
+  canReload,
+  fetchLatestVersion,
+  UpdateNotice,
+  updateMessage,
+  watchForUpdates,
+} from './appUpdate';
 import { App } from './ui/App';
 import './ui/styles.css';
 
@@ -171,11 +177,7 @@ export function boot(
     onNeedRefresh: () => void announce(),
     onRegisteredSW(_url, registration) {
       if (!registration) return;
-      const check = () => void registration.update().catch(() => undefined);
-      setInterval(check, 30 * 60_000);
-      document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible') check();
-      });
+      watchForUpdates(() => void registration.update().catch(() => undefined));
     },
   });
   // For tests in a real browser: the page's private file system stands in for the folder picker

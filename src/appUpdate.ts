@@ -16,6 +16,34 @@ export async function fetchLatestVersion(
   }
 }
 
+export const CHECK_EVERY_MS = 30 * 60_000;
+/** A window that gets the focus again looks only if no look was taken this recently */
+export const FOCUS_CHECK_GAP_MS = 5 * 60_000;
+
+/**
+ * Looks for a new version on a timer, and when the app comes back: to the screen, or to the focus,
+ * as a desktop window behind others never leaves the screen for the browser. The load of the page
+ * counts as a look.
+ */
+export function watchForUpdates(
+  check: () => void,
+  doc: Document = document,
+  win: Window = window,
+): void {
+  let last = Date.now();
+  const look = () => {
+    last = Date.now();
+    check();
+  };
+  setInterval(look, CHECK_EVERY_MS);
+  doc.addEventListener('visibilitychange', () => {
+    if (doc.visibilityState === 'visible') look();
+  });
+  win.addEventListener('focus', () => {
+    if (Date.now() - last >= FOCUS_CHECK_GAP_MS) look();
+  });
+}
+
 /** The text of the snack bar when a new version is waiting */
 export function updateMessage(version: string | undefined, installsNow: boolean): string {
   const what = version ? `Version ${version} is available` : 'A new version is available';

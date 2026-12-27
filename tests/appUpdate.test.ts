@@ -1,10 +1,11 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   APP_VERSION,
   canReload,
   fetchLatestVersion,
   updateMessage,
   UpdateNotice,
+  watchForUpdates,
 } from '../src/appUpdate';
 
 const reply = (body: unknown, ok = true) =>
@@ -58,5 +59,28 @@ describe('app version', () => {
     off();
     n.set('b');
     expect(seen).toEqual(['a']);
+  });
+});
+
+describe('looking for a new version', () => {
+  it('looks on focus at most every 5 minutes, and every 30 by itself', () => {
+    vi.useFakeTimers();
+    const check = vi.fn();
+    watchForUpdates(check);
+    const focus = () => window.dispatchEvent(new Event('focus'));
+    focus(); // the page has just loaded
+    vi.advanceTimersByTime(5 * 60_000 - 1);
+    focus();
+    expect(check).toHaveBeenCalledTimes(0);
+    vi.advanceTimersByTime(1);
+    focus();
+    focus();
+    expect(check).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(25 * 60_000);
+    expect(check).toHaveBeenCalledTimes(2);
+    // back on the screen always looks
+    document.dispatchEvent(new Event('visibilitychange'));
+    expect(check).toHaveBeenCalledTimes(3);
+    vi.useRealTimers();
   });
 });

@@ -8,6 +8,7 @@ Each heading is a MINOR version, which comes with a new feature (and its PRD in 
 - The omafiets has one gear, chosen for the course.
 - **Bike weight, CdA, and rolling resistance are no longer settings.** The normal bike is 8 kg, 2 kg lighter than before, so par is faster on climbs.
 - Because of that, scores from before are kept but no longer rank, and the global boards start afresh. Your tables of route times stay.
+- A new version of the app is now also noticed when you click back into its window, not only after it was minimized.
 
 ## 0.25: Neutralized descents
 

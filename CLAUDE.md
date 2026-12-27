@@ -43,7 +43,7 @@ The app is a PWA (`vite-plugin-pwa`, `registerType: 'prompt'`, set up in `src/bo
 
 1. A snack bar says "Version X is available" (X from `version.json`, fetched without the cache and never precached).
 2. The update installs with one reload as soon as no ride is running or paused and the post-ride dialog is closed (`canReload` in `src/appUpdate.ts`). The recorder's status is `stopped` after a ride, not `idle`; both count as no ride.
-3. The page looks for a new version by itself when it comes back to the screen and every 30 minutes, because an installed app is often resumed, not launched, and a worker is only looked for when the page loads.
+3. The page looks for a new version by itself when it comes back to the screen, when its window gets the focus again (at most every 5 minutes), and every 30 minutes, because an installed app is often resumed, not launched, and a worker is only looked for when the page loads.
 
 Keep these three behaviours when touching the update code. Never reload during a ride.
 
