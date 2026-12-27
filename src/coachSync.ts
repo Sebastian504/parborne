@@ -5,7 +5,7 @@ import type { RouteLibrary } from './routeLibrary';
 import type { Ride, Settings } from './types';
 import type { WorkoutLibrary } from './workoutLibrary';
 
-const DB = 'trainer-app-coach';
+export const COACH_DB = 'trainer-app-coach';
 const STORE = 'handle';
 
 /** The browser's directory handle, with the permission calls of the File System Access API */
@@ -23,7 +23,7 @@ export function folderSupported(): boolean {
 
 function idb(): Promise<IDBDatabase> {
   return new Promise((res, rej) => {
-    const open = indexedDB.open(DB, 1);
+    const open = indexedDB.open(COACH_DB, 1);
     open.onupgradeneeded = () => open.result.createObjectStore(STORE);
     open.onsuccess = () => res(open.result);
     open.onerror = () => rej(open.error);

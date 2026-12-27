@@ -1,6 +1,6 @@
 import type { Ride } from './types';
 
-const DB = 'trainer-app';
+export const RIDE_DB = 'trainer-app';
 const IN_PROGRESS = 'in-progress';
 const HISTORY = 'history';
 export const HISTORY_LIMIT = 30;
@@ -63,7 +63,7 @@ export class IdbStore implements RideStore {
 
   constructor(factory: IDBFactory = indexedDB) {
     this.db = new Promise((res, rej) => {
-      const open = factory.open(DB, 1);
+      const open = factory.open(RIDE_DB, 1);
       open.onupgradeneeded = () => {
         open.result.createObjectStore(IN_PROGRESS);
         open.result.createObjectStore(HISTORY, { keyPath: 'id' });

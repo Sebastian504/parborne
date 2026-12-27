@@ -12,8 +12,15 @@ export const HEART_KEY = 'parborne-account.heart';
 export const QUIET_KEY = 'parborne-account.quiet';
 export const SENT_KEY = 'parborne-account.sent';
 export const KINDS_KEY = 'parborne-account.kinds';
+export const DELETED_KEY = 'parborne-account.deleted';
+/** Which account the lists above are of: a new one with the same address starts fresh */
+export const IDS_KEY = 'parborne-account.ids';
 
-export type UploadStatus = { state: 'sending' | 'sent' } | { state: 'failed'; why: string };
+export type UploadStatus =
+  | { state: 'sending' | 'sent' }
+  /** Deleted from the server: it goes up again only by a click (FR-36.2) */
+  | { state: 'deleted' }
+  | { state: 'failed'; why: string };
 
 /** The uploads of one ride: the race, or the one or two test efforts in it */
 export const ofRide = (races: readonly LocalRace[], rideId: string): LocalRace[] =>
@@ -28,7 +35,10 @@ export class Uploader {
   private queue: Promise<void> = Promise.resolve();
 
   constructor(
-    private accounts: Pick<Accounts, 'remembered' | 'uploads' | 'upload'>,
+    private accounts: Pick<
+      Accounts,
+      'remembered' | 'uploads' | 'upload' | 'deletedUploads' | 'deleteUpload' | 'deleteAccount'
+    >,
     private races: () => Promise<LocalRace[]>,
     private storage: Storage = localStorage,
   ) {}
@@ -91,52 +101,151 @@ export class Uploader {
     this.emit();
   }
 
-  private sent(): Set<string> {
+  /** A list kept for each address */
+  private list<T extends string = string>(key: string): T[] {
     const email = this.accounts.remembered()?.email ?? '';
-    return new Set(this.read<Record<string, string[]>>(SENT_KEY)?.[email] ?? []);
+    return this.read<Record<string, T[]>>(key)?.[email] ?? [];
+  }
+
+  private keep(key: string, values: readonly string[]): void {
+    const email = this.accounts.remembered()?.email;
+    if (email === undefined) return;
+    const all = this.read<Record<string, string[]>>(key) ?? {};
+    all[email] = [...values];
+    this.storage.setItem(key, JSON.stringify(all));
+  }
+
+  private drop(key: string, email: string): void {
+    const all = this.read<Record<string, unknown>>(key);
+    if (!all || !(email in all)) return;
+    delete all[email];
+    if (Object.keys(all).length) this.storage.setItem(key, JSON.stringify(all));
+    else this.storage.removeItem(key);
+  }
+
+  private sent(): Set<string> {
+    return new Set(this.list(SENT_KEY));
+  }
+
+  private deleted(): Set<string> {
+    return new Set(this.list(DELETED_KEY));
   }
 
   private markSent(ids: readonly string[]): void {
-    const email = this.accounts.remembered()?.email;
-    if (email === undefined || !ids.length) return;
-    const all = this.read<Record<string, string[]>>(SENT_KEY) ?? {};
-    all[email] = [...new Set([...(all[email] ?? []), ...ids])].slice(-500);
-    this.storage.setItem(SENT_KEY, JSON.stringify(all));
+    if (this.accounts.remembered() === undefined || !ids.length) return;
+    this.keep(SENT_KEY, [...new Set([...this.list(SENT_KEY), ...ids])].slice(-500));
+    if (this.list(DELETED_KEY).some((id) => ids.includes(id))) {
+      this.keep(
+        DELETED_KEY,
+        this.list(DELETED_KEY).filter((id) => !ids.includes(id)),
+      );
+    }
     ids.forEach((id) => this.now.delete(id));
   }
 
   /** The kinds of upload the server is known to have of this rider, without asking it */
   serverKinds(): Set<UploadKind> {
-    const email = this.accounts.remembered()?.email ?? '';
-    return new Set(this.read<Record<string, UploadKind[]>>(KINDS_KEY)?.[email] ?? []);
+    return new Set(this.list<UploadKind>(KINDS_KEY));
   }
 
   private markKinds(kinds: readonly UploadKind[]): void {
-    const email = this.accounts.remembered()?.email;
-    if (email === undefined) return;
-    const all = this.read<Record<string, UploadKind[]>>(KINDS_KEY) ?? {};
-    all[email] = [...new Set([...(all[email] ?? []), ...kinds])];
-    this.storage.setItem(KINDS_KEY, JSON.stringify(all));
+    this.keep(KINDS_KEY, [...new Set([...this.list(KINDS_KEY), ...kinds])]);
   }
 
-  private markThere(there: readonly Uploaded[]): void {
+  /** Takes over what the server has, and what was deleted there */
+  private async fetch(): Promise<Uploaded[]> {
+    const [there, deleted] = [await this.accounts.uploads(), await this.accounts.deletedUploads()];
+    this.keep(DELETED_KEY, deleted);
+    const gone = new Set(deleted);
+    this.keep(
+      SENT_KEY,
+      this.list(SENT_KEY).filter((id) => !gone.has(id)),
+    );
+    this.keep(KINDS_KEY, []);
     this.markSent(there.map((u) => u.rideId));
     this.markKinds(there.map((u) => u.kind));
+    return there;
+  }
+
+  /** Drops what was kept for an earlier account of the same address */
+  private adopt(): void {
+    const account = this.accounts.remembered();
+    if (!account?.id) return;
+    const ids = this.read<Record<string, string>>(IDS_KEY) ?? {};
+    const before = ids[account.email];
+    if (before === account.id) return;
+    if (before !== undefined) this.forget(account.email);
+    this.storage.setItem(IDS_KEY, JSON.stringify({ ...ids, [account.email]: account.id }));
+  }
+
+  /** Everything kept about an account in this browser (FR-36.4) */
+  private forget(email: string): void {
+    for (const key of [SENT_KEY, KINDS_KEY, DELETED_KEY, IDS_KEY]) this.drop(key, email);
+    if (this.read<{ email: string }>(AUTO_KEY)?.email === email) {
+      this.storage.removeItem(AUTO_KEY);
+    }
+  }
+
+  /** One after the other with the uploads, and told to the caller when it fails */
+  private inTurn<T>(task: () => Promise<T>): Promise<T> {
+    const done = this.queue.then(task);
+    this.queue = done.then(
+      () => undefined,
+      () => undefined,
+    );
+    return done;
   }
 
   /** On sign-in: what the server has, so that another device's uploads are not asked for again */
   refresh(): Promise<void> {
-    this.queue = this.queue
-      .then(async () => {
-        this.markThere(await this.accounts.uploads());
-        this.emit();
-      })
-      .catch(() => undefined);
-    return this.queue;
+    return this.load().then(
+      () => undefined,
+      () => undefined,
+    );
+  }
+
+  /** The rider's uploads on the server, newest first (FR-36.1) */
+  load(): Promise<Uploaded[]> {
+    return this.inTurn(async () => {
+      this.adopt();
+      const there = await this.fetch();
+      this.emit();
+      return [...there].sort((a, b) => b.date - a.date);
+    });
+  }
+
+  /** Deletes one upload from the server (FR-36.2) */
+  remove(rideId: string): Promise<void> {
+    return this.inTurn(async () => {
+      await this.accounts.deleteUpload(rideId);
+      this.now.delete(rideId);
+      this.keep(
+        SENT_KEY,
+        this.list(SENT_KEY).filter((id) => id !== rideId),
+      );
+      this.keep(DELETED_KEY, [...new Set([...this.list(DELETED_KEY), rideId])]);
+      // the steps of the home screen follow what is left; if not now, then at the next look
+      await this.fetch().catch(() => undefined);
+      this.emit();
+    });
+  }
+
+  /** Deletes the account, and then all kept about it here (FR-36.4) */
+  deleteAccount(): Promise<void> {
+    return this.inTurn(async () => {
+      const email = this.accounts.remembered()?.email;
+      await this.accounts.deleteAccount();
+      if (email !== undefined) this.forget(email);
+      this.storage.removeItem(HEART_KEY);
+      this.storage.removeItem(QUIET_KEY);
+      this.now.clear();
+      this.emit();
+    });
   }
 
   status(id: string): UploadStatus | undefined {
-    return this.sent().has(id) ? { state: 'sent' } : this.now.get(id);
+    if (this.sent().has(id)) return { state: 'sent' };
+    return this.now.get(id) ?? (this.deleted().has(id) ? { state: 'deleted' } : undefined);
   }
 
   uploadsOf(rideId: string): Promise<LocalRace[]> {
@@ -145,16 +254,17 @@ export class Uploader {
 
   /** A click on a ride's Upload */
   sendRide(rideId: string): Promise<void> {
-    return this.run((all) => ofRide(all, rideId));
+    return this.run((all) => ofRide(all, rideId), true);
   }
 
   /** The upload step of the home screen: the calibration races and test efforts (FR-31.5) */
   sendEfforts(): Promise<void> {
-    return this.run((all) => all.filter(isCalibration));
+    return this.run((all) => all.filter(isCalibration), true);
   }
 
   /** Everything automatic upload still owes: after a ride, at the app start, and back online */
   sync(): Promise<void> {
+    this.adopt();
     if (this.autoSince() === undefined) return Promise.resolve();
     return this.run((all) => {
       const since = this.autoSince();
@@ -162,16 +272,21 @@ export class Uploader {
     });
   }
 
-  /** One after the other, so that nothing is sent twice */
-  private run(pick: (all: LocalRace[]) => LocalRace[]): Promise<void> {
-    this.queue = this.queue.then(() => this.send(pick)).catch(() => undefined);
+  /**
+   * One after the other, so that nothing is sent twice. Only what a click asks for (`clicked`) is
+   * sent again after it was deleted from the server.
+   */
+  private run(pick: (all: LocalRace[]) => LocalRace[], clicked = false): Promise<void> {
+    this.queue = this.queue.then(() => this.send(pick, clicked)).catch(() => undefined);
     return this.queue;
   }
 
-  private async send(pick: (all: LocalRace[]) => LocalRace[]): Promise<void> {
+  private async send(pick: (all: LocalRace[]) => LocalRace[], clicked: boolean): Promise<void> {
+    this.adopt();
     const all = await this.races();
     const had = this.sent();
-    let wanted = pick(all).filter((r) => !had.has(r.id));
+    const gone = this.deleted();
+    let wanted = pick(all).filter((r) => !had.has(r.id) && (clicked || !gone.has(r.id)));
     // nothing to do: the server is not asked
     if (!wanted.length) return;
     const fail = (races: LocalRace[], e: unknown) => {
@@ -183,12 +298,17 @@ export class Uploader {
     this.emit();
     try {
       // uploaded from another browser, or before this list was kept
-      this.markThere(await this.accounts.uploads());
+      await this.fetch();
     } catch (e) {
       return fail(wanted, e);
     }
     const there = this.sent();
-    wanted = wanted.filter((r) => !there.has(r.id));
+    // deleted elsewhere since the last look: by itself, it stays away
+    const deleted = this.deleted();
+    const stays = wanted.filter((r) => !clicked && deleted.has(r.id));
+    stays.forEach((r) => this.now.delete(r.id));
+    wanted = wanted.filter((r) => !there.has(r.id) && !stays.includes(r));
+    if (!wanted.length) return this.emit();
     // the server scores a race from the calibrations it has by then, for good: they go first
     const last = Math.max(...wanted.map((r) => r.upload.date));
     // and with automatic upload, so do the other rides ridden before it (FR-35.7)
@@ -202,7 +322,9 @@ export class Uploader {
         auto !== undefined &&
         r.upload.date >= auto &&
         r.upload.date < lastRace);
-    const queue = all.filter((r) => !there.has(r.id) && (wanted.includes(r) || goesFirst(r)));
+    const queue = all.filter(
+      (r) => !there.has(r.id) && (wanted.includes(r) || (!deleted.has(r.id) && goesFirst(r))),
+    );
     for (const [i, race] of queue.entries()) {
       try {
         await this.accounts.upload(this.heart() ? race.upload : withoutHeartRate(race.upload));

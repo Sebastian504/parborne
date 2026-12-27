@@ -43,6 +43,14 @@ Set up once, by the owner, under **Settings → Environments**: `development` an
 SQL files must be safe to run again, and are never edited after they have been deployed: add a new
 one. The dashboard settings above are not deployed.
 
+## Database functions
+
+`course_board`, and those of `migrations/*_your_data.sql` with which a rider deletes an upload or the
+account and reads their own sign-in records. They run as their owner and reach into the `auth`
+schema (`users`, `sessions`, `webauthn_credentials`, `audit_log_entries`). After a deploy to
+`parborne-dev`, try **Download my data** and **Delete my account** with a test account there before
+approving `parborne`: a missing right only shows when a function runs.
+
 ## Functions
 
 `functions/upload-race/main.ts` checks an uploaded race with the app's own code. `npm run server`

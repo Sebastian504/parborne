@@ -7,7 +7,9 @@ import {
   type Accounts,
   type Passkey,
 } from '../account';
+import type { RouteLibrary } from '../routeLibrary';
 import type { Uploader } from '../uploader';
+import { AccountData, YourUploads } from './AccountData';
 import { backdrop } from './backdrop';
 import { ConfirmDialog } from './ConfirmDialog';
 
@@ -17,6 +19,7 @@ const day = (iso: string) => new Date(iso).toLocaleDateString();
 export function AccountDialog(props: {
   accounts: Accounts;
   uploader: Uploader;
+  routes: RouteLibrary;
   /** Waiting for a rider with a name: run, and close */
   then?: () => void;
   onClose: () => void;
@@ -111,6 +114,17 @@ export function AccountDialog(props: {
         setName('');
       }
     });
+
+  // after a deletion, or when the sign-in turned out to have ended
+  const reread = () => {
+    const now = accounts.remembered();
+    setAccount(now);
+    if (!now) {
+      setName('');
+      setSent(false);
+    }
+  };
+  const data = <AccountData accounts={accounts} uploader={props.uploader} onChanged={reread} />;
 
   const message = error && (
     <p class="error" role="alert">
@@ -214,6 +228,8 @@ export function AccountDialog(props: {
             </div>
           </form>
         )}
+        {/* also without a name: a rider who only asked for a code has an account too */}
+        {account && !account.name && data}
         {account?.name && !renaming && (
           <>
             <p>
@@ -254,7 +270,9 @@ export function AccountDialog(props: {
                 </div>
               </>
             )}
+            <YourUploads uploader={props.uploader} routes={props.routes} />
             <p class="hint">What is uploaded is set in ☰ → Settings.</p>
+            {data}
             {message}
             <div class="row">
               <button disabled={busy} onClick={signOut}>

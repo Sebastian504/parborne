@@ -3,6 +3,7 @@
  * client is made when first needed, and does not renew the session by itself.
  */
 import type { BikeId } from './bikes';
+import { buildExport, type AccountExport, type SignInData } from './accountExport';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { PAR_VERSION } from './par';
 import { SPEED_MODEL_VERSION } from './physics';
@@ -14,6 +15,8 @@ export interface ServerConfig {
 }
 
 export interface Account {
+  /** Absent in what was remembered before it was kept */
+  id?: string;
   email: string;
   /** Undefined until the rider has picked one */
   name?: string;
@@ -31,6 +34,10 @@ export interface Passkey {
 export interface Uploaded {
   rideId: string;
   kind: UploadKind;
+  /** Library id of the course, `TEST_ROUTE`, or `RIDE_ROUTE` */
+  route: string;
+  /** Unix ms of the Start, or of the end of a test effort */
+  date: number;
   /** From the server's own ride over the course, s */
   seconds: number;
   /** Absent for a calibration race, and while the ability was not measured */
@@ -103,7 +110,20 @@ export class Refused extends Error {
   }
 }
 
+const UNREACHABLE = 'The server cannot be reached. Try again when you are online.';
+const SIGNED_OUT = 'You are signed out. Sign in again.';
+/** The server no longer knows this sign-in: the account or the session is gone */
+const GONE = ['user_not_found', 'session_not_found', 'refresh_token_not_found'];
+/** The server gives this many rows at most */
+const PAGE = 1000;
+
 function explain(error: ServerError): Error {
+  if (
+    error.name === 'AuthRetryableFetchError' ||
+    /failed to fetch|networkerror|load failed/i.test(error.message)
+  ) {
+    return new Error(UNREACHABLE);
+  }
   if (error.name === 'NotAllowedError' || error.code === 'ERROR_CEREMONY_ABORTED') {
     return new Cancelled('The passkey prompt was closed.');
   }
@@ -172,7 +192,7 @@ export class Accounts {
     const server = await this.server();
     const { data, error } = await server.auth.verifyOtp({ email, token, type: 'email' });
     if (error) throw explain(error);
-    const account: Account = { email };
+    const account: Account = { id: data.user?.id, email };
     this.remember(account);
     return data.user ? await this.withName(data.user.id, account) : account;
   }
@@ -195,7 +215,7 @@ export class Accounts {
     const { data, error } = await (await this.server()).auth.signInWithPasskey();
     if (error) throw explain(error);
     const user = data!.user!;
-    const account: Account = { email: user.email ?? '' };
+    const account: Account = { id: user.id, email: user.email ?? '' };
     this.remember(account);
     return this.withName(user.id, account);
   }
@@ -227,20 +247,84 @@ export class Accounts {
 
   async uploads(): Promise<Uploaded[]> {
     await this.userId();
-    const { data, error } = await (
-      await this.server()
-    )
-      .from('races')
-      .select('ride_id, kind, seconds, par, score, unofficial');
-    if (error) throw explain(error);
-    return (data ?? []).map((r) => ({
+    const rows = await this.rows<{
+      ride_id: string;
+      kind: UploadKind;
+      route: string;
+      ridden_at: string;
+      seconds: number;
+      par: number | null;
+      score: number | null;
+      unofficial: 'provisional' | 'far' | null;
+    }>('races', 'ride_id, kind, route, ridden_at, seconds, par, score, unofficial');
+    return rows.map((r) => ({
       rideId: r.ride_id,
       kind: r.kind,
+      route: r.route,
+      date: Date.parse(r.ridden_at),
       seconds: r.seconds,
       par: r.par ?? undefined,
       score: r.score ?? undefined,
       unofficial: r.unofficial ?? undefined,
     }));
+  }
+
+  /** Every row of the caller's own, read in pages */
+  private async rows<T>(table: 'races' | 'deleted_uploads', columns: string): Promise<T[]> {
+    const server = await this.server();
+    const all: T[] = [];
+    for (let from = 0; ; from += PAGE) {
+      const { data, error } = await server
+        .from(table)
+        .select(columns)
+        .order('ride_id')
+        .range(from, from + PAGE - 1);
+      if (error) throw explain(error);
+      all.push(...((data ?? []) as T[]));
+      if ((data?.length ?? 0) < PAGE) return all;
+    }
+  }
+
+  /** The ride IDs of the uploads the rider deleted (FR-36.2) */
+  async deletedUploads(): Promise<string[]> {
+    await this.userId();
+    const rows = await this.rows<{ ride_id: string }>('deleted_uploads', 'ride_id');
+    return rows.map((r) => r.ride_id);
+  }
+
+  async deleteUpload(rideId: string): Promise<void> {
+    await this.userId();
+    const { error } = await (await this.server()).rpc('delete_upload', { upload: rideId });
+    if (error) throw explain(error);
+  }
+
+  /** Everything the server holds about the rider (FR-36.3). All of it, or an error. */
+  async exportData(): Promise<AccountExport> {
+    const id = await this.userId();
+    const server = await this.server();
+    const signIn = await server.rpc('my_account_data');
+    if (signIn.error) throw explain(signIn.error);
+    const profile = await server
+      .from('profiles')
+      .select('display_name, created_at')
+      .eq('id', id)
+      .maybeSingle();
+    if (profile.error) throw explain(profile.error);
+    return buildExport({
+      signIn: signIn.data as SignInData,
+      profile: profile.data as { display_name: string; created_at: string } | null,
+      uploads: await this.rows<Record<string, unknown>>('races', '*'),
+      deletedUploads: await this.deletedUploads(),
+    });
+  }
+
+  /** The account and all that is on the server (FR-36.4). This browser is then signed out. */
+  async deleteAccount(): Promise<void> {
+    await this.userId();
+    const { error } = await (await this.server()).rpc('delete_account');
+    if (error) throw explain(error);
+    // the server no longer knows the session: it only has to go from here
+    await this.signOut().catch(() => undefined);
   }
 
   /** The top of a course's board, and the rider's own line. Without `since`, of all time. */
@@ -283,14 +367,31 @@ export class Accounts {
     throw new Error(why);
   }
 
+  /**
+   * Asks the server, not just this browser, whether the sign-in still holds: the account may have
+   * been deleted in another one.
+   */
   private async userId(): Promise<string> {
-    const { data, error } = await (await this.server()).auth.getSession();
-    if (error) throw explain(error);
-    if (!data.session) {
-      this.remember(undefined);
-      throw new Error('You are signed out. Sign in again.');
-    }
-    return data.session.user.id;
+    const server = await this.server();
+    const { data, error } = await server.auth.getSession();
+    if (error) throw this.signedOutOr(error);
+    if (!data.session) throw this.signedOut();
+    const checked = await server.auth.getUser();
+    if (checked.error) throw this.signedOutOr(checked.error);
+    const id = data.session.user.id;
+    const account = this.remembered();
+    if (account && account.id !== id) this.remember({ ...account, id });
+    return id;
+  }
+
+  private signedOut(): Error {
+    this.storage.removeItem(SESSION_KEY);
+    this.remember(undefined);
+    return new Error(SIGNED_OUT);
+  }
+
+  private signedOutOr(error: ServerError): Error {
+    return GONE.includes(error.code ?? '') ? this.signedOut() : explain(error);
   }
 
   async saveName(name: string): Promise<Account> {

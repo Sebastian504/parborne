@@ -19,7 +19,7 @@ export interface Uploading {
 export const UploadContext = createContext<Uploading | undefined>(undefined);
 
 export const PUBLIC_NOTE =
-  'Others see your name, score, time, date, threshold power, and W/kg, and ▲ if you raised your threshold power lately. You cannot take an upload back yourself.';
+  'Others see your name, score, time, date, threshold power, and W/kg, and ▲ if you raised your threshold power lately. You can delete an upload under Account.';
 
 export function RideUpload({ c, ride }: { c: Controller; ride: Ride }) {
   const uploading = useContext(UploadContext);
@@ -67,6 +67,14 @@ export function RideUpload({ c, ride }: { c: Controller; ride: Ride }) {
       <p class="hint ride-upload" role="status">
         Uploading…
       </p>
+    );
+  }
+  if (!failed && states.some((s) => s?.state === 'deleted')) {
+    return (
+      <div class="ride-upload" role="status">
+        <span>Deleted from the server</span>
+        <button onClick={upload}>Upload</button>
+      </div>
     );
   }
   if (failed?.state === 'failed' || uploader.autoWanted()) {

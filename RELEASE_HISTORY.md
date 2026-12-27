@@ -2,6 +2,14 @@
 
 Each heading is a MINOR version, which comes with a new feature (and its PRD in `specs/`). The version is MAJOR.MINOR.REVISION; the revision rises with every update, starts again at 0 with each new minor version, and is not listed here. See `CLAUDE.md` for the rules. Newest first.
 
+## 0.28: Your data
+
+- **See and delete your uploads.** **☰ → Account** lists what the server has of you. Delete any upload, and it leaves the server and the global board. It does not come back by itself.
+- **Download my data** gives everything the server holds about you as one file.
+- **Delete my account** removes your name, uploads, board places, and passkeys.
+- **Delete all data in this browser**, in **☰ → Backup data**, starts you over.
+- The [data format](https://app.parborne.com/data-format.html) of both files is described, so an AI agent can read them for you.
+
 ## 0.27: Threshold progress
 
 - **Getting stronger is celebrated.** After a ride that measures or raises your threshold power, a full screen shows the new number: **New best**, or **Welcome back** when you win back what had declined. **Share** makes a picture of a rise.

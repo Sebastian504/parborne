@@ -1166,6 +1166,7 @@ export function App({
             <AccountDialog
               accounts={accounts}
               uploader={uploader}
+              routes={routeLibrary}
               then={afterSignIn}
               onClose={() => {
                 setShowAccount(false);

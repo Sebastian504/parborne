@@ -4,6 +4,7 @@
  * remembered devices) cannot be taken along.
  */
 import type { BoardStore } from './boardStore';
+import { DATA_FORMAT_URL } from './dataFormat';
 import type { RaceEntry } from './race';
 import type { RaceStore } from './raceStore';
 import { DEVICES_KEY } from './rememberedDevices';
@@ -21,6 +22,8 @@ export interface Backup {
   version: number;
   /** ISO time */
   made: string;
+  /** Where the fields are described (FR-36.6); absent in older files */
+  describedAt?: string;
   /** Settings, profile, libraries, favourites, and trainer profiles, as stored */
   local: Record<string, string>;
   history: Ride[];
@@ -52,6 +55,7 @@ export async function makeBackup(stores: Stores, now = Date.now()): Promise<Back
     format: BACKUP_FORMAT,
     version: BACKUP_VERSION,
     made: new Date(now).toISOString(),
+    describedAt: DATA_FORMAT_URL,
     local: Object.fromEntries(localKeys(storage).map((k) => [k, storage.getItem(k)!])),
     history: await stores.store.listHistory(),
     races: await stores.races.all(),

@@ -45,7 +45,7 @@ function uploadOf(kind: UploadKind, route: string, e: Ridden, recording: Recordi
 }
 
 /** "Zurich short" of "builtin:zurich-short" */
-const nameOf = (route: string) => {
+export const nameOf = (route: string) => {
   const s = route.replace(/^builtin:/, '').replaceAll('-', ' ');
   return s.charAt(0).toUpperCase() + s.slice(1);
 };

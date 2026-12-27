@@ -22,6 +22,7 @@ function setup(name: string | null = null) {
     signInWithOtp: vi.fn(async () => ({ error: null })),
     verifyOtp: vi.fn(async () => ({ data: { user: { id: 'u1' } }, error: null })),
     getSession: vi.fn(async () => ({ data: { session: { user: { id: 'u1' } } }, error: null })),
+    getUser: vi.fn(async (): Promise<{ error: unknown }> => ({ error: null })),
     signOut: vi.fn(async (): Promise<{ error: null }> => ({ error: null })),
     signInWithPasskey: vi.fn(async (): Promise<{ data: unknown; error: unknown }> => ({
       data: { user: { id: 'u1', email: 'a@example.org' } },
@@ -74,6 +75,7 @@ describe('account (FR-30.2)', () => {
     const { accounts, auth } = setup('Seb');
     await accounts.sendCode('a@example.org');
     expect(await accounts.verify('a@example.org', '123456')).toEqual({
+      id: 'u1',
       email: 'a@example.org',
       name: 'Seb',
     });
@@ -118,7 +120,11 @@ describe('account (FR-30.2)', () => {
     });
     await expect(accounts.signInWithPasskey()).rejects.toBeInstanceOf(Cancelled);
     expect(accounts.remembered()).toBeUndefined();
-    expect(await accounts.signInWithPasskey()).toEqual({ email: 'a@example.org', name: 'Seb' });
+    expect(await accounts.signInWithPasskey()).toEqual({
+      id: 'u1',
+      email: 'a@example.org',
+      name: 'Seb',
+    });
   });
 
   it('adds, lists, and removes passkeys', async () => {

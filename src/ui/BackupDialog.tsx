@@ -1,7 +1,9 @@
 import { useState } from 'preact/hooks';
 import { backupFilename, parseBackup, type Backup } from '../backup';
+import { browserChannel } from '../coachLink';
 import type { Controller } from '../controller';
 import { downloadText } from '../download';
+import { rideElsewhere, WIPE_KEY } from '../wipe';
 import { backdrop } from './backdrop';
 import { ConfirmDialog } from './ConfirmDialog';
 
@@ -18,6 +20,7 @@ export function BackupDialog(props: {
   const [error, setError] = useState<string>();
   const [replace, setReplace] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [wiping, setWiping] = useState(false);
   const c = props.controller;
 
   const run = async (what: string, task: () => Promise<void>) => {
@@ -58,6 +61,19 @@ export function BackupDialog(props: {
     });
   };
 
+  // the next page load deletes, before anything of the app starts (FR-36.5)
+  const deleteAll = () => {
+    setWiping(false);
+    void run('The data could not be deleted', async () => {
+      const channel = browserChannel();
+      if (channel && (await rideElsewhere(channel))) {
+        throw new Error('A ride is running or paused in another tab. Stop it first.');
+      }
+      sessionStorage.setItem(WIPE_KEY, '1');
+      location.reload();
+    });
+  };
+
   return (
     <div class="overlay" role="dialog" aria-label="Backup data" {...backdrop(props.onClose)}>
       <div class="panel">
@@ -84,6 +100,11 @@ export function BackupDialog(props: {
             onChange={(e) => choose(e.currentTarget)}
           />
         </label>
+        <div class="row start">
+          <button disabled={props.riding || busy} onClick={() => setWiping(true)}>
+            Delete all data in this browser
+          </button>
+        </div>
         {props.riding && <p class="error">Stop the ride first.</p>}
         {error && (
           <p class="error" role="alert">
@@ -94,6 +115,31 @@ export function BackupDialog(props: {
           <button onClick={props.onClose}>Close</button>
         </div>
       </div>
+      {wiping && (
+        <ConfirmDialog
+          title="Delete all data in this browser?"
+          message="Your rides, race times and boards, calibration recordings, settings, power profile, libraries, trainer profiles, remembered devices and coach folder, and your sign-in are deleted. This cannot be undone."
+          confirmLabel="Delete everything"
+          danger
+          onConfirm={deleteAll}
+          onCancel={() => setWiping(false)}
+        >
+          <p class="hint">
+            What stays: your account and uploads on the server (delete them under Account first),
+            the files in the coach folder, and files you downloaded.
+          </p>
+          <div class="row start">
+            <button disabled={busy} onClick={() => void download()}>
+              Download backup
+            </button>
+          </div>
+          {error && (
+            <p class="error" role="alert">
+              {error}
+            </p>
+          )}
+        </ConfirmDialog>
+      )}
       {chosen && (
         <ConfirmDialog
           title="Import this backup?"

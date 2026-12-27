@@ -45,6 +45,10 @@ for (const file of readdirSync('docs').filter((f) => f.endsWith('.md'))) {
   console.log(`docs/${file} → ${out}`);
 }
 
+// The data format is also published as it is, for an AI agent to read (FR-36.6)
+writeFileSync('public/data-format.md', readFileSync('docs/data-format.md', 'utf8'));
+console.log('docs/data-format.md → public/data-format.md');
+
 // Each skill as a page to read, and as the file itself to give to an assistant
 for (const { dir, page: name } of SKILLS) {
   const raw = readFileSync(`skills/${dir}/SKILL.md`, 'utf8');

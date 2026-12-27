@@ -4,7 +4,7 @@ Dec 27, 2026 · @You
 
 Extends the [ride history PRD](FR-27%20Ride%20history%20PRD.md) (FR-27), the [accounts and global boards PRD](longterm-v2/FR-30%20Accounts%20and%20global%20boards%20PRD.md) (FR-30), and the [threshold progress PRD](FR-35%20Threshold%20progress%20PRD.md) (FR-35). Requirement IDs continue the numbering (FR-36, after FR-35).
 
-**Status: draft, not built.**
+**Status: implemented in 0.28 (FR-36.1 to FR-36.7). The database functions are tested against a local Postgres that imitates Supabase's `auth` schema. Not yet verified on `parborne-dev`, not tried with a real account, and the agent test of the format description is not done.**
 
 ## Overview
 

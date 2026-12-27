@@ -8,6 +8,8 @@ export function ConfirmDialog(props: {
   confirmLabel: string;
   /** Red confirm button, for things that cannot be undone */
   danger?: boolean;
+  /** Not yet: something in the dialog is still to be done */
+  disabled?: boolean;
   onConfirm: () => void;
   onCancel: () => void;
   /** A choice that goes with the confirmation */
@@ -28,7 +30,11 @@ export function ConfirmDialog(props: {
           <button autofocus onClick={props.onCancel}>
             Cancel
           </button>
-          <button class={props.danger ? 'danger' : 'primary'} onClick={props.onConfirm}>
+          <button
+            class={props.danger ? 'danger' : 'primary'}
+            disabled={props.disabled}
+            onClick={props.onConfirm}
+          >
             {props.confirmLabel}
           </button>
         </div>

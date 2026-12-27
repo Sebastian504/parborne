@@ -21,6 +21,7 @@ import { TrainerProfiles, TRAINERS_KEY } from './trainerProfile';
 import skill from '../skills/parborne-coach-folder/SKILL.md?raw';
 import linksSkill from '../skills/parborne-coach-links/SKILL.md?raw';
 import { acceptHandOvers, CoachLinks, type TabChannel } from './coachLink';
+import { acceptWipe } from './wipe';
 import {
   canReload,
   fetchLatestVersion,
@@ -143,7 +144,15 @@ export function boot(
     }),
   );
   if (launchHash) links.submit(launchHash);
-  if (channel) acceptHandOvers(channel, (hash) => links.submit(hash));
+  if (channel) {
+    acceptHandOvers(channel, (hash) => links.submit(hash));
+    // another tab deletes this browser's data: leave the app, so that nothing is written back
+    acceptWipe(
+      channel,
+      () => controller.recorder.status === 'running' || controller.recorder.status === 'paused',
+      () => location.replace(`${location.pathname}?wiped`),
+    );
+  }
   window.addEventListener('hashchange', () => {
     const hash = takeHash();
     if (hash) links.submit(hash);

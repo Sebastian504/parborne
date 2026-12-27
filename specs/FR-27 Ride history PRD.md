@@ -57,6 +57,8 @@ Every card shows the power as ridden, as a line or area. A missing reading is a 
 
 ## Keeping and deleting
 
+Deleting a ride here does not touch the server. An upload is deleted under **Account** ([your data PRD](FR-36%20Your%20data%20PRD.md), FR-36), and the ride then shows **Deleted from the server**.
+
 The newest 30 rides are kept. A 31st removes the oldest. Rides with a calibration race or a counted threshold test effort are never removed by this limit, and do not count towards the 30 (FR-31.13).
 
 The ride dialog, opened from the history, has **Delete ride**. It asks for confirmation, names the ride, and says that this cannot be undone. Deleting removes the ride from the history only. These stay:
