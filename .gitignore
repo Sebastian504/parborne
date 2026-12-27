@@ -51,3 +51,6 @@ specs/longterm-v2/
 
 # Server functions bundled by scripts/build-server.mjs
 supabase/functions/*/index.js
+
+# Private notes
+specs/ideas.md
