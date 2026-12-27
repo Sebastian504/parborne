@@ -171,9 +171,9 @@ The privacy notice names the mark, since other signed-in riders see it.
 
 When the feature lands: those of FR-35.9, the FR-28, FR-30, and FR-31 PRDs, `RELEASE_HISTORY.md`, `package.json` (MINOR), and the status line here.
 
-## Open questions
+## Decisions
 
-- [ ] Should a 1 W rise get the full screen, or is a smaller message right below 3 W?
-- [ ] Is 5 W a good next step for a weak and a strong rider alike, or should it be a share?
-- [ ] The next target invites an all-out effort on any day. Should it wait a few days after a hard ride?
-- [ ] A trainer or meter that once read too high leaves a false rise in the history. Should a single entry be removable, or is **Measure again** enough?
+- **Every rise gets the full screen,** also one of 1 W. Rises are rare enough, and a small one is often a comeback.
+- **The next step is 5 W for every rider,** not a share. It asks more of a weaker rider, who also tends to improve faster, and it is easy to understand.
+- **The next target does not wait after a hard ride.** It is a goal, not a prompt to ride today, and judging recovery would need rules that would be guesses. The test already advises against two test efforts within 24 hours.
+- **Single history entries cannot be removed.** **Measure again** is enough for a number that came out wrong: it resets the peak, while removing entries would let a rider edit the record.
