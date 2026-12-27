@@ -64,6 +64,7 @@ export function AccountDialog(props: {
       setAccount(found);
       setName(found.name ?? '');
       setSent(false);
+      void props.uploader.refresh();
     });
   const addPasskey = () =>
     void run(async () => {
@@ -93,6 +94,7 @@ export function AccountDialog(props: {
     setAccount(signedIn);
     setName(signedIn.name ?? '');
     setSent(false);
+    void props.uploader.refresh();
   });
   const save = submit(async () => {
     setAccount(await accounts.saveName(name));
@@ -128,13 +130,6 @@ export function AccountDialog(props: {
         {!account && !sent && (
           <form onSubmit={send}>
             <p>An account is for the global boards. Everything else works without one.</p>
-            {supported && (
-              <div class="row">
-                <button type="button" class="primary" disabled={busy} onClick={usePasskey}>
-                  Sign in with a passkey
-                </button>
-              </div>
-            )}
             <label>
               E-mail address
               <input
@@ -145,6 +140,13 @@ export function AccountDialog(props: {
                 onInput={(e) => setEmail(e.currentTarget.value)}
               />
             </label>
+            {supported && (
+              <div class="row start">
+                <button type="button" class="link" disabled={busy} onClick={usePasskey}>
+                  Sign in with a passkey instead
+                </button>
+              </div>
+            )}
             <p class="hint">
               Your e-mail address and display name are stored with Supabase, which runs our server.
               No ride is sent unless you upload it.{' '}
@@ -155,7 +157,7 @@ export function AccountDialog(props: {
             {message}
             <div class="row">
               {close}
-              <button class={supported ? undefined : 'primary'} disabled={busy}>
+              <button class="primary" disabled={busy}>
                 Email me a code
               </button>
             </div>

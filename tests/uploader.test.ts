@@ -107,7 +107,7 @@ describe('uploading rides (FR-30.5)', () => {
 
   it('takes what the server has already as sent', async () => {
     const { accounts, sent, uploader } = setup();
-    accounts.uploads.mockResolvedValue([{ rideId: 'test:short', seconds: 1 }]);
+    accounts.uploads.mockResolvedValue([{ rideId: 'test:short', kind: 'short', seconds: 1 }]);
     accounts.upload.mockRejectedValueOnce(new Refused('uploaded already', 409));
     await uploader.sendRide('new');
     expect(sent).toEqual(['new']);
@@ -130,5 +130,24 @@ describe('uploading rides (FR-30.5)', () => {
     await uploader.sendRide('new');
     expect(sent).toEqual(['test:long', 'new']);
     expect(uploader.status('test:short')).toEqual({ state: 'failed', why: 'too many gaps' });
+  });
+});
+
+describe('the upload step of the home screen (FR-31.5)', () => {
+  it('sends the calibrations and test efforts only, and turns nothing on', async () => {
+    const { sent, uploader } = setup();
+    await uploader.sendEfforts();
+    expect(sent).toEqual(['test:short', 'test:long']);
+    expect(uploader.autoSince()).toBeUndefined();
+    expect(uploader.serverKinds()).toEqual(new Set(['short', 'long']));
+  });
+
+  it('reads what the server has on sign-in', async () => {
+    const { accounts, uploader } = setup();
+    accounts.uploads.mockResolvedValue([{ rideId: 'elsewhere', kind: 'long', seconds: 900 }]);
+    await uploader.refresh();
+    expect(uploader.serverKinds()).toEqual(new Set(['long']));
+    expect(uploader.status('elsewhere')).toEqual({ state: 'sent' });
+    expect(accounts.upload).not.toHaveBeenCalled();
   });
 });

@@ -256,8 +256,6 @@ export class Controller {
   readonly trainers: TrainerProfiles;
   /** Bluetooth name of the trainer whose profile is applied */
   trainerName?: string;
-  /** A trainer seen for the first time: offer the test, once. A new `id` for every offer. */
-  testOffer?: { id: number; text: string };
   trainerTest?: TrainerTest;
   /** Gradient the next calibration ride uses, as a fraction */
   calibrationGradient = 0;
@@ -574,7 +572,7 @@ export class Controller {
   /** On connect and reconnect, before the first command (FR-26.3) */
   private applyTrainer(): void {
     const name = this.trainer?.deviceName ?? UNNAMED_TRAINER;
-    const { profile, isNew } = this.trainers.connect(name, this.trainer?.deviceInfo);
+    const { profile } = this.trainers.connect(name, this.trainer?.deviceInfo);
     this.trainerName = name;
     this.useMass(profile.trainerMass);
     const max = profile.maxGradient;
@@ -582,12 +580,6 @@ export class Controller {
       `trainer profile "${name}": mass ${profile.trainerMass} kg` +
         (max ? `, highest gradient ${max.atLeast ? 'at least ' : ''}${max.pct} %` : ''),
     );
-    if (isNew) {
-      this.testOffer = {
-        id: Date.now(),
-        text: `New trainer: ${name}. A test ride measures how to drive it.`,
-      };
-    }
   }
 
   /** The trainer mass in force is part of the settings the physics reads */
@@ -1702,6 +1694,9 @@ export class Controller {
   async deleteRide(id: string): Promise<void> {
     await this.opts.store.deleteFromHistory(id);
     await this.boards.deleteCalibration(id).catch((e: unknown) => this.log(message(e)));
+    // there may be one upload fewer
+    this.boardRev++;
+    this.emit();
   }
 
   /** The races and test efforts that can be uploaded to the server (FR-30.5) */

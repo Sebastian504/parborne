@@ -59,6 +59,11 @@ export class TrainerProfiles {
     return this.data.profiles[name];
   }
 
+  /** Whether any trainer has connected */
+  get any(): boolean {
+    return Object.keys(this.data.profiles).length > 0;
+  }
+
   /** The profile of a trainer that connects; a new one gets the defaults */
   connect(name: string, info: DeviceInfo = {}): { profile: TrainerProfile; isNew: boolean } {
     const old = this.get(name);

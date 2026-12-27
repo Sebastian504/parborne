@@ -2,6 +2,18 @@
 
 Each heading is a MINOR version, which comes with a new feature (and its PRD in `specs/`). The version is MAJOR.MINOR.REVISION; the revision rises with every update, starts again at 0 with each new minor version, and is not listed here. See `CLAUDE.md` for the rules. Newest first.
 
+## 0.23: Home screen
+
+- **A home screen.** The app now opens on the four kinds of ride, with your trainer and heart rate strap above them, and returns there after a ride. The Start dialog is gone.
+- **Get ready.** A new rider sees what to set up: the bike, the trainer, measuring your power, and an account. If you used the app before, it is one line. Hide it, or bring it back under **☰ → Help → Get ready**.
+- **Upload from home.** Signed in, the last step uploads the efforts that measured your power, so that you get ranked.
+- **Explore the routes** with a link below the tiles, straight to the map.
+- **Back** on the ready card replaces **Cancel** and **Change**, and the card shows the route’s time estimate.
+- The keys are now shown once before your first ride, not after the setup.
+- Pedalling with no ride on no longer opens a question, and keys such as Space do nothing on the home screen.
+- A new trainer no longer brings up an offer of the trainer test. It stays under **☰ → Settings → Trainer test**.
+- Rides with a calibration race or a threshold test effort are no longer removed from **History** when it reaches 30 rides.
+
 ## 0.22: Par and scores
 
 - **New built-in route:** Tuscany.

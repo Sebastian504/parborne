@@ -372,7 +372,7 @@ Do not try to parse the `.fit` file. The summary and the CSV contain everything 
 
 - **Look at the history before you plan.** Read the recent `rides/*.json`, newest first. File names sort by date.
 - **Keep prescriptions concrete.** One workout file per session, named for what it is. Use profile parameters (`"source": "ftp"`, the threshold power) so the targets are right without any input, and always set a `category`.
-- **After a drop, say what you did.** Tell the user which file you put in `inbox/`, and that the app will offer it the next time they press Start. Do not claim it is in their library yet.
+- **After a drop, say what you did.** Tell the user which file you put in `inbox/`, and that the app will offer it the next time they open it or choose a ride. Do not claim it is in their library yet.
 - **After a ride, report what happened.** Quote numbers from the summary: whether the targets were held, the heart rate drift, normalised power against average power. Do not invent numbers that are not in the files.
 - **Be careful with load.** The app knows nothing about the rider's health or the rest of their training. If the history shows long gaps or a sudden jump in load, say so rather than prescribing blindly.
 - **The rider can say no.** "Later" and ignoring an inbox item are normal.

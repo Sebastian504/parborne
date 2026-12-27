@@ -1,6 +1,6 @@
 # Parborne: user guide
 
-Parborne turns a smart trainer into a bike you can ride at home, in your browser. It needs no account and no extra hardware, and it sends nothing about your rides to a server (the maps are loaded from OpenTopoMap, and you can turn them off). It can simulate 24 virtual gears on a trainer with one sprocket, or leave the shifting to your own bike and only simulate the road. It runs structured workouts, rides real roads from GPX files, and records a `.fit` file for Strava.
+Parborne turns a smart trainer into a bike you can ride at home, in your browser. It needs no extra hardware, and it sends nothing about your rides to a server (the maps are loaded from OpenTopoMap, and you can turn them off). It can simulate 24 virtual gears on a trainer with one sprocket, or leave the shifting to your own bike and only simulate the road. It runs structured workouts, rides real roads from GPX files, and records a `.fit` file for Strava.
 
 It is also in the app, under **Help** in the **☰** menu. This guide covers the first ride, the main features, and how a coach or an AI agent can work with the app. The README and the PRDs in the project hold the details.
 
@@ -22,8 +22,8 @@ It is also in the app, under **Help** in the **☰** menu. This guide covers the
 
 1. Open the app.
 2. **First-run questions.** Choose how you shift: **virtual gears** (the app shifts for you, with the arrow keys or on-screen buttons) or **physical gears** (you shift your bike, and the app only simulates the road). Then enter your weight and, with virtual gears, the chainring and cog you ride in. You can change all of it later in **☰ → Settings**.
-3. Press **Connect Trainer**, and optionally **Connect HR**, and pick the device in the browser's dialog. If a connection drops, the app reconnects by itself.
-4. Press **Start** (or Space) and choose **Free ride**, a **Structured workout**, or a **Route**. A workout or route has **Load ride**. The app shows your choice with a big **Start ▶** button, so you can switch on the fan and clip in. Nothing is recorded until you press it (or Space). Starting a ride also switches to full screen; press F or Esc to leave it.
+3. On the [home screen](#the-home-screen), press **Connect trainer**, and optionally **Connect heart rate**, and pick the device in the browser's dialog. If a connection drops, the app reconnects by itself.
+4. Choose **Free ride**, **Structured workout**, **Route**, or **Race**. A workout or route has **Load ride**. The app shows your choice with a big **Start ▶** button, so you can switch on the fan and clip in. Nothing is recorded until you press it (or Space). **Back** returns to the home screen. Before your first ride, the app shows the keys once. Starting a ride also switches to full screen; press F or Esc to leave it.
 5. Ride. Shift with → and ←, change the gradient with ↑ and ↓ (virtual gears), pause with Space.
 6. Press **Stop** and confirm. A dialog offers **Download .fit only** and a picture of the ride with **Download PNG** (and **Share** on phones).
 7. Press **Download .fit and open Strava**, choose the file on Strava's upload page, and paste the description from **Copy description**. See [Putting a ride on Strava](#putting-a-ride-on-strava).
@@ -31,6 +31,26 @@ It is also in the app, under **Help** in the **☰** menu. This guide covers the
 The screen stays on while a ride is running. If the page closes mid-ride, the app offers to resume, export, or discard the ride when you open it again.
 
 **Installing it.** In Chrome, use **Install app** (or **Add to Home screen** on Android) for a full-screen app that also works offline. The app checks for a new version by itself and tells you in a snack bar ("Version 0.10.60 is available"). It installs with one reload when no ride is on. Your version is in **☰ → About**.
+
+## The home screen
+
+The app opens on the home screen, and returns to it after a ride. It shows:
+
+- **The four kinds of ride**: **Free ride**, **Structured workout**, **Route**, and **Race**.
+- **Your devices**: the trainer, the heart rate strap, and, with virtual gears, the [shifter](#handlebar-shifter-optional). A green dot and a name mean connected; press it to disconnect.
+- **Explore routes on the map**, which opens the route picker on its world map. On a small screen, or with **Map background** off, it opens the list.
+- **Get ready**, for a new rider: what is left to set up. Nothing there is required, and every kind of ride works from the start.
+
+| Step                 | Done when                                                                                                                                                                            |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Set up your bike     | You saved or skipped the first-run questions.                                                                                                                                        |
+| Connect your trainer | A trainer has connected once.                                                                                                                                                        |
+| Measure your power   | Your threshold power is [measured](#races-and-your-threshold-power-beta). A value you typed in counts as half done: it is enough for workouts and route times, but it does not rank. |
+| Create an account    | You are signed in with a display name, and the server has a short and a long effort of yours. If they are only on this device, press **Upload** in the step.                         |
+
+**Hide** removes the checklist, and **☰ → Help → Get ready** shows it again. Once every step is done, it goes by itself. If you used the app before the home screen came, you see one line instead, which opens into the list.
+
+Keys do nothing on the home screen, except F and D. Use Tab and Enter to reach and press a button.
 
 ## The ride view
 
@@ -90,11 +110,11 @@ With virtual gears, you can shift with two buttons on the handlebars instead of 
 
 1. **Wire the buttons.** One between pin 2 and GND (harder), and one between pin 3 and GND (easier). No resistors are needed. Sealed buttons cope better with sweat. STL files for a printable case and button are in `hardware/shifter/case/`.
 2. **Put the program on the board.** Upload `hardware/shifter/shifter.ino` from the app's source code with the Arduino IDE or `arduino-cli`. For a Nano clone, you may have to choose the old bootloader if the upload fails with `not in sync`.
-3. **Connect it.** Close any serial monitor, press **Connect Shifter** in the app, and pick the board. On Linux, your user must be in the `dialout` or `uucp` group.
+3. **Connect it.** Close any serial monitor, press **Connect shifter** on the home screen, and pick the board. On Linux, your user must be in the `dialout` or `uucp` group.
 
-If you unplug the board, press **Connect Shifter** again after plugging it back in. The app does not reconnect it by itself.
+If you unplug the board, press **Connect Shifter** again after plugging it back in (on the home screen, or in the title bar of the ride view). The app does not reconnect it by itself.
 
-In an ERG step, the buttons raise and lower the target power, as the arrow keys do. The shifter is never needed for a ride: the keyboard and the on-screen buttons keep working. With physical gears, there is no **Shifter** button.
+In an ERG step, the buttons raise and lower the target power, as the arrow keys do. The shifter is never needed for a ride: the keyboard and the on-screen buttons keep working. With physical gears, there is no shifter button.
 
 ### Connecting by itself at the next start
 
@@ -104,7 +124,7 @@ Chrome does not do this out of the box. Open `chrome://flags/#enable-web-bluetoo
 
 ### Your trainer
 
-The app remembers each trainer by its Bluetooth name, and uses its values as soon as it connects. The first time, it offers a test. Find it later under **☰ → Settings → Trainer test**, with the trainer connected and no ride running. There are two, and you run each on its own:
+The app remembers each trainer by its Bluetooth name, and uses its values as soon as it connects. You can ride at once. If climbs or gears feel clearly too heavy or too light, run a test under **☰ → Settings → Trainer test**, with the trainer connected and no ride running. It does not change your power, times, or scores. There are two, and you run each on its own:
 
 1. **Trainer mass.** Shift your bike to an easy gear and keep the wheel at about 18 km/h. For about four minutes the gradient rises from 1 to 4 % and falls again. The trainer mass is the rider weight the trainer assumes, which the app corrects for. It is not your weight.
 2. **Highest gradient.** Shift to your easiest gear and pedal slowly. The gradient rises in steps of 2 % until the resistance stops rising. The steps get hard; the large **Stop** button ends them, and the result is then “at least” the last step.
@@ -155,7 +175,7 @@ Every route has a table of your 10 fastest times, and the fastest one rides with
 
 Your **threshold power** is the one number for training and racing: roughly the power you can hold for a long, hard effort. It sets the power of your workouts, your power zones, and the route time estimates.
 
-**Press Start, then Race.** Two races measure it, both all-out: a short one of about 2.5 minutes, then a long one of about 16 minutes, best ridden on another day (it opens 20 minutes after the short one). If you have been advised against hard exercise, do not ride them. Very strong riders get a longer course for the short race.
+**Choose Race.** Two races measure it, both all-out: a short one of about 2.5 minutes, then a long one of about 16 minutes, best ridden on another day (it opens 20 minutes after the short one). If you have been advised against hard exercise, do not ride them. Very strong riders get a longer course for the short race.
 
 - Every race starts with a 3 minute **warm-up** on a flat road, which is not recorded. A graph suggests the effort: build up gently, one short push, then ease off. The road stays flat, and you shift as you like. **Skip** in the title bar (or Enter twice) ends it early. The race starts only when you press **Start**.
 - A prompt in large type paces you, and in the first half a target power says how hard to start.
@@ -175,7 +195,7 @@ Once your value is measured, **Race** lists the race courses instead.
 
 **Par** is the time you should need on a course: the time the app’s speed model gives at the one steady power your threshold power predicts for that long. Your **score** is how far from par you finish, such as **−0:48 · −2.1 %**. Under par is better. So a strong rider and a weak one can compare scores, although their times are far apart.
 
-- **Press Start, then Race.** Eight courses, from a few minutes to well over an hour, each with its length, ascent, your par, and your best score. Only races started here are scored; the same road chosen under **Route** keeps its table of times. On a computer or tablet, **Map** shows the courses where they are, each with your predicted time; press one to choose it. It needs **Map background** in the settings.
+- **Choose Race.** Eight courses, from a few minutes to well over an hour, each with its length, ascent, your par, and your best score. Only races started here are scored; the same road chosen under **Route** keeps its table of times. On a computer or tablet, **Map** shows the courses where they are, each with your predicted time; press one to choose it. It needs **Map background** in the settings.
 - Every race starts with the warm-up. The ready screen shows par.
 - **The par ghost** rides the par ride: **8 s under par** in green, **12 s over par** in red. With **Your best** switched on (on the ready screen, or in **☰ → Settings**), your best score on the course rides too, converted to today’s par.
 - A race counts from start to finish at 100 % difficulty without a skip. The clock runs through pauses.
@@ -192,7 +212,7 @@ You do not have to race. Enter a value in **☰ → Power profile**, or ride wit
 ### Recording, `.fit` file, and ride picture
 
 - One sample per second: power, cadence, heart rate, speed, distance, gradient, and (in a workout) the target.
-- **Stop** saves the ride to the history (the last 30 are kept on this device) and opens the ride dialog. **☰ → History** shows past rides as cards, each with its figures and a graph of your power: over the plan for a workout, over the elevation for a route, and coloured by zone for a free ride. Press a card to open its ride dialog, where **Delete ride** removes it from the history. Files you downloaded or that are in the coach folder stay, and so do your route race times and board entries. What was kept of a calibration race is deleted with its ride.
+- **Stop** saves the ride to the history (the last 30 are kept on this device, and also every ride with a calibration race or a counted threshold test effort, which you can still upload later) and opens the ride dialog. **☰ → History** shows past rides as cards, each with its figures and a graph of your power: over the plan for a workout, over the elevation for a route, and coloured by zone for a free ride. Press a card to open its ride dialog, where **Delete ride** removes it from the history. Files you downloaded or that are in the coach folder stay, and so do your route race times and board entries. What was kept of a calibration race is deleted with its ride.
 - **Download .fit only** gives the file for Strava, named like `2026-12-21-1000-col-de-la-madone.fit`. In a workout it has one lap per step.
 - **Download PNG** gives a 1080 × 698 px picture, the shape Strava’s website shows. A **route card** shows the profile you rode, coloured by gradient, with distance and ascent on two milestones, and time, power, speed, and heart rate below. A **workout card** shows the planned steps (steps you did not reach are dimmed), with duration and TSS on the milestones; after a test, one milestone shows the result. A **free ride card** shows your power over time in the colours of your zones, with time and distance on the milestones. Figures with no value are left out, and the card shows no threshold power or personal detail.
 - Nothing downloads without a click.
@@ -235,7 +255,7 @@ A coach needs no server and no account. A coach, human or AI, can still work wit
 
 **☰ → Coach folder…** shares one folder on your computer with the app. It needs Chrome, Edge, or Chromium on a computer.
 
-- **In:** the agent writes workout files or GPX routes into the folder's `inbox/`. When you start the app or press **Start**, it asks "2 new items in the coach folder" with **Add to my library** or **Later**. A file that is not valid moves to `inbox/rejected/` with a note that says why.
+- **In:** the agent writes workout files or GPX routes into the folder's `inbox/`. When you start the app or choose a kind of ride, it asks "2 new items in the coach folder" with **Add to my library** or **Later**. A file that is not valid moves to `inbox/rejected/` with a note that says why.
 - **Out:** when you press **Stop**, the app writes the ride to `rides/` as `.fit`, `.csv` (one row per second), and `.json` (a summary with power, normalized power, heart rate, per-step results, route, and difficulty). It also keeps `profile.json` (threshold power, W′, test efforts), `library.json` (everything you can ride), and session logs up to date.
 - The app writes a `SKILL.md` into the folder (the [coach folder skill](../skills/parborne-coach-folder/SKILL.md)) that tells an agent how all of this works, so you can point an agent such as Claude Code at the folder and ask it to look at your last ride or build you a training week.
 - After a restart the browser may ask once more for permission. Open the Coach folder dialog and choose **Allow access**.

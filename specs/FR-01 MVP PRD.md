@@ -95,7 +95,7 @@ The requirements are grouped by area. Each ID can be referenced from code, tests
    3. FR-6.3 Optional auto-pause, on by default: pause after 5 s with power and cadence both at 0, and resume as soon as either is above 0.
    4. FR-6.4 Save the ride in progress to IndexedDB at least every 10 s. After a reload, offer to resume the ride, export it, or discard it.
    5. FR-6.5 Start with no ride on first asks what to ride: a free ride, a structured workout ([FR-10.3](FR-10%20Structured%20workouts%20PRD.md)), or a route ([FR-11.4](FR-11%20Climbs%20PRD.md)). Space does the same. The title bar names the choice.
-   6. FR-6.6 With no ride on and the trainer connected, if power stays above 80 W for 10 s, the app opens the same question once per launch, because the rider is probably about to start. It does not come back after a Stop, and it does not open over another dialog.
+   6. FR-6.6 Removed by FR-31.9: the home screen already asks what to ride.
 7. **FR-7 Export**
    1. FR-7.1 On Stop, build a .fit file (FIT file output section) and download it as `YYYY-MM-DD-HHmm-<route or workout name>.fit` (`ride` for a free ride; see the Ride image PRD).
    2. FR-7.2 Keep the last 30 rides in IndexedDB (10 before [FR-27](FR-27%20Ride%20history%20PRD.md)), available to download again from the history.

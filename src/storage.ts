@@ -5,11 +5,22 @@ const IN_PROGRESS = 'in-progress';
 const HISTORY = 'history';
 export const HISTORY_LIMIT = 30;
 
+/**
+ * A ride the limit never removes (FR-31.13): its calibration race or counted threshold test effort
+ * may still have to be uploaded.
+ */
+export const isTestingRide = (ride: Ride): boolean =>
+  !!ride.calibration || !!ride.ftpResults?.some((f) => f.kind === 'cp' && f.cpWatts !== undefined);
+
+/** Of rides ordered newest first, those past the limit; testing rides do not count towards it */
+export const overLimit = (rides: readonly Ride[]): Ride[] =>
+  rides.filter((r) => !isTestingRide(r)).slice(HISTORY_LIMIT);
+
 export interface RideStore {
   saveInProgress(ride: Ride): Promise<void>;
   loadInProgress(): Promise<Ride | undefined>;
   clearInProgress(): Promise<void>;
-  /** Adds a finished ride and trims to the newest HISTORY_LIMIT (FR-27.4). */
+  /** Adds a finished ride and trims to the newest HISTORY_LIMIT (FR-27.4, FR-31.13). */
   addToHistory(ride: Ride): Promise<void>;
   listHistory(): Promise<Ride[]>;
   deleteFromHistory(id: string): Promise<void>;
@@ -28,7 +39,9 @@ export class MemoryStore implements RideStore {
     this.inProgress = undefined;
   }
   async addToHistory(ride: Ride) {
-    this.history = [structuredClone(ride), ...this.history].slice(0, HISTORY_LIMIT);
+    this.history = [structuredClone(ride), ...this.history];
+    const gone = new Set(overLimit(this.history));
+    this.history = this.history.filter((r) => !gone.has(r));
   }
   async listHistory() {
     return structuredClone(this.history);
@@ -80,7 +93,7 @@ export class IdbStore implements RideStore {
     await req((await this.store(HISTORY, 'readwrite')).put(ride));
     const all = await this.listHistory();
     const store = await this.store(HISTORY, 'readwrite');
-    for (const old of all.slice(HISTORY_LIMIT)) await req(store.delete(old.id));
+    for (const old of overLimit(all)) await req(store.delete(old.id));
   }
   async deleteFromHistory(id: string) {
     await req((await this.store(HISTORY, 'readwrite')).delete(id));

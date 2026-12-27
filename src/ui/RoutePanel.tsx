@@ -62,10 +62,12 @@ import { MAP_SCREEN, useMedia } from './useMedia';
 interface Props {
   controller: Controller;
   library: RouteLibrary;
-  /** Back to the start dialog */
+  /** Back to the home screen */
   onClose: () => void;
   /** A route is chosen: the ride starts */
   onSelected: () => void;
+  /** Open in this view rather than the one last chosen */
+  view?: PickerView;
 }
 
 /** The filters and the sort order stay while the picker is closed and reopened, and start fresh after a reload (FR-15.7) */
@@ -82,11 +84,11 @@ const facts = (r: Pick<RouteItem, 'length' | 'ascent' | 'gradient'>) =>
   `${km1(r.length)} km · +${spaced(r.ascent)} m · ${pct1(r.gradient)}`;
 
 /** Pick a route: search, filter, sort, favorites, recents, and a ride time estimate (FR-15) */
-export function RoutePanel({ controller: c, library, onClose, onSelected }: Props) {
+export function RoutePanel({ controller: c, library, onClose, onSelected, view }: Props) {
   const [mine, setMine] = useState(() => library.list());
   const [builtIns, setBuiltIns] = useState<BuiltInRoute[]>([]);
   const [indexRead, setIndexRead] = useState(false);
-  const [viewChoice, setViewChoice] = useState<PickerView>(() => loadPickerView());
+  const [viewChoice, setViewChoice] = useState<PickerView>(() => view ?? loadPickerView());
   const [camera, setCamera] = useState<Camera | undefined>(() => loadCamera());
   const [popup, setPopup] = useState<Popup>();
   const large = useMedia(MAP_SCREEN);

@@ -1,6 +1,4 @@
-import type { ComponentChildren } from 'preact';
 import { bandColor } from '../route';
-import { backdrop } from './backdrop';
 
 export function NoTrainer({ onConnect }: { onConnect: () => void }) {
   return (
@@ -92,67 +90,43 @@ function RaceArt() {
   );
 }
 
-/** What kind of ride to start: the first step of Start (free ride, workout, route, or race) */
-export function StartDialog(props: {
-  /** The route chosen for the next ride and its estimate, as "≈ 1 h 12 min at 225 W" (FR-15.11) */
-  route?: { name: string; wind?: string; estimate?: string; best?: ComponentChildren };
-  /** Set when no trainer is connected: offers to connect one */
-  onConnect?: () => void;
+/** The four kinds of ride, on the home screen (FR-31.2) */
+export function Tiles(props: {
   onFree: () => void;
   onWorkout: () => void;
   onRoute: () => void;
   onRace: () => void;
   /** The ability is measured: races are scored */
   measured?: boolean;
-  onCancel: () => void;
 }) {
   return (
-    <div class="overlay" role="dialog" aria-label="Start a ride" {...backdrop(props.onCancel)}>
-      <div class="panel start-choices">
-        <div class="start-head">
-          <h2>Start a ride</h2>
-          <button class="close-x" aria-label="Cancel" title="Cancel (Esc)" onClick={props.onCancel}>
-            ×
-          </button>
-        </div>
-        {props.onConnect && <NoTrainer onConnect={props.onConnect} />}
-        <div class="choices">
-          <button class="choice free" onClick={props.onFree}>
-            <FreeArt />
-            <strong>Free ride</strong>
-            <span>Shift and set the gradient yourself</span>
-          </button>
-          <button class="choice workout" onClick={props.onWorkout}>
-            <WorkoutArt />
-            <strong>Structured workout</strong>
-            <span>Steps with target power or gradient</span>
-          </button>
-          <button class="choice route" onClick={props.onRoute}>
-            <RouteArt />
-            <strong>Route</strong>
-            <span>Ride a real road from a GPX file</span>
-            {props.route && (
-              <span class="chosen-route">
-                Chosen: {props.route.name}
-                {props.route.wind && ` · ${props.route.wind}`}
-                {props.route.estimate && ` · ${props.route.estimate}`}
-                {props.route.best}
-              </span>
-            )}
-          </button>
-          <button class="choice race" onClick={props.onRace}>
-            <RaceArt />
-            <strong>
-              Race <span class="badge beta">beta</span>
-            </strong>
-            <span>
-              {props.measured
-                ? 'Against par, the time you should need'
-                : 'Two all-out races measure your threshold power'}
-            </span>
-          </button>
-        </div>
-      </div>
+    <div class="choices">
+      <button class="choice free" onClick={props.onFree}>
+        <FreeArt />
+        <strong>Free ride</strong>
+        <span>Shift and set the gradient yourself</span>
+      </button>
+      <button class="choice workout" onClick={props.onWorkout}>
+        <WorkoutArt />
+        <strong>Structured workout</strong>
+        <span>Steps with target power or gradient</span>
+      </button>
+      <button class="choice route" onClick={props.onRoute}>
+        <RouteArt />
+        <strong>Route</strong>
+        <span>Ride a real road from a GPX file</span>
+      </button>
+      <button class="choice race" onClick={props.onRace}>
+        <RaceArt />
+        <strong>
+          Race <span class="badge beta">beta</span>
+        </strong>
+        <span>
+          {props.measured
+            ? 'Against par, the time you should need'
+            : 'Two all-out races measure your threshold power'}
+        </span>
+      </button>
     </div>
   );
 }

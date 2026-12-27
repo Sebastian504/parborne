@@ -4,7 +4,7 @@ Dec 27, 2026 · @You
 
 Extends the [MVP PRD](FR-01%20MVP%20PRD.md) (FR-6 and FR-8.3), the [route library PRD](FR-15%20Route%20library%20PRD.md) (FR-15), the [rider ability PRD](FR-28%20Rider%20ability%20PRD.md) (FR-28), and the [accounts and global boards PRD](longterm-v2/FR-30%20Accounts%20and%20global%20boards%20PRD.md) (FR-30). Requirement IDs continue the numbering (FR-31, after FR-30).
 
-**Status: draft.**
+**Status: implemented in 0.23.** Not yet tried on a real trainer.
 
 ## Overview
 
@@ -58,10 +58,17 @@ A new rider, on a wide screen:
 ```
  Parborne                                                  ☰
  ┌ Get ready ──────────────────────────────── 1 of 4 done ┐
- │ ✓ Set up your bike        Virtual gears, 75 kg         │
- │ ○ Connect your trainer    [ Connect trainer ]          │
- │ ○ Measure your power      Two short races, on 2 days   │
- │ ○ Create an account       For global boards            │
+ │ ✓ Set up your bike                                     │
+ │   Virtual gears, 75 kg                                 │
+ │ ────────────────────────────────────────────────────── │
+ │ ○ Connect your trainer                                 │
+ │   [ Connect trainer ]                                  │
+ │ ────────────────────────────────────────────────────── │
+ │ ○ Measure your power                                   │
+ │   Two short races, on 2 days                           │
+ │ ────────────────────────────────────────────────────── │
+ │ ○ Create an account                                    │
+ │   For global boards                                    │
  └────────────────────────────────────────────────── Hide ┘
  [ Free ride ]  [ Workout ]  [ Route ]  [ Race ]
                               Explore 40 routes on the map →
@@ -76,6 +83,7 @@ A rider who has finished or hidden the checklist:
                               Explore 40 routes on the map →
 ```
 
+- In the checklist, a step's note or button stands under its title, and a line parts the steps, so that they are not read as two columns. On a short screen the steps stand two by two.
 - From top to bottom: warnings, the checklist or the device strip, the four tiles, and the route link.
 - The title bar holds the logo and ☰ only. It has no Start, Skip, Stop, device buttons, or ride name.
 - There are no value tiles, gear bar, or gradient panel.

@@ -35,7 +35,7 @@ import { backdrop } from './backdrop';
 interface Props {
   controller: Controller;
   library: WorkoutLibrary;
-  /** Back to the start dialog */
+  /** Back to the home screen */
   onClose: () => void;
   /** A workout is chosen: the ride starts */
   onSelected: () => void;

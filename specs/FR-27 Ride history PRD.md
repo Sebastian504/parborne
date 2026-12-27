@@ -57,7 +57,7 @@ Every card shows the power as ridden, as a line or area. A missing reading is a 
 
 ## Keeping and deleting
 
-The newest 30 rides are kept. A 31st removes the oldest.
+The newest 30 rides are kept. A 31st removes the oldest. Rides with a calibration race or a counted threshold test effort are never removed by this limit, and do not count towards the 30 (FR-31.13).
 
 The ride dialog, opened from the history, has **Delete ride**. It asks for confirmation, names the ride, and says that this cannot be undone. Deleting removes the ride from the history only. These stay:
 
@@ -75,7 +75,7 @@ A browser may discard stored data when space runs short. When a ride is saved, t
    1. **FR-27.1 Grid.** A full-width dialog with one card per ride, newest first.
    2. **FR-27.2 Card.** Title, date and time, and figures as above. Selecting it opens the ride dialog.
    3. **FR-27.3 Graph.** As in the graph section, for workout, route, and free rides.
-   4. **FR-27.4 Limit.** The newest 30 rides are kept.
+   4. **FR-27.4 Limit.** The newest 30 rides are kept, besides testing rides (FR-31.13).
    5. **FR-27.5 Delete.** From the ride dialog, with confirmation, affecting the history only.
    6. **FR-27.6 Persistence.** Ask the browser to keep the data when a ride is saved.
    7. **FR-27.7 Documentation.** README and user guide.

@@ -5,7 +5,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { PAR_VERSION } from './par';
 import { SPEED_MODEL_VERSION } from './physics';
-import type { Upload } from './serverCheck';
+import type { Upload, UploadKind } from './serverCheck';
 
 export interface ServerConfig {
   url: string;
@@ -29,6 +29,7 @@ export interface Passkey {
 /** A race as the server has it */
 export interface Uploaded {
   rideId: string;
+  kind: UploadKind;
   /** From the server's own ride over the course, s */
   seconds: number;
   /** Absent for a calibration race, and while the ability was not measured */
@@ -226,10 +227,11 @@ export class Accounts {
       await this.server()
     )
       .from('races')
-      .select('ride_id, seconds, par, score, unofficial');
+      .select('ride_id, kind, seconds, par, score, unofficial');
     if (error) throw explain(error);
     return (data ?? []).map((r) => ({
       rideId: r.ride_id,
+      kind: r.kind,
       seconds: r.seconds,
       par: r.par ?? undefined,
       score: r.score ?? undefined,

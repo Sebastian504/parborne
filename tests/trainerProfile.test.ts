@@ -269,15 +269,12 @@ describe('the trainer test ride', () => {
     trainers.update('B', { trainerMass: 90, maxGradient: { pct: 1 } });
     const { c, swap } = await rig({ name: 'A', deviceInfo: { model: 'D100' } }, trainers);
     expect(c.settings.trainerMass).toBe(75);
-    expect(c.testOffer?.text).toContain('A');
     expect(trainers.get('A')?.model).toBe('D100');
     c.state.gradient = 0.08;
-    const offer = c.testOffer;
 
     const b = new MockTrainer({ name: 'B' });
     await swap(b);
     expect(c.settings.trainerMass).toBe(90);
-    expect(c.testOffer).toBe(offer);
     await run(1);
     expect(b.commandLog[0]?.gradient).toBe(100);
 

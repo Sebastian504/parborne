@@ -1039,6 +1039,10 @@ button.primary {
   color: var(--dim);
   margin-bottom: 8px;
 }
+/* real links look like the buttons that read as links, not in the browser's blue and purple */
+.panel a {
+  color: var(--dim);
+}
 .panel .link,
 button.link {
   background: none;
@@ -1058,7 +1062,7 @@ button.link {
   }
 }
 
-/* Start dialog and the ride mode in the title bar */
+/* The four tiles, and the ride mode in the title bar */
 .ridemode {
   margin: 0 8px; /* with the 8 px gap: twice the space around it */
   color: var(--dim);
@@ -1066,12 +1070,6 @@ button.link {
   overflow: hidden;
   text-overflow: ellipsis;
   max-width: 28ch;
-}
-.start-choices {
-  width: min(860px, 100%); /* the tiles keep their size inside the wider padding */
-}
-.panel.start-choices {
-  padding: 32px;
 }
 .choices {
   display: grid;
@@ -1082,24 +1080,6 @@ button.link {
   .choices {
     grid-template-columns: repeat(2, 1fr);
   }
-}
-.start-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-}
-.close-x {
-  min-width: 44px;
-  padding: 0;
-  border-color: transparent;
-  background: none;
-  color: var(--dim);
-  font-size: 30px;
-  line-height: 1;
-}
-.close-x:hover {
-  color: var(--fg);
 }
 /* Four equal choices: one shape, each with its own colour and picture */
 .choice {
@@ -1231,11 +1211,6 @@ button.link {
   padding: 10px 18px;
   border-radius: 10px;
   box-shadow: 0 6px 20px #000a;
-}
-
-.snack button {
-  margin-left: 12px;
-  color: var(--fg);
 }
 .panel .test-choice {
   display: flex;
@@ -2132,11 +2107,6 @@ select.chip:disabled {
   .ov-card .route-thumb {
     height: 36px;
   }
-}
-
-.choice .chosen-route {
-  color: var(--accent);
-  font-size: 13px;
 }
 
 /* Coach links (FR-16) */
@@ -3796,4 +3766,169 @@ h2 .badge.beta {
 .info-tip:focus-within > [role='tooltip'],
 .info-tip.open > [role='tooltip'] {
   visibility: visible;
+}
+
+/* ---- home (FR-31) ---- */
+
+.topbar.athome .logo {
+  display: block;
+}
+.wordmark {
+  font-size: 24px;
+  font-weight: 700;
+}
+.home {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  overflow: auto;
+}
+/* centred while it fits; `margin: auto` cuts nothing off when it does not */
+.home-body {
+  margin: auto;
+  width: min(860px, 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 4px;
+}
+.getready {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 10px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.getready header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+.getready h2 {
+  margin: 0;
+  font-size: 20px;
+}
+.getready ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.getready .link {
+  align-self: flex-end;
+  min-height: 44px;
+}
+.getready.line {
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+}
+.step-row {
+  display: grid;
+  grid-template-columns: 1.5em 1fr;
+  align-content: center;
+  align-items: center;
+  gap: 2px 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 4px;
+  border: 1px solid transparent;
+  text-align: left;
+}
+button.step-row {
+  background: none;
+  border-color: transparent;
+}
+button.step-row:hover {
+  background: var(--bg);
+}
+.getready.line .step-row {
+  display: block;
+  flex: 1;
+}
+.ready-step.done .step-state {
+  color: var(--accent);
+}
+.ready-step.half .step-state {
+  color: var(--warn);
+}
+.step-note > button {
+  margin: 4px 0;
+}
+.ready-step + .ready-step {
+  border-top: 1px solid var(--line);
+}
+.step-note {
+  grid-column: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  color: var(--dim);
+}
+.devices {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+button.connect-big {
+  font-size: 24px;
+  min-height: 72px;
+  padding: 12px 32px;
+}
+.devices .connect-big {
+  flex: 1 1 100%;
+}
+.home .route-link {
+  align-self: flex-end;
+  min-height: 44px;
+  font-size: 16px;
+}
+/* a phone in landscape: the tiles lose their square shape, and their texts stay whole */
+@media (max-height: 500px) {
+  .home-body {
+    gap: 8px;
+  }
+  /* two steps side by side, so that the tiles show below them */
+  .getready ul {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 10px;
+  }
+  .getready .step-row {
+    gap: 0 8px;
+  }
+  /* side by side, the first two have no step above them */
+  .getready .ready-step:nth-child(2) {
+    border-top: none;
+  }
+  .getready {
+    position: relative;
+    padding: 8px 10px;
+  }
+  .getready header {
+    justify-content: flex-start;
+    gap: 12px;
+  }
+  .getready:not(.line) > .link {
+    position: absolute;
+    top: 0;
+    right: 10px;
+  }
+  .home .choice {
+    aspect-ratio: auto;
+  }
+  .home .art {
+    height: 48px;
+    flex: none;
+  }
+  button.connect-big {
+    min-height: 52px;
+    font-size: 20px;
+  }
+  .devices .connect-big {
+    flex: 1 1 auto;
+  }
 }

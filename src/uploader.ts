@@ -3,13 +3,15 @@
  * turned that on. Its keys are not under the app's own prefix, so no backup file holds them and
  * restoring one never turns publishing on.
  */
-import { Refused, type Accounts } from './account';
+import { Refused, type Accounts, type Uploaded } from './account';
 import { withoutHeartRate, type LocalRace } from './raceUpload';
+import type { UploadKind } from './serverCheck';
 
 export const AUTO_KEY = 'parborne-account.auto';
 export const HEART_KEY = 'parborne-account.heart';
 export const QUIET_KEY = 'parborne-account.quiet';
 export const SENT_KEY = 'parborne-account.sent';
+export const KINDS_KEY = 'parborne-account.kinds';
 
 export type UploadStatus = { state: 'sending' | 'sent' } | { state: 'failed'; why: string };
 
@@ -103,6 +105,36 @@ export class Uploader {
     ids.forEach((id) => this.now.delete(id));
   }
 
+  /** The kinds of upload the server is known to have of this rider, without asking it */
+  serverKinds(): Set<UploadKind> {
+    const email = this.accounts.remembered()?.email ?? '';
+    return new Set(this.read<Record<string, UploadKind[]>>(KINDS_KEY)?.[email] ?? []);
+  }
+
+  private markKinds(kinds: readonly UploadKind[]): void {
+    const email = this.accounts.remembered()?.email;
+    if (email === undefined) return;
+    const all = this.read<Record<string, UploadKind[]>>(KINDS_KEY) ?? {};
+    all[email] = [...new Set([...(all[email] ?? []), ...kinds])];
+    this.storage.setItem(KINDS_KEY, JSON.stringify(all));
+  }
+
+  private markThere(there: readonly Uploaded[]): void {
+    this.markSent(there.map((u) => u.rideId));
+    this.markKinds(there.map((u) => u.kind));
+  }
+
+  /** On sign-in: what the server has, so that another device's uploads are not asked for again */
+  refresh(): Promise<void> {
+    this.queue = this.queue
+      .then(async () => {
+        this.markThere(await this.accounts.uploads());
+        this.emit();
+      })
+      .catch(() => undefined);
+    return this.queue;
+  }
+
   status(id: string): UploadStatus | undefined {
     return this.sent().has(id) ? { state: 'sent' } : this.now.get(id);
   }
@@ -114,6 +146,11 @@ export class Uploader {
   /** A click on a ride's Upload */
   sendRide(rideId: string): Promise<void> {
     return this.run((all) => ofRide(all, rideId));
+  }
+
+  /** The upload step of the home screen: the calibration races and test efforts (FR-31.5) */
+  sendEfforts(): Promise<void> {
+    return this.run((all) => all.filter(isCalibration));
   }
 
   /** Everything automatic upload still owes: after a ride, at the app start, and back online */
@@ -146,7 +183,7 @@ export class Uploader {
     this.emit();
     try {
       // uploaded from another browser, or before this list was kept
-      this.markSent((await this.accounts.uploads()).map((u) => u.rideId));
+      this.markThere(await this.accounts.uploads());
     } catch (e) {
       return fail(wanted, e);
     }
@@ -161,8 +198,12 @@ export class Uploader {
       try {
         await this.accounts.upload(this.heart() ? race.upload : withoutHeartRate(race.upload));
         this.markSent([race.id]);
+        this.markKinds([race.upload.kind]);
       } catch (e) {
-        if (e instanceof Refused && e.status === 409) this.markSent([race.id]);
+        if (e instanceof Refused && e.status === 409) {
+          this.markSent([race.id]);
+          this.markKinds([race.upload.kind]);
+        }
         // the server will not take this one, but may take the others
         else if (e instanceof Refused) fail([race], e);
         else return fail(queue.slice(i), e);

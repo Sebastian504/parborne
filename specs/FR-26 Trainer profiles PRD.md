@@ -7,6 +7,7 @@ Extends the [MVP PRD](FR-01%20MVP%20PRD.md). It builds on the gradient-only trai
 **Status: implemented in 0.18 (FR-26.1 to FR-26.7), tested with unit tests and the mock trainer only. The acceptance check on each real trainer is still to do.** Choices made while building:
 
 - A test stopped by the rider in the gradient test says only that the trainer delivers "at least x %". Such a result never lowers the reported maximum: it replaces it only when it is higher.
+- Since 0.23, a new trainer no longer brings up an offer of the test. It interrupted a new rider's first connection, and no result depends on it: times, scores, and threshold power come from the trainer's power reading. The trainer mass only changes how hard a gear or a climb feels.
 - Nothing is stored until the rider presses **Save**. Stopping the mass test discards it; **Stop** in the gradient test ends it and shows its result, which can still be discarded.
 - The mass test starts with a 20 s lead-in at 1 %. The speed check compares the 5th and 95th percentile with the median, so that one odd second does not spoil a test.
 - The gradient test starts at 0 %, holds each step for 20 s (the first 10 s dropped), and counts a step as raising the force if it adds at least half of what the trainer mass predicts. A refused command ends it like a step that adds nothing.
@@ -63,7 +64,7 @@ The rider shifts to the easiest gear and pedals slowly. The app raises the gradi
 
 ## Using the profile
 
-When a trainer connects, its profile is applied: the trainer mass goes into the gradient sent, and the highest gradient, if measured, replaces the reported maximum for limiting and for "Resistance limited". A trainer without a profile gets the defaults, and a snack bar offers the test once.
+When a trainer connects, its profile is applied: the trainer mass goes into the gradient sent, and the highest gradient, if measured, replaces the reported maximum for limiting and for "Resistance limited". A trainer without a profile gets the defaults, and nothing is asked of the rider: the test is optional, and found under **☰ → Settings → Trainer test**.
 
 The calibration ride (FR-8.4) stays as a check of the result. The resistance check (FR-24) stays: it uses the rider's mass, not the trainer's, and so catches a wrong trainer mass.
 
@@ -102,5 +103,6 @@ When the feature lands: the [MVP PRD](FR-01%20MVP%20PRD.md) (trainer mass, FR-8.
 
 ## Open questions
 
+- [ ] Can the trainer mass be estimated from ordinary rides, such as the calibration races, from the gradient sent, the power, and the wheel speed, using only steady stretches? Record rides on a real trainer first, and compare with the mass test.
 - [ ] Are 30 s steps long enough for every trainer to settle?
 - [ ] Do the descents differ enough between trainers to need a measured lowest gradient too?

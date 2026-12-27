@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import type { Controller } from '../controller';
 import { historyFigures, historyGraph } from '../historyCard';
-import { HISTORY_LIMIT } from '../storage';
+import { HISTORY_LIMIT, isTestingRide } from '../storage';
 import type { Ride } from '../types';
 import { backdrop } from './backdrop';
 import { ConfirmDialog } from './ConfirmDialog';
@@ -49,6 +49,7 @@ export function HistoryPanel(props: { controller: Controller; onClose: () => voi
   useEffect(() => {
     void c.history().then(setRides);
   }, [c]);
+  const testing = rides?.filter(isTestingRide).length ?? 0;
   const remove = (ride: Ride) => {
     setConfirm(false);
     setOpen(undefined);
@@ -65,7 +66,8 @@ export function HistoryPanel(props: { controller: Controller; onClose: () => voi
               <h2>History</h2>
               {rides && rides.length > 0 && (
                 <p class="hint">
-                  {rides.length} of {HISTORY_LIMIT} rides kept on this device
+                  {rides.length - testing} of {HISTORY_LIMIT} rides kept on this device
+                  {testing > 0 && `, and ${testing} testing ride${testing === 1 ? '' : 's'}`}
                 </p>
               )}
             </div>

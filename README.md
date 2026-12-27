@@ -1,6 +1,6 @@
 # Parborne
 
-A browser app that turns a smart trainer with a single rear sprocket (a Van Rysel D100, D500 or RCR fitted with a Zwift Cog) into a **virtually geared bike**, or simulates the road while you shift your own bike's gears, using only open Bluetooth standards. No Zwift, no Zwift hardware, and no account needed.
+A browser app that turns a smart trainer with a single rear sprocket (a Van Rysel D100, D500 or RCR fitted with a Zwift Cog) into a **virtually geared bike**, or simulates the road while you shift your own bike's gears, using only open Bluetooth standards. No Zwift and no Zwift hardware needed.
 
 You shift with the arrow keys or on-screen buttons. The app tells the trainer to simulate a road whose resistance matches the chosen virtual gear (24 gears), records the ride once per second, and exports a `.fit` file for Strava (compatible with Strava, with no account link). It can also run structured workouts, with the trainer holding a target power (ERG) or you in charge of gear and gradient.
 
@@ -22,12 +22,15 @@ npm install
 npm run dev          # http://localhost:5173/ (add ?mock for a fake trainer and strap)
 ```
 
-1. Click **Connect Trainer** (and optionally **Connect HR**). The browser asks you to pick the device. If a connection drops, the app reconnects by itself.
-2. On the first run, choose how you shift (see [Virtual or physical gears](#virtual-or-physical-gears)), then enter your weight, and with virtual gears the chainring and cog you ride in. You can change them later in **☰ → Settings**.
-3. Optionally pick a [workout](#structured-workouts). The default is a free ride.
-4. Press **Start** (or Space) and choose what to ride. A route or workout has **Load ride**. When you are ready, press **Start** again (the app goes to full screen), ride, and press **Stop** to finish. A dialog then offers the `.fit` file and a picture of the ride.
+1. On the first run, choose how you shift (see [Virtual or physical gears](#virtual-or-physical-gears)), then enter your weight, and with virtual gears the chainring and cog you ride in. You can change them later in **☰ → Settings**.
+2. On the [home screen](#the-home-screen), click **Connect trainer** (and optionally **Connect heart rate**). The browser asks you to pick the device. If a connection drops, the app reconnects by itself.
+3. Choose what to ride: a free ride, a [workout](#structured-workouts), a route, or a race. A route or workout has **Load ride**. When you are ready, press **Start** (the app goes to full screen), ride, and press **Stop** to finish. A dialog then offers the `.fit` file and a picture of the ride.
 
 The screen stays on while a ride is running.
+
+## The home screen
+
+The app opens on a home screen, and returns to it after a ride. It shows the four kinds of ride, the trainer, heart rate strap, and shifter, a link to the routes on the map, and, for a new rider, a **Get ready** checklist: set up the bike, connect the trainer, measure your power, and create an account. The checklist blocks nothing, can be hidden, and comes back under **☰ → Help → Get ready**.
 
 ## The ride view
 
@@ -53,7 +56,7 @@ Stop is a button only and asks for confirmation. The shift and gradient controls
 
 ## Structured workouts
 
-Press **Start** and choose **Structured workout…** (the other choices are **Free ride** and **Route…**). Pick the workout and, if it has parameters, confirm their values with **Load ride**. The app shows the workout as ready, and it begins when you press **Start**. The choice cannot be changed during a ride. A workout is a list of timed steps:
+Choose **Structured workout** on the home screen. Pick the workout and, if it has parameters, confirm their values with **Load ride**. The app shows the workout as ready, and it begins when you press **Start**. The choice cannot be changed during a ride. A workout is a list of timed steps:
 
 - **steady** with a power target: in **ERG** control the trainer holds the power (FTMS Set Target Power); in **sim** control the target is only shown and you shift to hit it
 - **free**: no target, you shift; may set a gradient
@@ -120,7 +123,7 @@ Times are whole seconds and power whole watts. Anywhere a whole number is expect
 
 ## Routes
 
-Press **Start** and choose **Route…** to ride a real road from a GPX file (or a route file exported from this app). The app resamples it to 25 m steps, smooths the elevation, and sets the trainer's gradient from the profile, scaled by the **difficulty** (10 to 100 %). Several routes are built in; add your own with **Add a route** at the bottom of the list, or let a coach drop GPX files into the coach folder.
+Choose **Route** on the home screen to ride a real road from a GPX file (or a route file exported from this app). The app resamples it to 25 m steps, smooths the elevation, and sets the trainer's gradient from the profile, scaled by the **difficulty** (10 to 100 %). Several routes are built in; add your own with **Add a route** at the bottom of the list, or let a coach drop GPX files into the coach folder.
 
 **The route list.** Search by name, filter with the **Length**, **Climb**, and **Time** dropdowns and the **★ Star** pill (the dropdowns show how many routes each value would give), and sort by name, length, ascent, steepness (average gradient, steepest first), or time. Favorites are listed first, and the three routes you rode last are listed under **Recent**. Each row shows an elevation thumbnail, the length, the ascent, the average gradient (ascent divided by length), and the estimated time. Tap a row to see the profile, the map, the numbers behind the time, and **Load ride**, **Export**, and (for your own routes) **Delete**. The built-in routes are listed, filtered, and timed without loading their files; a route loads when you open or select it.
 
@@ -144,7 +147,7 @@ where `v` is the speed over the road, `m` your mass plus the bike's, `s` the gra
 </gpx>
 ```
 
-As the road turns, the wind is a headwind, a tailwind, or a side wind. The map shows it as an arrow with its speed, the route figures say "Headwind 12 km/h" or "Tailwind 8 km/h", and the route list and start dialog say "Wind 18 km/h from W". The wind cannot be edited in the app: for another wind, import a GPX file with that wind, which is a route of its own.
+As the road turns, the wind is a headwind, a tailwind, or a side wind. The map shows it as an arrow with its speed, the route figures say "Headwind 12 km/h" or "Tailwind 8 km/h", and the route list and the ready card say "Wind 18 km/h from W". The wind cannot be edited in the app: for another wind, import a GPX file with that wind, which is a route of its own.
 
 **The time estimate.** The time is for a steady power held on the whole route, so it needs a threshold power (☰ → Power profile). Choose the effort with **Change** on the line at the top: **Easy** is 60 % of your threshold power, **Steady** (the default) 75 %, **Hard** 90 %. The app solves `P = v · F(v)` above for every part of the route, with its headwind. The speed is limited to 70 km/h and is never below 3 km/h, and the estimate is the moving time: pauses and skipped distance are not counted. The expanded row shows the power, mass, and difficulty the time rests on. It is a planning aid, not a promise: a rider whose real sustainable power is below the threshold power shown will take longer. Without a threshold power no time is shown, and the Time filter and sort are off. A rough check by hand: on a calm climb of 7 % at 225 W with 85 kg, expect about 13 km/h, and a flat road about 36 km/h.
 
@@ -156,7 +159,7 @@ As the road turns, the wind is a headwind, a tailwind, or a side wind. The map s
 
 ## Threshold power and races (beta)
 
-**Threshold power** (critical power, CP, in the model `P(T) = CP + W′ / T`) is the rider's ability, and the one number for training and racing: it sets workout targets, power zones, route time estimates, and ride fields. It can be typed in, taken from a test, or **measured** (from two test efforts too) by two all-out races (**Start → Race**): a short one (Tokyo, or Zurich (short) for very strong riders) and a long one (Montreal). Each opens with a 3 minute warm-up that is not recorded, and paces the rider with prompts and, in the first half, a target power. A race counts only in one piece, at 100 % difficulty, without a skip.
+**Threshold power** (critical power, CP, in the model `P(T) = CP + W′ / T`) is the rider's ability, and the one number for training and racing: it sets workout targets, power zones, route time estimates, and ride fields. It can be typed in, taken from a test, or **measured** (from two test efforts too) by two all-out races (**Race** on the home screen): a short one (Tokyo, or Zurich (short) for very strong riders) and a long one (Montreal). Each opens with a 3 minute warm-up that is not recorded, and paces the rider with prompts and, in the first half, a target power. A race counts only in one piece, at 100 % difficulty, without a skip.
 
 Every recorded ride can raise it, from the best 3, 7, 12, and 20 minutes. A measured value cannot be edited. It declines by 1 % per 30 days after 90 days without an effort of at least 97 % of what it predicts, and after 180 days without a ride it is provisional until both races are ridden again. **☰ → Power profile** shows it with W′, the power curve they predict, and your best efforts. Everything is stored on the device. The [PRD](specs/FR-28%20Rider%20ability%20PRD.md) has the rules.
 
@@ -166,7 +169,7 @@ Every recorded ride can raise it, from the best 3, 7, 12, and 20 minutes. A meas
 
 - Samples are recorded once per second while the timer runs: power, cadence, heart rate, virtual speed and distance, gear (virtual gears only), gradient and, in a workout, the target power.
 - **Pause** stops the timer. With **Auto-pause** on (default), the ride pauses after 5 s of zero power and zero cadence and resumes when you pedal.
-- On **Stop** the ride is saved to history (the last 30 are kept on this device, shown in **☰ → History** as cards with a graph of your power, and can be deleted there) and a dialog opens with **Download .fit only** (named like `2026-12-19-1000-col-de-la-madone.fit`, with the route or workout name, or `ride` for a free ride, and the same base as the picture) and a 1080 × 698 px **ride card** with **Download PNG** and, where the browser can share files, **Share**. The route card shows the profile you rode, coloured by gradient, with distance and ascent on two milestones, and time, power, speed, and heart rate below. The workout card shows the segments (steps not reached are dimmed) with duration and TSS on the milestones, or after a test one with the result. The free ride card shows your power over time in the colours of your zones, with time and distance. Figures with no value are left out, and the card shows no threshold power or rider detail. Nothing downloads without a click. **☰ → History** opens the same dialog for past rides. The dialog has a **Strava** block: **Download .fit and open Strava** (downloads the file and opens Strava's upload page in a new tab) and **Copy description** (the figures of the ride as text to paste). Attach the picture on Strava by hand. The app makes no Strava request.
+- On **Stop** the ride is saved to history (the last 30 are kept on this device, plus every ride with a calibration race or a counted threshold test effort, shown in **☰ → History** as cards with a graph of your power, and can be deleted there) and a dialog opens with **Download .fit only** (named like `2026-12-19-1000-col-de-la-madone.fit`, with the route or workout name, or `ride` for a free ride, and the same base as the picture) and a 1080 × 698 px **ride card** with **Download PNG** and, where the browser can share files, **Share**. The route card shows the profile you rode, coloured by gradient, with distance and ascent on two milestones, and time, power, speed, and heart rate below. The workout card shows the segments (steps not reached are dimmed) with duration and TSS on the milestones, or after a test one with the result. The free ride card shows your power over time in the colours of your zones, with time and distance. Figures with no value are left out, and the card shows no threshold power or rider detail. Nothing downloads without a click. **☰ → History** opens the same dialog for past rides. The dialog has a **Strava** block: **Download .fit and open Strava** (downloads the file and opens Strava's upload page in a new tab) and **Copy description** (the figures of the ride as text to paste). Attach the picture on Strava by hand. The app makes no Strava request.
 - **☰ → Backup data** downloads all the rider’s data as one file (rides, settings, profile, race times and efforts, trainer profiles, and libraries) and imports such a file, for a move to another computer or address.
 - The file has one lap for the whole ride, or, in a workout, **one lap per executed step** (each repeat iteration separately, a skipped step is a shorter lap, and any riding after the workout ended is a final lap). Fields without a reading are left out. The target power is not written to the file.
 - If the page is reloaded or the tab closed mid-ride, the ride is saved every 10 s and the app offers to **resume** it (workout position included, parameters are not asked again; the time away counts as a pause), **export** it, or discard it.
@@ -206,9 +209,9 @@ The app keeps a profile for each trainer, on the device, under the trainer's Blu
 **☰ → Coach folder…** shares a folder on your computer with a coach or an AI agent that runs on the same machine. There is no server or account: the app and the agent read and write files in that folder, and nothing leaves the computer. It needs a Chromium browser (Chrome, Edge, or Chromium) on a computer. Firefox, Safari, and phones cannot share a folder.
 
 - **Choose an empty folder of your own**, such as `~/trainer`. The browser refuses your home folder itself, Downloads, and system folders. The app creates `inbox/` and `rides/`, writes `SKILL.md` (the instructions for the agent, also in `skills/parborne-coach-folder/`), and writes the rides it still has from before.
-- **In:** the agent drops workout files (see `docs/workout-format.md`) or GPX routes into `inbox/`. The app looks there when the app starts and when you press **Start**, then asks "2 new items in the coach folder" with **Add to my library** or **Later**. Added files move to `inbox/done/`. A file that is not valid moves to `inbox/rejected/` with a `.error.txt` that says why.
+- **In:** the agent drops workout files (see `docs/workout-format.md`) or GPX routes into `inbox/`. The app looks there when the app starts and when you choose a kind of ride, then asks "2 new items in the coach folder" with **Add to my library** or **Later**. Added files move to `inbox/done/`. A file that is not valid moves to `inbox/rejected/` with a `.error.txt` that says why.
 - **Out:** when you press **Stop**, the ride is written to `rides/` as `.fit` (for Strava), `.csv` (one row per second), and `.json` (summary: power, normalised power, heart rate, per-step results of a workout, route and difficulty). `profile.json` holds your threshold power and its state, W′, the test efforts, masses, and gearing. `library.json` lists every workout with its type.
-- **After a restart** the browser may ask once more for permission. Press **Start** or open the Coach folder dialog and choose **Allow access**.
+- **After a restart** the browser may ask once more for permission. Choose a kind of ride or open the Coach folder dialog and choose **Allow access**.
 
 ## Coach links
 
@@ -240,7 +243,7 @@ Two buttons on an Arduino-type board can shift gears, and they keep working whil
 
 Open the debug drawer with **☰ → Settings → Show debug drawer** (or press `D`): real speed, gear factor, the raw readings, the last command, the last commands and reconnect attempts. The drawer also lists the result of every test since the app was opened (trainer tests, calibration ride with its table, and 20 min, ramp, and series efforts). **Copy** puts the contents of the drawer on the clipboard. The **Calibration ride** (**☰ → Settings → Calibration ride**, also in the drawer) steps through all 24 gears at a steady cadence (about 25 s each, after a 30 s lead-in, at a gradient you choose) and tabulates the power, so you can check that each gear changes power by 5 to 20 % and check the trainer mass. Shifting is locked while it runs. It is only available with virtual gears.
 
-With `?mock` in the URL of the dev server (the live app ignores it) the app uses a fake trainer and heart-rate strap, no Bluetooth needed. Click **Connect Trainer** (and **Connect HR**) as usual. The mock's power follows the gear, gradient and cadence, with a 20 s sawtooth on power and cadence so the graphs move; in ERG steps it holds the target power exactly. In mock mode, **Skip** does not cut a step or climb short: it records the data the rest of the step (or the way to the next gradient change) would have produced, so a long ride takes a few clicks. Use `?mock&nofill` to have Skip behave as with a real trainer (on a route, the skipped stretch turns grey). The debug drawer then sets the cadence, the variability of cadence and power (the height of the sawtooth), and a fixed power in place of the one from the resistance, and has a "Drop trainer" button for testing reconnects. The trainer test ignores the variability and the fixed power.
+With `?mock` in the URL of the dev server (the live app ignores it) the app uses a fake trainer and heart-rate strap, no Bluetooth needed. Click **Connect trainer** (and **Connect heart rate**) as usual. The mock's power follows the gear, gradient and cadence, with a 20 s sawtooth on power and cadence so the graphs move; in ERG steps it holds the target power exactly. In mock mode, **Skip** does not cut a step or climb short: it records the data the rest of the step (or the way to the next gradient change) would have produced, so a long ride takes a few clicks. Use `?mock&nofill` to have Skip behave as with a real trainer (on a route, the skipped stretch turns grey). The debug drawer then sets the cadence, the variability of cadence and power (the height of the sawtooth), and a fixed power in place of the one from the resistance, and has a "Drop trainer" button for testing reconnects. The trainer test ignores the variability and the fixed power.
 
 On the first run, a dialog asks whether you use virtual or physical gears, then your weights (and with virtual gears the chainring and cog). Add `?onboarding` to the URL to see it again without a fresh browser profile.
 
