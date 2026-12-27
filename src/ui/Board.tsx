@@ -1,4 +1,4 @@
-/** Your board of a race course, what a race gave, and race form (FR-29.5, FR-29.7) */
+/** Your efforts on a race course, what a race gave, and race form (FR-29.5, FR-29.7) */
 import { useEffect, useState } from 'preact/hooks';
 import type { Controller } from '../controller';
 import { formatRaceTime, ordinal } from '../race';
@@ -14,8 +14,9 @@ import {
 } from '../score';
 import type { Ride } from '../types';
 import { ConfirmDialog } from './ConfirmDialog';
+import { GlobalBoard } from './GlobalBoard';
 
-export const UNREADABLE_BOARD = 'Your board on this device could not be read.';
+export const UNREADABLE_BOARD = 'Your efforts on this device could not be read.';
 
 /** Every board entry, read again after each change; null when they cannot be read */
 export function useBoards(c: Controller): BoardEntry[] | null | undefined {
@@ -177,14 +178,15 @@ export function ScoreResult(props: { c: Controller; ride: Ride; onCalibrate?: ()
             {UNOFFICIAL_TEXT[res.unofficial]}
             {res.unofficial !== 'far' &&
               res.place !== undefined &&
-              ` It would have been ${ordinal(res.place)} on your board.`}
+              ` It would have been ${ordinal(res.place)} of your efforts.`}
           </p>
         ) : (
-          res.place !== undefined && <p>{ordinal(res.place)} on your board</p>
+          res.place !== undefined && <p>{ordinal(res.place)} of your efforts</p>
         )}
       </div>
       {entries === null && <p class="hint">{UNREADABLE_BOARD}</p>}
       {same && <BoardTable c={c} entries={same} highlight={ride.id} />}
+      {own && <GlobalBoard courseId={own.route} course={own.course} />}
     </div>
   );
 }

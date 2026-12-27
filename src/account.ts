@@ -3,6 +3,8 @@
  * client is made when first needed, and does not renew the session by itself.
  */
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { PAR_VERSION } from './par';
+import { SPEED_MODEL_VERSION } from './physics';
 import type { Upload } from './serverCheck';
 
 export interface ServerConfig {
@@ -33,6 +35,19 @@ export interface Uploaded {
   par?: number;
   score?: number;
   unofficial?: 'provisional' | 'far';
+}
+
+/** One rider on the global board of a course (FR-30.7) */
+export interface BoardLine {
+  place: number;
+  name: string;
+  score: number;
+  seconds: number;
+  par: number;
+  /** Threshold power at the race, W, and per kilogram */
+  cp: number;
+  wkg?: number;
+  mine: boolean;
 }
 
 export const passkeysSupported = (): boolean =>
@@ -72,6 +87,16 @@ interface ServerError {
 
 /** The rider closed the browser's passkey prompt */
 export class Cancelled extends Error {}
+
+/** The server answered, and will not take this upload: 409 when it already has it */
+export class Refused extends Error {
+  constructor(
+    message: string,
+    public status: number,
+  ) {
+    super(message);
+  }
+}
 
 function explain(error: ServerError): Error {
   if (error.name === 'NotAllowedError' || error.code === 'ERROR_CEREMONY_ABORTED') {
@@ -212,6 +237,25 @@ export class Accounts {
     }));
   }
 
+  /** The top of a course's board, and the rider's own line. Without `since`, of all time. */
+  async board(courseId: string, course: string, since?: string): Promise<BoardLine[]> {
+    await this.userId();
+    const { data, error } = await (
+      await this.server()
+    ).rpc('course_board', {
+      course_id: courseId,
+      course_hash: course,
+      speed_model: SPEED_MODEL_VERSION,
+      formula: PAR_VERSION,
+      since: since ?? null,
+    });
+    if (error) throw explain(error);
+    return ((data ?? []) as (Omit<BoardLine, 'wkg'> & { wkg: number | null })[]).map((l) => ({
+      ...l,
+      wkg: l.wkg ?? undefined,
+    }));
+  }
+
   /** The server rides the power itself, and keeps the race (FR-30.6) */
   async upload(race: Upload): Promise<void> {
     await this.userId();
@@ -226,7 +270,11 @@ export class Accounts {
             () => undefined,
           )
         : undefined;
-    throw new Error(said ?? 'The upload did not reach the server. Try again later.');
+    const why = said ?? 'The upload did not reach the server. Try again later.';
+    if (reply instanceof Response && (reply.status === 409 || reply.status === 422)) {
+      throw new Refused(why, reply.status);
+    }
+    throw new Error(why);
   }
 
   private async userId(): Promise<string> {

@@ -33,7 +33,8 @@ export function boot(
 ): void {
   const workoutLibrary = new WorkoutLibrary();
   const routeLibrary = new RouteLibrary();
-  const mock = new URLSearchParams(location.search).has('mock');
+  // the fake trainer is for development only: its rides must never reach the live boards
+  const mock = import.meta.env.DEV && new URLSearchParams(location.search).has('mock');
   let mockTrainer: MockTrainer | undefined;
 
   async function createTrainer(): Promise<TrainerLink> {

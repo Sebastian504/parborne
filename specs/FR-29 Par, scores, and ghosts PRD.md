@@ -98,7 +98,7 @@ A race ridden in one piece (no pause, auto-pause, reload, or gap in the power of
 
 A rider's form is their recent racing as one number: the equivalent power as a share of `P(time)`, for example "101 %". It is the average of the best 5 of the last 10 ranked races, over all courses, and needs 3. It is in power for the same reason as the limit above, so that flat courses and climbs weigh alike. The **Race** dialog shows it under the threshold power.
 
-## Your board
+## Your efforts
 
 Each race course has a board of your own ranked races, best score first, 10 in all: rank, score, time, par, date, and threshold power at the time. Unofficial scores are listed below it. It takes the place of the FR-25 table on race courses. An entry can be deleted after a confirmation; an ability it raised stays.
 

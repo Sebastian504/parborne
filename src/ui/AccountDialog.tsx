@@ -7,17 +7,18 @@ import {
   type Accounts,
   type Passkey,
 } from '../account';
-import type { Controller } from '../controller';
+import type { Uploader } from '../uploader';
 import { backdrop } from './backdrop';
 import { ConfirmDialog } from './ConfirmDialog';
-import { UploadList } from './UploadList';
 
 const day = (iso: string) => new Date(iso).toLocaleDateString();
 
 /** Sign in with a passkey or an e-mailed code, pick a display name, manage passkeys, and sign out */
 export function AccountDialog(props: {
-  controller: Controller;
   accounts: Accounts;
+  uploader: Uploader;
+  /** Waiting for a rider with a name: run, and close */
+  then?: () => void;
   onClose: () => void;
 }) {
   const accounts = props.accounts;
@@ -50,7 +51,10 @@ export function AccountDialog(props: {
 
   const loadPasskeys = async () => setPasskeys(await accounts.passkeys());
   useEffect(() => {
-    if (signedIn) void run(loadPasskeys);
+    if (signedIn && props.then) {
+      props.then();
+      props.onClose();
+    } else if (signedIn) void run(loadPasskeys);
     else setPasskeys(undefined);
   }, [signedIn]);
 
@@ -96,6 +100,8 @@ export function AccountDialog(props: {
   });
   const signOut = () =>
     void run(async () => {
+      // the next one to sign in here decides for themselves
+      props.uploader.setAuto(false);
       try {
         await accounts.signOut();
       } finally {
@@ -121,10 +127,7 @@ export function AccountDialog(props: {
         <h2>Account</h2>
         {!account && !sent && (
           <form onSubmit={send}>
-            <p>
-              An account is for the global boards, which are still being built. Everything else
-              works without one.
-            </p>
+            <p>An account is for the global boards. Everything else works without one.</p>
             {supported && (
               <div class="row">
                 <button type="button" class="primary" disabled={busy} onClick={usePasskey}>
@@ -249,7 +252,7 @@ export function AccountDialog(props: {
                 </div>
               </>
             )}
-            <UploadList c={props.controller} accounts={accounts} />
+            <p class="hint">What is uploaded is set in ☰ → Settings.</p>
             {message}
             <div class="row">
               <button disabled={busy} onClick={signOut}>

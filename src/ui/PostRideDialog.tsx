@@ -15,6 +15,7 @@ import type { Ride } from '../types';
 import { highestHeld, isMaxHr } from '../zones';
 import { CalibrationResult } from './RaceActivity';
 import { RaceResult } from './RaceTimes';
+import { RideUpload } from './RideUpload';
 import { ScoreResult } from './Board';
 import { ZoneBars } from './ZoneBars';
 import { clock, rideTitle } from './format';
@@ -93,6 +94,8 @@ export function PostRideDialog(props: {
             stronger than we thought. Workout targets and zones follow.
           </p>
         )}
+        {/* above the results, so that a race on no board is not overlooked */}
+        <RideUpload c={c} ride={ride} />
         <CalibrationResult ride={ride} />
         {ride.scored ? (
           <ScoreResult c={c} ride={ride} onCalibrate={props.onCalibrate} />

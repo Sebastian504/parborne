@@ -20,7 +20,7 @@ It is also in the app, under **Help** in the **☰** menu. This guide covers the
 
 **Your first ride**
 
-1. Open the app. To try it first without a trainer, add `?mock` to the address: a fake trainer and strap stand in.
+1. Open the app.
 2. **First-run questions.** Choose how you shift: **virtual gears** (the app shifts for you, with the arrow keys or on-screen buttons) or **physical gears** (you shift your bike, and the app only simulates the road). Then enter your weight and, with virtual gears, the chainring and cog you ride in. You can change all of it later in **☰ → Settings**.
 3. Press **Connect Trainer**, and optionally **Connect HR**, and pick the device in the browser's dialog. If a connection drops, the app reconnects by itself.
 4. Press **Start** (or Space) and choose **Free ride**, a **Structured workout**, or a **Route**. A workout or route has **Load ride**. The app shows your choice with a big **Start ▶** button, so you can switch on the fan and clip in. Nothing is recorded until you press it (or Space). Starting a ride also switches to full screen; press F or Esc to leave it.
@@ -182,7 +182,7 @@ Once your value is measured, **Race** lists the race courses instead.
 - **It ranks** when your threshold power is measured. With an entered or provisional one, the score is **unofficial**. Without one there is no par, only your time.
 - **Far under par** (more than 5 % above the power your threshold power predicts) does not rank either: you are stronger than we thought, and the ride raises your threshold power.
 - A race in one piece, without a pause, also counts toward your threshold power at its own length.
-- **Your board** keeps your 10 best ranked scores of each course, with the unofficial ones below. Deleting a race does not lower your threshold power. Each race on the board, and each calibration race that counted, also keeps your power and heart rate for every second, on this device only.
+- **Your efforts** keeps your 10 best ranked scores of each course, with the unofficial ones below. Deleting a race does not lower your threshold power. Each of these races, and each calibration race that counted, also keeps your power and heart rate for every second, on this device only.
 - **Race form** in the **Race** dialog is the average of your best 5 of the last 10 ranked races, as a share of what your threshold power predicts. It needs 3.
 
 Nobody holds the same power for an hour as for 20 minutes, so beyond 20 minutes the expected power keeps falling, and par on a long climb allows for it. The values behind par are a first guess and may still change.
@@ -199,7 +199,7 @@ You do not have to race. Enter a value in **☰ → Power profile**, or ride wit
 
 ### Backup data
 
-**☰ → Backup data** keeps your data safe, or takes it to another computer. **Download backup** gives one file with your rides, settings, power profile, race times and boards, trainer profiles, and imported workouts and routes. It holds your heart rate and weight, so keep it to yourself.
+**☰ → Backup data** keeps your data safe, or takes it to another computer. **Download backup** gives one file with your rides, settings, power profile, race times and efforts, trainer profiles, and imported workouts and routes. It holds your heart rate and weight, so keep it to yourself.
 
 To bring it in, open **☰ → Backup data** there, or **Import a backup** on the first-run screen, and choose the file. Its rides and race times are added to those already there, and its settings, profile, and libraries replace them. Tick **Delete the rides, race times, and boards here** to take over only those of the file, for example to get rid of test rides. The history keeps the newest 30 rides, so without the tick older rides of the file may not fit. The app then restarts. The coach folder and the paired devices are not in the file: choose them again.
 
@@ -251,11 +251,12 @@ A coach that cannot see your folder can give you a link. Clicking it opens the a
 
 ### Account
 
-An account is optional. It is meant for global boards, which are still being built. For now you can set a display name and upload your races.
+An account is optional. It is for the global boards: upload your races, and compare your score against par with other riders.
 
 - **Sign up:** **☰ → Account**, enter your e-mail address, and type the code that is mailed to you. Then pick a display name.
 - **Passkey:** while signed in, **Add a passkey** lets you sign in later with your fingerprint, face, screen lock, or password manager. An e-mail code always works too.
-- **Upload:** while signed in, **Account** lists your calibration and course races, and your 2 to 5 and 10 to 20 minute test efforts. The server rides the power itself and scores it from your uploaded races, so upload a short and a long calibration race or test effort first. A race with a pause or a lost connection is refused. Heart rate is only sent if you tick the box.
+- **Upload:** nothing goes to the server until you say so. While signed in, the result of a course or calibration race, or of a 3 or 12 minute test, has an **Upload** button, and so does that ride in **History**. Calibration efforts not yet uploaded are sent along with a race, as the server scores it from them. Or tick **Upload my races and test efforts automatically** (in **☰ → Settings**, under **Uploads**, or in a result): from then on they go up by themselves in this browser, and after a lost connection at the next start. An upload sends the power of every second, your and your bike’s mass, and the date. Heart rate only goes if you tick **Upload my heart rate too** there. You cannot take an upload back yourself.
+- **Global boards:** each course has one, under its row in **Race** and in the result after a race. It lists one best race per rider with name, score, time, and threshold power, for the last 24 months (**Current**) or **All time**. Only signed-in riders see it. A race places once you upload it, if your threshold power was then measured and you were not far under par.
 - **Sign out** forgets the account in this browser. Your rides stay.
 - To have your account deleted, see the [privacy notice](privacy.html).
 

@@ -99,7 +99,7 @@ export function BackupDialog(props: {
           title="Import this backup?"
           message={`Made on ${chosen.made.slice(0, 10)}, with ${counted(chosen.history.length, 'ride')}. ${
             replace
-              ? 'Its rides, race times, and boards take the place of those here, which are deleted for good.'
+              ? 'Its rides, race times, and race efforts take the place of those here, which are deleted for good.'
               : 'Its rides and race times are added to those here.'
           } Its settings, power profile, and libraries replace yours. The app then restarts.`}
           confirmLabel="Import"

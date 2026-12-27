@@ -4,18 +4,19 @@ Each heading is a MINOR version, which comes with a new feature (and its PRD in 
 
 ## 0.22: Par and scores
 
-- **Upload races and test efforts.** Signed in, **☰ → Account** lists your calibration races, course races, and test efforts, each with **Upload**. The server computes your time, par, and score itself. Heart rate is only sent if you tick the box. Global boards are still to come.
+- **Global boards.** Each race course has a board for all riders, scored against par. Open it under the course in **Race**, or after a race. Signed-in riders only; a course race places once you upload it, and shows your name, score, time, and threshold power to other riders.
+- **Upload races and test efforts.** Signed in, press **Upload** in a ride’s result or in **History**, or tick **Upload my races and test efforts automatically**. The server computes your time, par, and score itself. Nothing is sent otherwise.
 - **About** now has its own item at the end of the menu, instead of a button in Settings.
 - **Optional account (☰ → Account).** Sign in with a code sent by e-mail or with a passkey, and pick a display name. It does nothing yet: it is for global boards to come. Riding needs no account.
 - The app has moved to **app.parborne.com**. What you saved at the old address does not follow by itself: import a backup of it (**☰ → Backup data**), install the app again, and choose your coach folder and trainer again.
 - **Race against par (beta).** Once your threshold power is measured, **Race** lists eight courses, each with your **par**: the time you should need on it. Your score is how far under or over par you finish, so that it means the same for a strong and a weak rider.
 - **Par rides with you** as a ghost, with the gap in seconds. You can have your best score ride beside it.
-- **A board of your own races** on every race course, and your **race form** in the Power profile after three ranked races.
+- **Your efforts**, your own best races, on every race course, and your **race form** in the Power profile after three ranked races.
 - A race ridden in one piece counts toward your threshold power at its own length, so every hard race makes the next par harder.
 - With a threshold power you entered yourself, scores are marked unofficial.
 - **New built-in routes:** NY Central Park, Porlock Toll Road, and Worthy Toll Road.
 - The ride picture is set in the app’s own font, and its main figures stand on milestones like those of the app: distance and ascent on a route, duration and TSS on a workout, and the result after a test.
-- When importing a backup, you can delete the rides, race times, and boards on the device, and keep only those of the file.
+- When importing a backup, you can delete the rides, race times, and efforts on the device, and keep only those of the file.
 - **A simpler Power profile.** It shows your threshold power and W′, a **power curve** with your best efforts, and which of the two efforts of the measurement are done. A test of 3 or 12 minutes or a race fills each; the 7 minute effort and efforts typed in are gone, and **Measure again** starts over. Race form moved to **Race**.
 - **Easier par on long courses.** Beyond 20 minutes, the power expected of you now falls further, closer to what riders really hold. A long race also counts for more toward your threshold power. Courses you finish in under 20 minutes keep their par.
 - **A map of the race courses** (desktop and tablet): switch **Race** to **Map** to see every course with its name and the time you should need.

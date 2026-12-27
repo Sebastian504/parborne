@@ -5,6 +5,7 @@ import type { TrainerProfile } from '../trainerProfile';
 import { DEFAULT_SETTINGS, HISTORY_WINDOWS_MIN, type Gearing, type Settings } from '../types';
 import { backdrop } from './backdrop';
 import { ConfirmDialog } from './ConfirmDialog';
+import { UploadSettings } from './UploadSettings';
 
 type NumKey = {
   [K in keyof Settings]-?: Settings[K] extends number ? K : never;
@@ -351,6 +352,7 @@ export function SettingsPanel(props: {
                   <p class="hint">Connect a trainer to see its profile and to test it.</p>
                 )}
               </section>
+              <UploadSettings />
               <section class="set-section">
                 <header>
                   <h3>Troubleshooting</h3>

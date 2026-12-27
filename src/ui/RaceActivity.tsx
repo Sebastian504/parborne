@@ -2,7 +2,7 @@
  * The Race activity (FR-28.6): the two calibration races, the warm-up before a race, the
  * coaching during one, and what it gave.
  */
-import { useEffect, useMemo, useState } from 'preact/hooks';
+import { useContext, useEffect, useMemo, useState } from 'preact/hooks';
 import { powerAt, stateOf, valuesAt } from '../ability';
 import {
   coaching,
@@ -37,6 +37,7 @@ import type { Ride } from '../types';
 import { backdrop } from './backdrop';
 import { BoardTable, RaceForm, UNREADABLE_BOARD, useBoards } from './Board';
 import { clock, km } from './format';
+import { AccountsContext, GlobalBoard } from './GlobalBoard';
 import { RaceMap, type MapCourse } from './RaceMap';
 import { MAP_SCREEN, useMedia } from './useMedia';
 import { WorkoutGraph } from './WorkoutGraph';
@@ -74,8 +75,8 @@ function useCourses(library: RouteLibrary): { courses?: Courses; error?: string 
   return state;
 }
 
-/** One course of the list: its facts, your par, your best score, and your board (FR-29.2) */
-function CourseRow(props: { c: Controller; route: Route; onRace: () => void }) {
+/** One course of the list: its facts, your par, your best score, and your efforts (FR-29.2) */
+function CourseRow(props: { c: Controller; id: string; route: Route; onRace: () => void }) {
   const { c, route } = props;
   const entries = useBoards(c);
   const par = useMemo(
@@ -105,10 +106,11 @@ function CourseRow(props: { c: Controller; route: Route; onRace: () => void }) {
       </div>
       {same.length > 0 && (
         <details>
-          <summary>Your board</summary>
+          <summary>Your efforts</summary>
           <BoardTable c={c} entries={same} />
         </details>
       )}
+      <GlobalBoard courseId={props.id} course={courseOf(route)} />
     </section>
   );
 }
@@ -135,6 +137,7 @@ export function RacePanel(props: {
   const { controller: c } = props;
   const { courses, error } = useCourses(props.library);
   const boards = useBoards(c);
+  const accounts = useContext(AccountsContext);
   const profile = c.profile.profile;
   const now = Date.now();
   const state = stateOf(profile.ability, now);
@@ -336,9 +339,18 @@ export function RacePanel(props: {
                   [...courses]
                     .filter(([id]) => !calibrating.includes(id))
                     .map(([id, route]) => (
-                      <CourseRow key={id} c={c} route={route} onRace={() => race(id, route)} />
+                      <CourseRow
+                        key={id}
+                        c={c}
+                        id={id}
+                        route={route}
+                        onRace={() => race(id, route)}
+                      />
                     ))}
                 <p class="hint">Each race starts with a 3 minute warm-up.</p>
+                {accounts && !accounts.remembered() && (
+                  <p class="hint">Sign in under ☰ → Account to see the global boards.</p>
+                )}
               </>
             )}
             <div class="row">

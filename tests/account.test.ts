@@ -45,9 +45,13 @@ function setup(name: string | null = null) {
     insert,
   });
   const storage = memory();
-  const make = vi.fn(async () => ({ auth, from }) as unknown as SupabaseClient);
+  const rpc = vi.fn(async () => ({
+    data: [{ place: 1, name: 'Seb', score: -0.02, seconds: 290, par: 296, cp: 237, wkg: null }],
+    error: null,
+  }));
+  const make = vi.fn(async () => ({ auth, from, rpc }) as unknown as SupabaseClient);
   const accounts = new Accounts({ url: 'u', key: 'k' }, make, storage);
-  return { accounts, auth, insert, make, storage };
+  return { accounts, auth, insert, make, rpc, storage };
 }
 
 describe('account (FR-30.2)', () => {
@@ -141,5 +145,28 @@ describe('account (FR-30.2)', () => {
       },
     });
     await expect(accounts.addPasskey()).rejects.toThrow('DataError: no luck');
+  });
+});
+
+describe('global board (FR-30.7)', () => {
+  it('asks for a course with the speed model and par formula of the app', async () => {
+    const { accounts, rpc } = setup('Seb');
+    const [line] = await accounts.board('tokyo', 'abc');
+    expect(rpc).toHaveBeenCalledWith('course_board', {
+      course_id: 'tokyo',
+      course_hash: 'abc',
+      speed_model: 1,
+      formula: 2,
+      since: null,
+    });
+    expect(line).toMatchObject({ place: 1, name: 'Seb' });
+    expect(line!.wkg).toBeUndefined();
+  });
+
+  it('asks nothing for a rider who is signed out', async () => {
+    const { accounts, auth, rpc } = setup();
+    auth.getSession.mockResolvedValue({ data: { session: null as never }, error: null });
+    await expect(accounts.board('tokyo', 'abc')).rejects.toThrow('signed out');
+    expect(rpc).not.toHaveBeenCalled();
   });
 });

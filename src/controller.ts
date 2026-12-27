@@ -955,7 +955,7 @@ export class Controller {
         result.place = placeOf(same, entry);
         await this.boards.add(entry);
       } catch (e) {
-        this.setError('other', `The race could not be saved on your board: ${message(e)}`);
+        this.setError('other', `The race could not be saved to your efforts: ${message(e)}`);
       }
       this.boardRev++;
       this.scoreSettled(ride);
@@ -1706,6 +1706,7 @@ export class Controller {
 
   /** The races and test efforts that can be uploaded to the server (FR-30.5) */
   async localRaces(): Promise<LocalRace[]> {
+    await this.raceSaving;
     const tests = testsOf(this.profile.profile.efforts, await this.history());
     return localRaces(await this.boards.all(), await this.boards.calibrations(), tests);
   }
