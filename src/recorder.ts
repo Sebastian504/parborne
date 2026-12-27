@@ -54,7 +54,7 @@ export class Recorder {
     now = Date.now(),
     workout?: RideWorkout,
     route?: RideRoute,
-    extra?: Pick<Ride, 'ability' | 'calibration' | 'scored'>,
+    extra?: Pick<Ride, 'ability' | 'calibration' | 'scored' | 'gearPreset'>,
   ): void {
     if (this.status === 'running' || this.status === 'paused') return;
     this.skewMs = 0;
@@ -69,6 +69,7 @@ export class Recorder {
       ...(extra?.ability ? { ability: extra.ability } : {}),
       ...(extra?.calibration ? { calibration: extra.calibration } : {}),
       ...(extra?.scored ? { scored: extra.scored } : {}),
+      ...(extra?.gearPreset ? { gearPreset: extra.gearPreset } : {}),
       ...(this.getZones ? { zones: this.getZones() } : {}),
       ...(this.getSettings().gearing === 'physical' ? { gearing: 'physical' as const } : {}),
     };
@@ -82,6 +83,7 @@ export class Recorder {
     this.state.distance = last?.distance ?? 0;
     this.state.gear = last?.gear ?? this.state.gear;
     this.state.gradient = last?.gradient ?? this.state.gradient;
+    this.state.bailOut = last?.bailOut ?? 0;
     for (const s of ride.samples) {
       this.state.addToStats({
         power: s.power,
@@ -193,6 +195,7 @@ export class Recorder {
       gear: after.gear,
       gradient: after.gradient,
     };
+    if (after.bailOut) sample.bailOut = after.bailOut;
     const target = this.getTarget?.();
     if (target !== undefined) sample.target = target;
     const pos = ride.route ? this.getPosition?.(after.distance) : undefined;

@@ -76,7 +76,7 @@ In physical mode:
 2. **FR-17.2** In virtual mode, onboarding continues as today (chainring, cog, masses). In physical mode, it skips the chainring and cog steps and the "pick one gear and leave it there" text, and asks only for what physical mode needs (rider and bike mass).
 3. **FR-17.3** Settings has a **Gearing** selector (Virtual gears, Physical gears) at the top of the gearing section. Saved settings without the field read as virtual.
 4. **FR-17.4** In physical mode, the simulation sent to the trainer uses `k = 1` as described in "Simulation in physical mode". The mass correction, modes A and B, and the clamping are unchanged.
-5. **FR-17.5** In physical mode, no gear tile is present, and the Easier and Harder buttons and the arrow keys do not shift. They remain only during an ERG step, where they nudge the target power (FR-10). The Handlebar shifter's Shifter button is hidden if that feature is present.
+5. **FR-17.5** In physical mode, no gear tile is present, and the Easier and Harder buttons and the arrow keys do not shift. During an ERG step they nudge the target power (FR-10). Changed by FR-32.6: outside ERG, the buttons, the arrow keys, and the handlebar shifter step between the bike's gear and the bail-out gears, in a small box, and the Shifter button is offered.
 6. **FR-17.6** In physical mode, Settings and the menu do not offer the gear table, chainring teeth, cog teeth, or the calibration ride. Their stored values are kept, so switching back restores them.
 7. **FR-17.7** Speed and distance in physical mode come from the trainer's reported speed.
 8. **FR-17.8** In ERG, the title bar shows an **ERG** badge in both modes. In physical mode the badge is the only ERG indicator, since there is no gear tile.

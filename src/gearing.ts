@@ -69,6 +69,15 @@ export function gearTable(preset: GearPreset = 'default'): readonly number[] {
  */
 export const SIM_MIN_PCT = -10;
 
+/** The resistance of B1 to B3, as a share of the lowest gear, or of the real gear (FR-32.5) */
+export const BAIL_OUT_FACTORS = [0.87, 0.76, 0.66] as const;
+export const BAIL_OUT_STEPS = BAIL_OUT_FACTORS.length;
+
+/** The share for a bail-out step; 1 for step 0, which is none */
+export function bailOutFactor(step: number): number {
+  return BAIL_OUT_FACTORS[step - 1] ?? 1;
+}
+
 export interface SimParams {
   /** Wind speed, m/s */
   windSpeed: number;
@@ -129,6 +138,8 @@ export function simulationParams(opts: {
   settings: Settings;
   table?: readonly number[];
   gear: number;
+  /** Bail-out step, 1 to 3; 0 or absent is none */
+  bailOut?: number;
   baseGradient: number;
   realSpeedMps?: number;
   /** Headwind, m/s, negative from behind; 0 off a route */
@@ -138,7 +149,8 @@ export function simulationParams(opts: {
   const { settings, gear, baseGradient: s, range } = opts;
   const table = opts.table ?? gearTable(settings.gearPreset);
   const rv = table[clampGear(gear) - 1] as number;
-  const k = settings.gearing === 'physical' ? 1 : gearFactor(rv, realRatio(settings));
+  const geared = settings.gearing === 'physical' ? 1 : gearFactor(rv, realRatio(settings));
+  const k = geared * bailOutFactor(opts.bailOut ?? 0);
   const crr = settings.crr;
   const v = k * (opts.realSpeedMps ?? 0);
   const force = k * roadForce(bodyOf(settings), s, v, opts.headwindMps ?? 0);

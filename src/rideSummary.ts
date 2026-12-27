@@ -215,11 +215,12 @@ export function summarizeRide(ride: Ride, settings: Settings, opts: SummaryOptio
         : {
             chainringTeeth: settings.chainring,
             cogTeeth: settings.cog,
-            gearPreset: settings.gearPreset,
+            gearPreset: ride.gearPreset ?? settings.gearPreset,
           }),
       riderMassKg: settings.riderMass,
       bikeMassKg: settings.bikeMass,
     },
+    bailOutSeconds: ride.samples.filter((s) => s.bailOut).length,
     files: { fit: opts.fitFile, samplesCsv: opts.csvFile },
   };
 }
@@ -255,7 +256,7 @@ export function samplesCsv(ride: Ride): string {
       s.heartRate,
       kmh(s.speed),
       Math.round(s.distance),
-      ...(gear ? [s.gear] : []),
+      ...(gear ? [s.bailOut ? `B${s.bailOut}` : s.gear] : []),
       r1(s.gradient * 100, 2),
       s.target,
       r1(s.altitude),

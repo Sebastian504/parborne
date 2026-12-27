@@ -25,6 +25,8 @@ export interface Sample {
   /** Virtual distance, m */
   distance: number;
   gear: number;
+  /** Bail-out step, 1 to 3, while one was engaged (FR-32.7) */
+  bailOut?: number;
   gradient: number;
   /** Target power in effect, if the workout step had one (FR-10.10) */
   target?: number;
@@ -62,6 +64,8 @@ export interface Settings {
   /** The ride fields, in the rider's order (FR-21.7) */
   fields: FieldPref[];
   fieldSize: FieldSize;
+  /** Fan, water, towel, food, and power before a ride (FR-32.2) */
+  reminders: boolean;
   /** Leave out fields that have nothing to show (FR-21.13) */
   hideEmptyFields: boolean;
   /** Entered by the rider; without it there are no heart rate zones (FR-22.2) */
@@ -80,6 +84,7 @@ export const DEFAULT_SETTINGS: Settings = {
   trainerMass: 75,
   gearPreset: 'default',
   autoPause: true,
+  reminders: true,
   ghost: true,
   bestGhost: false,
   mapBackground: true,
@@ -200,6 +205,8 @@ export interface Ride {
   calibration?: RideCalibration;
   /** Set for a scored race (FR-29) */
   scored?: RideScored;
+  /** The gear preset of this ride only, chosen for an easier gearing (FR-32.4) */
+  gearPreset?: GearPreset;
   /** Only set for physical gears; absent means virtual gears */
   gearing?: 'physical';
 }

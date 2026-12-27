@@ -241,7 +241,6 @@ export function Home(props: Props) {
               />
             )}
             {c.hasShifter &&
-              c.settings.gearing !== 'physical' &&
               (c.status.shifter === 'disconnected' ? (
                 <button onClick={() => connect('shifter')}>
                   <span class="dot" /> Connect shifter

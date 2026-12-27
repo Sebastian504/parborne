@@ -37,7 +37,7 @@ The screen stays on while a ride is running. If the page closes mid-ride, the ap
 The app opens on the home screen, and returns to it after a ride. It shows:
 
 - **The four kinds of ride**: **Free ride**, **Structured workout**, **Route**, and **Race**.
-- **Your devices**: the trainer, the heart rate strap, and, with virtual gears, the [shifter](#handlebar-shifter-optional). A green dot and a name mean connected; press it to disconnect.
+- **Your devices**: the trainer, the heart rate strap, and the [shifter](#handlebar-shifter-optional). A green dot and a name mean connected; press it to disconnect.
 - **Explore routes on the map**, which opens the route picker on its world map. On a small screen, or with **Map background** off, it opens the list.
 - **Get ready**, for a new rider: what is left to set up. Nothing there is required, and every kind of ride works from the start.
 
@@ -54,18 +54,18 @@ Keys do nothing on the home screen, except F and D. Use Tab and Enter to reach a
 
 ## The ride view
 
-| Part     | What it shows                                                                                                                                                                                       |
-| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Fields   | The values you chose: by default power, 3 s power, cadence, heart rate, speed, distance, time, and more where there is room.                                                                        |
-| Zones    | A label such as **Z4** and a row of boxes across the top of power and heart rate fields, one per zone, filled up to the current one, once the app knows your threshold power or maximum heart rate. |
-| Graphs   | Behind the power, cadence, heart rate, and speed fields, the last 1, 3, 5, or 10 minutes. A missing reading is a gap, never 0.                                                                      |
-| Gear     | The virtual gear (1 to 24) and its ratio. In an ERG step it shows the target power instead. Not shown with physical gears.                                                                          |
-| Gradient | The base gradient, from −5 % to +15 %.                                                                                                                                                              |
-| Buttons  | Easier, Harder, Start / Pause / Resume, Skip (in a workout or on a route), and Stop.                                                                                                                |
+| Part     | What it shows                                                                                                                                                                                                                                 |
+| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Fields   | The values you chose: by default power, 3 s power, cadence, heart rate, speed, distance, time, and more where there is room.                                                                                                                  |
+| Zones    | A label such as **Z4** and a row of boxes across the top of power and heart rate fields, one per zone, filled up to the current one, once the app knows your threshold power or maximum heart rate.                                           |
+| Graphs   | Behind the power, cadence, heart rate, and speed fields, the last 1, 3, 5, or 10 minutes. A missing reading is a gap, never 0.                                                                                                                |
+| Gear     | The virtual gear (1 to 24) and its ratio. In an ERG step it shows the target power instead. In a [bail-out gear](#bail-out-gears) it turns amber and shows B1 to B3. With physical gears, a small box for the bail-out gears takes its place. |
+| Gradient | The base gradient, from −5 % to +15 %.                                                                                                                                                                                                        |
+| Buttons  | Easier, Harder, Start / Pause / Resume, Skip (in a workout or on a route), and Stop.                                                                                                                                                          |
 
 | Key          | Action                                                                                                                                        |
 | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| → / ←        | Harder / easier gear (in an ERG step: target power ±5 W)                                                                                      |
+| → / ←        | Harder / easier gear, or bail-out gear (in an ERG step: target power ±5 W)                                                                    |
 | ↑ / ↓        | Gradient +0.5 % / −0.5 %                                                                                                                      |
 | Space        | Start, pause, or resume                                                                                                                       |
 | Enter, Enter | Skip to the next workout step, or on a route to the next gradient change. The first press frames **Skip**, the second one, within 3 s, skips. |
@@ -104,9 +104,31 @@ With **auto-pause** on (the default), the ride pauses after 5 s of no power and 
 
 With **virtual gears** the bike stays in one gear and the app shifts 24 gears by changing the resistance the trainer applies. With **physical gears** you shift your own bike, and the app sends the road unscaled. You choose at the first run and can change it in the settings, but not during a ride. Everything else works the same in both.
 
+### Before you ride
+
+**Load ride** for a route, a race, or a workout first shows what to have ready, so that there is still time to get off the bike. A [coach link](#coach-links-for-a-coach-in-a-chat-window) shows it too. **Continue** loads the ride, and **Back** returns to where you were (after a link, the home screen). Nothing has to be ticked.
+
+| Reminder | Shown when the ride is expected to take                |
+| -------- | ------------------------------------------------------ |
+| Fan      | 5 min or more                                          |
+| Water    | 10 min or more                                         |
+| Towel    | 10 min or more                                         |
+| Food     | 1 h or more                                            |
+| Power    | 15 min or more, unless your device is already charging |
+
+The expected time is par in a race, the predicted time in a calibration race, the estimate of the route list on a route, and the length of a workout. Without a threshold power, the time of a route is not known, and the fan, water, towel, and power reminders are shown. Turn the reminders off with **☰ → Settings → Reminders before a ride**.
+
+The dialog also warns when a route or race has a climb that is hard to turn: under 60 rpm on its steepest 500 m at your power for the ride. With virtual gears, **Easier gearing** may offer an easier gear table for this ride only; your setting stays. With physical gears, it says which cassette you would need. A free ride has no dialog.
+
+### Bail-out gears
+
+You cannot stand well on a trainer, so there are three extra easy steps below your lowest gear, for the climb where on the road you would stand for a few metres. Press **Easier** (or ←) below gear 1, or, with physical gears, at any time. **B1**, **B2**, and **B3** need about 87, 76, and 66 % of the force of gear 1, or of the gear you are in on your bike. **Harder** (or →) comes back. The box turns amber and says **Bail out**, so that you know it is a favour and not part of the bike.
+
+On a route and in a race your speed comes from your power, so bail-out gears do not change your time or score. If you cannot hold the power, you still slow down. Elsewhere, distance grows more slowly in a bail-out gear. There are none in ERG, and every ride starts without one.
+
 ### Handlebar shifter (optional)
 
-With virtual gears, you can shift with two buttons on the handlebars instead of the keyboard. They keep working while another window (a video, say) has focus. You build it yourself from an Arduino-type board and two momentary buttons, and it connects to the computer with a USB cable. It needs Chrome or Chromium on a computer.
+You can shift with two buttons on the handlebars instead of the keyboard. They keep working while another window (a video, say) has focus. You build it yourself from an Arduino-type board and two momentary buttons, and it connects to the computer with a USB cable. It needs Chrome or Chromium on a computer.
 
 1. **Wire the buttons.** One between pin 2 and GND (harder), and one between pin 3 and GND (easier). No resistors are needed. Sealed buttons cope better with sweat. STL files for a printable case and button are in `hardware/shifter/case/`.
 2. **Put the program on the board.** Upload `hardware/shifter/shifter.ino` from the app's source code with the Arduino IDE or `arduino-cli`. For a Nano clone, you may have to choose the old bootloader if the upload fails with `not in sync`.
@@ -114,7 +136,7 @@ With virtual gears, you can shift with two buttons on the handlebars instead of 
 
 If you unplug the board, press **Connect Shifter** again after plugging it back in (on the home screen, or in the title bar of the ride view). The app does not reconnect it by itself.
 
-In an ERG step, the buttons raise and lower the target power, as the arrow keys do. The shifter is never needed for a ride: the keyboard and the on-screen buttons keep working. With physical gears, there is no shifter button.
+In an ERG step, the buttons raise and lower the target power, as the arrow keys do. With physical gears, they take and leave the [bail-out gears](#bail-out-gears). The shifter is never needed for a ride: the keyboard and the on-screen buttons keep working.
 
 ### Connecting by itself at the next start
 

@@ -1,3 +1,4 @@
+import type { Upcoming } from '../beforeRide';
 import { useMemo, useState } from 'preact/hooks';
 import type { Controller } from '../controller';
 import {
@@ -39,6 +40,8 @@ interface Props {
   onClose: () => void;
   /** A workout is chosen: the ride starts */
   onSelected: () => void;
+  /** **Load ride**: `go` chooses the workout, once the rider has seen what to have ready (FR-32.1) */
+  onLoad: (ride: Upcoming, go: () => void) => void;
   /** Open straight at this workout's parameters (the CP series' "ride the next test") */
   openId?: string;
 }
@@ -50,7 +53,8 @@ const CONTROL_BADGE = { erg: 'ERG', sim: 'Free', mixed: 'Mixed' } as const;
 const mins = (s: number | undefined) => (s === undefined ? '' : `${Math.round(s / 60)} min`);
 
 /** Pick a workout, filter and search the library, import your own and confirm parameters (FR-10.2, FR-13.15) */
-export function WorkoutPanel({ controller: c, library, onClose, onSelected, openId }: Props) {
+export function WorkoutPanel(props: Props) {
+  const { controller: c, library, onClose, onSelected, onLoad, openId } = props;
   const [entries, setEntries] = useState(() => library.list());
   const [filters, setFiltersState] = useState<Filters>(sessionFilters);
   const setFilters = (f: Filters) => {
@@ -82,8 +86,10 @@ export function WorkoutPanel({ controller: c, library, onClose, onSelected, open
     const r = resolveWorkout(e.def, values);
     if (!r.ok) return;
     if (e.def.parameters.length) library.saveValues(e.id, values);
-    c.selectWorkout(r.value, values, e.id);
-    onSelected();
+    onLoad({ kind: 'workout', resolved: r.value }, () => {
+      c.selectWorkout(r.value, values, e.id);
+      onSelected();
+    });
   };
   const add = (source: string) => {
     const r = library.add(source);

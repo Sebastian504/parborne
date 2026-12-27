@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import type { Controller } from '../controller';
+import type { Upcoming } from '../beforeRide';
 import { downloadText } from '../download';
 import { ago } from '../libraryView';
 import {
@@ -64,6 +65,8 @@ interface Props {
   library: RouteLibrary;
   /** Back to the home screen */
   onClose: () => void;
+  /** **Load ride**: `go` chooses the route, once the rider has seen what to have ready (FR-32.1) */
+  onLoad: (ride: Upcoming, go: () => void) => void;
   /** A route is chosen: the ride starts */
   onSelected: () => void;
   /** Open in this view rather than the one last chosen */
@@ -84,7 +87,8 @@ const facts = (r: Pick<RouteItem, 'length' | 'ascent' | 'gradient'>) =>
   `${km1(r.length)} km · +${spaced(r.ascent)} m · ${pct1(r.gradient)}`;
 
 /** Pick a route: search, filter, sort, favorites, recents, and a ride time estimate (FR-15) */
-export function RoutePanel({ controller: c, library, onClose, onSelected, view }: Props) {
+export function RoutePanel(props: Props) {
+  const { controller: c, library, onClose, onLoad, onSelected, view } = props;
   const [mine, setMine] = useState(() => library.list());
   const [builtIns, setBuiltIns] = useState<BuiltInRoute[]>([]);
   const [indexRead, setIndexRead] = useState(false);
@@ -246,8 +250,10 @@ export function RoutePanel({ controller: c, library, onClose, onSelected, view }
   const select = async (item: RouteItem) => {
     const r = await routeOf(item);
     if (!r) return;
-    c.selectRoute(r, item.id);
-    onSelected();
+    onLoad({ kind: 'route', route: r }, () => {
+      c.selectRoute(r, item.id);
+      onSelected();
+    });
   };
   const exportRoute = async (item: RouteItem) => {
     const r = await routeOf(item);

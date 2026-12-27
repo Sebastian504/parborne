@@ -43,7 +43,7 @@ const ALL = [...PHYSICAL, ...PHYSICS, ...ADVANCED, TRAINER_MASS];
 const SECTIONS = {
   physical: ['chainring', 'cog'],
   virtual: ['gearPreset', 'riderMass', 'bikeMass', 'cda', 'crr'],
-  app: ['autoPause', 'ghost', 'bestGhost', 'mapBackground', 'historyWindowMin'],
+  app: ['autoPause', 'reminders', 'ghost', 'bestGhost', 'mapBackground', 'historyWindowMin'],
 } as const satisfies Record<string, readonly (keyof Settings)[]>;
 
 /** e.g. `50/34 · 11-34 (1.00 – 4.55)` */
@@ -216,6 +216,19 @@ export function SettingsPanel(props: {
                   />
                   Auto-pause
                 </label>
+                <label class="check">
+                  <input
+                    type="checkbox"
+                    role="switch"
+                    checked={s.reminders}
+                    onChange={(e) => setS({ ...s, reminders: e.currentTarget.checked })}
+                  />
+                  Reminders before a ride
+                </label>
+                <p class="hint">
+                  Fan, water, towel, food, and power, before a route, race, or workout. The gearing
+                  warning stays.
+                </p>
                 <label class="check">
                   <input
                     type="checkbox"

@@ -3932,3 +3932,70 @@ button.connect-big {
     flex: 1 1 auto;
   }
 }
+
+/* Before you ride, and bail-out gears (FR-32) */
+.before-ride h3 {
+  margin: 0 0 4px;
+}
+.before-ride p {
+  margin: 0;
+}
+.before-gearing h3 {
+  color: var(--warn);
+}
+.before-gearing button {
+  margin-top: 8px;
+}
+.before-ride button {
+  min-height: 44px;
+}
+.before-list {
+  margin: 0;
+}
+.before-list div {
+  display: flex;
+  gap: 12px;
+}
+.before-list dt {
+  flex: 0 0 4em;
+  font-weight: 600;
+}
+.before-list dd {
+  margin: 0;
+}
+/* amber, so that a bail-out step is not taken for a gear; the label says it too */
+.gear.bail,
+.bottombar.bailbox.bail {
+  background: var(--warn);
+  color: #1b1300;
+}
+.gear.bail .label,
+.gear.bail .ratio {
+  display: block;
+  color: inherit;
+}
+/* physical gears: only a small box with the two buttons and the label */
+.bottombar.bailbox {
+  align-self: center;
+  background: var(--panel);
+  border-radius: 16px;
+  padding: 4px;
+}
+.bailbox .shift {
+  flex: 0 0 auto;
+  min-height: 56px;
+  padding: 0 20px;
+  font-size: 20px;
+  white-space: nowrap;
+}
+.bailbox .gear {
+  min-width: 100px;
+  background: none;
+  color: inherit;
+}
+.bailbox .gear .label {
+  display: block;
+}
+.bailbox .gear-num {
+  font-size: 32px;
+}

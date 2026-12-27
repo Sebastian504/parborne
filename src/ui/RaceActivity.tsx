@@ -18,6 +18,7 @@ import {
   warmupSteps,
   type RaceKind,
 } from '../abilityRace';
+import type { Upcoming } from '../beforeRide';
 import { RACE_COURSES } from '../courses';
 import type { Controller } from '../controller';
 import { bodyOf } from '../physics';
@@ -133,6 +134,8 @@ export function RacePanel(props: {
   library: RouteLibrary;
   onClose: () => void;
   onSelected: () => void;
+  /** A race is chosen: `go` loads it, once the rider has seen what to have ready (FR-32.1) */
+  onLoad: (ride: Upcoming, go: () => void) => void;
 }) {
   const { controller: c } = props;
   const { courses, error } = useCourses(props.library);
@@ -164,13 +167,17 @@ export function RacePanel(props: {
     } else if (values) {
       targetW = Math.round(powerAt(values, predictSeconds(route, values, body)));
     }
-    c.selectRace({ kind, route, course, ...(targetW !== undefined ? { targetW } : {}) });
-    props.onSelected();
+    props.onLoad({ kind: 'calibration', route }, () => {
+      c.selectRace({ kind, route, course, ...(targetW !== undefined ? { targetW } : {}) });
+      props.onSelected();
+    });
   };
 
   const race = (course: string, route: Route) => {
-    c.selectRace({ kind: 'scored', route, course });
-    props.onSelected();
+    props.onLoad({ kind: 'scored', route }, () => {
+      c.selectRace({ kind: 'scored', route, course });
+      props.onSelected();
+    });
   };
 
   const measured = state === 'measured';

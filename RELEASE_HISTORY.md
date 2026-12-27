@@ -2,6 +2,12 @@
 
 Each heading is a MINOR version, which comes with a new feature (and its PRD in `specs/`). The version is MAJOR.MINOR.REVISION; the revision rises with every update, starts again at 0 with each new minor version, and is not listed here. See `CLAUDE.md` for the rules. Newest first.
 
+## 0.24: Before you ride
+
+- **Before you ride.** **Load ride**, and a coach link, now remind you of the fan, water, a towel, food, and power, depending on how long the ride will take. Turn this off in **☰ → Settings**.
+- **A warning for steep climbs.** When the steepest 500 m of a route would mean under 60 rpm in your lowest gear, you learn it before the start. With virtual gears, **Easier gearing** may help for that one ride.
+- **Bail-out gears.** Three extra easy steps below your lowest gear, B1 to B3, for when you would stand on the road. With physical gears too, where the handlebar shifter now also works. Route times and scores are not affected.
+
 ## 0.23: Home screen
 
 - **A home screen.** The app now opens on the four kinds of ride, with your trainer and heart rate strap above them, and returns there after a ride. The Start dialog is gone.

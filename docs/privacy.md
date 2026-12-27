@@ -45,6 +45,8 @@ The data is kept until your account is deleted. Records of e-mails and sign-ins 
 
 ## Your browser
 
+For the reminder to plug in your device, the app asks the browser whether it is charging. This is neither stored nor sent.
+
 The app uses no advertising or tracking. It stores your data, and if you sign in also the sign-in token, in the browser's own storage. **Sign out** removes the token.
 
 ## Your rights

@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import type { Upcoming } from '../beforeRide';
 import { hasWebBluetooth } from '../ble/support';
 import type { MockTrainer } from '../ble/mock';
 import type { Controller } from '../controller';
@@ -14,6 +15,7 @@ import { CalibrationPanel } from './CalibrationPanel';
 import { TrainerTestPanel } from './TrainerTestPanel';
 import { Accounts, serverConfig } from '../account';
 import { AboutDialog } from './AboutDialog';
+import { BeforeRide, beforeRide, type BeforeRideContent } from './BeforeRide';
 import { AccountDialog } from './AccountDialog';
 import { BackupDialog } from './BackupDialog';
 import { HistoryPanel } from './HistoryPanel';
@@ -218,6 +220,14 @@ export function App({
   skipAtRef.current = skipAt;
   /** The picker of the kind of ride chosen on the home screen (FR-10.3, FR-11.4) */
   const [picker, setPicker] = useState<'workout' | 'route' | 'race'>();
+  /** The dialog before a ride, and what **Continue** does (FR-32.1) */
+  const [before, setBefore] = useState<{
+    content: BeforeRideContent;
+    go: () => void;
+    /** What **Back** undoes; a picker stays open behind the dialog and needs nothing */
+    back?: () => void;
+  }>();
+  const battery = useBattery();
   /** The route picker was opened by the link to the map */
   const [toMap, setToMap] = useState(false);
   /** A ride is chosen and waits for Start, so that the rider can get ready first */
@@ -291,6 +301,15 @@ export function App({
     links.dismiss();
     setPrepared(true);
     setPicker(undefined);
+  };
+  const beforeContent = (ride: Upcoming) =>
+    beforeRide(c.rideOutlook(ride), c.settings, battery.current?.charging);
+  /** **Load ride**: first what to have ready, if there is anything to say */
+  const load = (ride: Upcoming, go: () => void) => {
+    // no reminders during a ride
+    const content = rideOn ? undefined : beforeContent(ride);
+    if (content) setBefore({ content, go });
+    else go();
   };
   /** Back from the ready card: home, with nothing chosen */
   const cancelReady = () => {
@@ -433,6 +452,17 @@ export function App({
   // the warm-up is a flat road, not the course
   const course = c.warmingUp ? undefined : c.route;
   const linkNotice = links.notice;
+  // a coach link chooses the ride without **Load ride**: the dialog opens over the ready card
+  const askedFor = useRef<typeof linkNotice>(undefined);
+  useLayoutEffect(() => {
+    if (linkNotice?.kind !== 'ok' || askedFor.current === linkNotice) return;
+    askedFor.current = linkNotice;
+    const ride: Upcoming | undefined = c.workout
+      ? { kind: 'workout', resolved: c.workout.resolved }
+      : c.route && { kind: 'route', route: c.route };
+    const content = ride && beforeContent(ride);
+    if (content) setBefore({ content, go: () => undefined, back: cancelReady });
+  }, [linkNotice]);
   const live = c.state.snapshot();
   const rec = c.recorder;
   const active = rec.status === 'running' || rec.status === 'paused';
@@ -494,7 +524,7 @@ export function App({
                     c.status.strap === 'disconnected' ? c.connect('strap') : c.disconnect('strap')
                   }
                 />
-                {c.hasShifter && !physical && (
+                {c.hasShifter && (
                   <DeviceButton
                     label="Shifter"
                     status={c.status.shifter}
@@ -768,33 +798,51 @@ export function App({
             />
           )}
 
-          {!home && (!physical || c.ergActive) && (
-            <footer class={`bottombar${c.ergActive ? ' erg' : ''}`}>
+          {!home && (
+            <footer
+              class={`bottombar${c.ergActive ? ' erg' : ''}${physical && !c.ergActive ? ` bailbox${live.bailOut ? ' bail' : ''}` : ''}`}
+            >
               <button
                 class="shift"
                 onClick={() => c.shift(-1)}
-                disabled={c.ergActive ? !c.canNudge : live.gear <= 1}
+                disabled={c.ergActive ? !c.canNudge : !c.canShiftEasier}
                 title={c.canNudge ? 'Lower the target power by 5 W for this step' : undefined}
               >
                 {c.ergActive ? `−${NUDGE_W} W` : '◀ Easier'}
               </button>
-              <div class="gear">
-                <div class="label">{c.ergActive ? 'Target W' : 'Gear'}</div>
-                <div class={`gear-num${c.ergActive ? ' erg' : ''}`}>
-                  {c.ergActive ? num(c.currentTarget) : live.gear}
+              <div class={`gear${live.bailOut && !c.ergActive ? ' bail' : ''}`}>
+                <div class="label">
+                  {c.ergActive ? 'Target W' : live.bailOut || physical ? 'Bail out' : 'Gear'}
                 </div>
-                <div class="ratio">
+                <div
+                  class={`gear-num${c.ergActive ? ' erg' : ''}`}
+                  aria-hidden={live.bailOut ? 'true' : undefined}
+                >
                   {c.ergActive
-                    ? [
-                        c.nudgeWatts
-                          ? `ERG ${c.nudgeWatts > 0 ? '+' : '−'}${Math.abs(c.nudgeWatts)}`
-                          : 'ERG',
-                        targetZone && `Z${targetZone}`,
-                      ]
-                        .filter(Boolean)
-                        .join(' · ')
-                    : live.ratio.toFixed(2)}
+                    ? num(c.currentTarget)
+                    : live.bailOut
+                      ? `B${live.bailOut}`
+                      : physical
+                        ? 'Off'
+                        : live.gear}
                 </div>
+                <span class="sr-only" role="status">
+                  {live.bailOut ? `Bail-out gear ${live.bailOut}` : ''}
+                </span>
+                {(c.ergActive || !physical) && (
+                  <div class="ratio">
+                    {c.ergActive
+                      ? [
+                          c.nudgeWatts
+                            ? `ERG ${c.nudgeWatts > 0 ? '+' : '−'}${Math.abs(c.nudgeWatts)}`
+                            : 'ERG',
+                          targetZone && `Z${targetZone}`,
+                        ]
+                          .filter(Boolean)
+                          .join(' · ')
+                      : live.ratio.toFixed(2)}
+                  </div>
+                )}
               </div>
               <button
                 class="shift"
@@ -910,6 +958,7 @@ export function App({
               controller={c}
               library={routeLibrary}
               onClose={() => setPicker(undefined)}
+              onLoad={load}
               onSelected={() => {
                 // the warm-up is ridden from the saddle, like the ride itself; still inside the click
                 enterFullscreen(true);
@@ -924,6 +973,7 @@ export function App({
               library={routeLibrary}
               view={toMap ? 'map' : undefined}
               onClose={() => setPicker(undefined)}
+              onLoad={load}
               onSelected={prepare}
             />
           )}
@@ -933,6 +983,7 @@ export function App({
               controller={c}
               library={library}
               openId={pickId}
+              onLoad={load}
               onClose={() => {
                 setPickId(undefined);
                 setPicker(undefined);
@@ -940,6 +991,21 @@ export function App({
               onSelected={() => {
                 setPickId(undefined);
                 prepare();
+              }}
+            />
+          )}
+
+          {before && (
+            <BeforeRide
+              content={before.content}
+              onBack={() => {
+                setBefore(undefined);
+                before.back?.();
+              }}
+              onContinue={(preset) => {
+                setBefore(undefined);
+                before.go();
+                if (preset) c.useGearPreset(preset);
               }}
             />
           )}
@@ -1081,7 +1147,7 @@ export function App({
 
           {showAbout && <AboutDialog onClose={() => setShowAbout(false)} />}
 
-          {(showKeys || (ready && !picker && !getReady.keys)) && (
+          {(showKeys || (ready && !picker && !before && !getReady.keys)) && (
             <KeysInfo
               physical={physical}
               onClose={() => {
@@ -1112,6 +1178,22 @@ export function App({
       </UploadContext.Provider>
     </AccountsContext.Provider>
   );
+}
+
+/**
+ * The battery, for the power reminder (FR-32.2). It is read when the dialog opens, and neither
+ * stored nor sent. Not every browser has it.
+ */
+function useBattery() {
+  const battery = useRef<{ charging: boolean } | undefined>(undefined);
+  useEffect(() => {
+    const nav = navigator as { getBattery?: () => Promise<{ charging: boolean }> };
+    void nav
+      .getBattery?.()
+      .then((b) => (battery.current = b))
+      .catch(() => undefined);
+  }, []);
+  return battery;
 }
 
 /** The route's time at the chosen effort (FR-15.11) */

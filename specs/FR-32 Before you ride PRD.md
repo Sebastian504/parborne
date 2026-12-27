@@ -4,7 +4,7 @@ Dec 27, 2026 · @You
 
 Extends the [MVP PRD](FR-01%20MVP%20PRD.md) (gearing), the [physical gears PRD](FR-17%20Physical%20gears%20PRD.md) (FR-17), and the [par, scores, and ghosts PRD](FR-29%20Par,%20scores,%20and%20ghosts%20PRD.md) (FR-29). Requirement IDs continue the numbering (FR-32, after FR-31).
 
-**Status: not implemented.**
+**Status: implemented in version 0.24.** Not yet ridden on a trainer.
 
 ## Overview
 
@@ -40,7 +40,7 @@ Out of scope:
 
 ## The dialog
 
-It opens on **Load ride** for a route, a race, or a workout, before any warm-up, so that there is still time to get off the bike. **Back** returns to where the rider came from, and **Continue** goes on as **Load ride** does today. A free ride has no expected time and no dialog. A reload during a ride does not bring it back.
+It opens on **Load ride** for a route, a race, or a workout, before any warm-up, so that there is still time to get off the bike. **Back** returns to where the rider came from, and **Continue** goes on as **Load ride** does today. A coach link (FR-16) selects a route or workout without **Load ride**: the dialog then opens over the ready card, and **Back** goes to the home screen with nothing selected. A free ride has no expected time and no dialog. A reload during a ride does not bring it back.
 
 ```
 ┌────────────────────────────────────────────────┐
@@ -54,6 +54,7 @@ It opens on **Load ride** for a route, a race, or a workout, before any warm-up,
 │ Have ready                                     │
 │  Fan       Switch it on                        │
 │  Water     Fill a bottle                       │
+│  Towel     You will sweat                      │
 │  Food      Take something to eat               │
 │  Power     Plug in your device                 │
 │                                                │
@@ -80,10 +81,11 @@ Warm-ups are not counted. A route or race without an estimate (no FTP or ability
 | -------- | ------------------------------- |
 | Fan | 5 min or more |
 | Water | 10 min or more |
+| Towel | 10 min or more |
 | Food | 60 min or more |
 | Power | 15 min or more, unless the browser reports that the device is charging |
 
-With an unknown time, fan, water, and power are shown.
+With an unknown time, fan, water, towel, and power are shown.
 
 Power uses the Battery Status API (`navigator.getBattery`). Where the browser does not have it, or the call fails, the reminder is shown from 15 minutes. A desktop computer reports that it is charging, so it gets none.
 
@@ -165,13 +167,13 @@ The gear box shows **B1** to **B3** on an amber (`--warn`) background with the l
 
 ## Acceptance criteria and test plan
 
-- [ ] Each reminder appears at its limit and not one second below it, with a charging, a discharging, and an unreadable battery, and with an unknown time.
-- [ ] A short route with nothing to say opens no dialog.
-- [ ] A known route and power give the expected cadence, and the warning appears below 60 rpm only.
-- [ ] **Easier gearing** changes the ride's table and not the setting, and is absent on the default table.
-- [ ] B1 to B3 send the expected gradients in both gearing modes, and **Harder** returns.
-- [ ] The same power gives the same route time with and without bail-out gears.
-- [ ] ERG, the gear calibration ride, and the trainer test have no bail-out gears.
+- [x] Each reminder appears at its limit and not one second below it, with a charging, a discharging, and an unreadable battery, and with an unknown time.
+- [x] A short route with nothing to say opens no dialog.
+- [x] A known route and power give the expected cadence, and the warning appears below 60 rpm only.
+- [x] **Easier gearing** changes the ride's table and not the setting, and is absent on the default table.
+- [x] B1 to B3 send the expected gradients in both gearing modes, and **Harder** returns.
+- [x] The same power gives the same route time with and without bail-out gears.
+- [x] ERG, the gear calibration ride, and the trainer test have no bail-out gears.
 - [ ] On the trainer: B3 makes a clear difference on a 10 % climb, and the box is read from the bike as something unusual.
 
 ## Changes to other documents

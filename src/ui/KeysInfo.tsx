@@ -4,7 +4,7 @@ const KEYS: { keys: string[]; action: string; note?: string }[] = [
   {
     keys: ['→', '←'],
     action: 'Shift harder / easier',
-    note: 'or the big Harder and Easier buttons',
+    note: 'or the big Harder and Easier buttons. Below gear 1 are the bail-out gears',
   },
   {
     keys: ['↑', '↓'],
@@ -20,6 +20,13 @@ const KEYS: { keys: string[]; action: string; note?: string }[] = [
   { keys: ['F'], action: 'Full screen on or off', note: 'Start switches it on by itself' },
 ];
 
+/** With physical gears the rider shifts the bike: the same keys give the bail-out gears */
+const BAIL_OUT_KEYS: (typeof KEYS)[number] = {
+  keys: ['→', '←'],
+  action: 'Leave / take a bail-out gear',
+  note: 'extra easy steps below your own gear. Or the Harder and Easier buttons',
+};
+
 /** Key bindings, shown after the onboarding and from the ☰ menu */
 export function KeysInfo({ onClose, physical }: { onClose: () => void; physical?: boolean }) {
   return (
@@ -31,7 +38,7 @@ export function KeysInfo({ onClose, physical }: { onClose: () => void; physical?
           taking your hands off the bars.
         </p>
         <dl class="keys">
-          {KEYS.filter((k) => !physical || k.keys[0] !== '→').map((k) => (
+          {(physical ? [BAIL_OUT_KEYS, ...KEYS.slice(1)] : KEYS).map((k) => (
             <div key={k.action} class="keyrow">
               <dt>
                 {k.keys.map((key, i) => (
@@ -48,7 +55,7 @@ export function KeysInfo({ onClose, physical }: { onClose: () => void; physical?
         {physical && (
           <p class="hint">
             You shift on your bike. In an ERG step, <kbd>→</kbd> and <kbd>←</kbd> raise and lower
-            the target power.
+            the target power instead.
           </p>
         )}
         <p class="hint">Find this again under ☰ → Controls.</p>

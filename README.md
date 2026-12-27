@@ -34,11 +34,11 @@ The app opens on a home screen, and returns to it after a ride. It shows the fou
 
 ## The ride view
 
-- **Gear tile:** the current virtual gear (1 to 24, starting at 12) and its ratio. During an ERG step it shows the target power instead. With physical gears there is no gear tile.
+- **Gear tile:** the current virtual gear (1 to 24, starting at 12) and its ratio. During an ERG step it shows the target power instead. With physical gears there is no gear tile, only a small box for the bail-out gears.
 - **ERG badge:** in the title bar while the trainer holds a target power.
 - **Tiles:** power, 3 s power, cadence, heart rate, speed (virtual) and distance (virtual), each with average and maximum where useful, and the ride time. Behind most tiles is a rolling graph of the last 1, 3, 5 or 10 minutes (setting "Graph window"). Missing readings leave gaps; they are never drawn as zero.
 - **Gradient:** the base gradient, from −5 % to +15 % in 0.5 % steps.
-- **Buttons:** Easier and Harder shift gears (with physical gears they appear only in an ERG step, where they change the target power), Start / Pause / Resume, Skip (with a workout or route) and Stop.
+- **Buttons:** Easier and Harder shift gears and, below the lowest one, take the [bail-out gears](#before-you-ride-and-bail-out-gears) (in an ERG step they change the target power), Start / Pause / Resume, Skip (with a workout or route) and Stop.
 - Readings older than 3 s count as missing.
 
 ### Controls
@@ -174,10 +174,16 @@ Every recorded ride can raise it, from the best 3, 7, 12, and 20 minutes. A meas
 - The file has one lap for the whole ride, or, in a workout, **one lap per executed step** (each repeat iteration separately, a skipped step is a shorter lap, and any riding after the workout ended is a final lap). Fields without a reading are left out. The target power is not written to the file.
 - If the page is reloaded or the tab closed mid-ride, the ride is saved every 10 s and the app offers to **resume** it (workout position included, parameters are not asked again; the time away counts as a pause), **export** it, or discard it.
 
+## Before you ride, and bail-out gears
+
+**Load ride** for a route, race, or workout shows reminders (fan, water, towel, food, and power, by the expected time) and, for a route or race, warns when the steepest 500 m means under 60 rpm in your lowest gear. With virtual gears it can then offer an easier gear table for that ride only.
+
+Below the lowest gear are three **bail-out gears**, B1 to B3 (87, 76, and 66 % of its resistance), for when you would stand on the road. With physical gears they are steps below your own gear. Route times, par, and scores come from your power and are not affected. The [PRD](specs/FR-32%20Before%20you%20ride%20PRD.md) has the rules.
+
 ## Virtual or physical gears
 
 - **Virtual gears** (default): the bike stays in one gear, usually a fixed cog, and the app shifts 24 virtual gears with the arrow keys or the on-screen buttons. Pick this when the bike's own shifting is worn or missing.
-- **Physical gears**: you shift your bike as on the road, and the app only simulates the road. It sends the road to the trainer unscaled (gear factor `k = 1`, the mass correction stays), and outside routes speed and distance are the trainer's own. There is no gear tile, no shift keys, no calibration ride, and no chainring, cog, or gear table settings. The gear is not recorded.
+- **Physical gears**: you shift your bike as on the road, and the app only simulates the road. It sends the road to the trainer unscaled (gear factor `k = 1`, the mass correction stays), and outside routes speed and distance are the trainer's own. There is no gear tile, no calibration ride, and no chainring, cog, or gear table settings; the shift keys only take the bail-out gears. The gear is not recorded.
 
 The first-run questions ask which one you want, and you can change it in **☰ → Settings** (not during a ride). Cadence, power, ERG, workouts, and routes work the same in both.
 
@@ -193,6 +199,7 @@ The first-run questions ask which one you want, and you can change it in **☰ �
 | Trainer mass               | Kept per trainer: see [Trainer profiles](#trainer-profiles).     |
 | Graph window               | 1, 3, 5 or 10 minutes for the tile graphs.                       |
 | Auto-pause                 | On by default.                                                   |
+| Reminders before a ride    | Fan, water, towel, food, and power. On by default.               |
 | Ghost                      | Race the fastest time of a route. On by default.                 |
 
 ## Trainer profiles
@@ -237,7 +244,7 @@ Two buttons on an Arduino-type board can shift gears, and they keep working whil
 
 - Flash `hardware/shifter/shifter.ino` onto any Arduino. Wire one button between pin 2 and GND (harder) and one between pin 3 and GND (easier); no resistors are needed. STL files for a printable case and button are in `hardware/shifter/case/`. The board sends `+` or `-` over USB serial at 115200 baud, one character per press.
 - On Linux your user needs access to the serial port, usually by being in the `dialout` or `uucp` group.
-- Tried on an Arduino Nano clone with a jumper wire for a button; not yet with real buttons on a ride. The Shifter button is hidden with physical gears. With `?mock` the Shifter button connects a fake one.
+- Tried on an Arduino Nano clone with a jumper wire for a button; not yet with real buttons on a ride. With physical gears, the buttons take the bail-out gears. With `?mock` the Shifter button connects a fake one.
 
 ## Debug drawer, calibration and mock mode
 

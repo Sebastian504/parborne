@@ -1,4 +1,12 @@
-import { clampGear, gearFactor, gearTable, realRatio, virtualSpeed } from './gearing';
+import {
+  bailOutFactor,
+  clampGear,
+  gearFactor,
+  gearTable,
+  realRatio,
+  virtualSpeed,
+  type GearPreset,
+} from './gearing';
 import type { Source } from './fields';
 import { bodyOf, ride } from './physics';
 import type { BikeData, Settings } from './types';
@@ -16,6 +24,8 @@ export interface Live {
   /** Virtual distance, m */
   distance: number;
   gear: number;
+  /** Bail-out step, 1 to 3, while one is engaged (FR-32.5) */
+  bailOut?: number;
   ratio: number;
   gradient: number;
 }
@@ -51,6 +61,10 @@ interface Timed<T> {
 /** Latest readings, gear, gradient, virtual speed and distance. */
 export class RideState {
   gear = 12;
+  /** Bail-out step below the lowest gear, or below the real gear; 0 is none (FR-32.5) */
+  bailOut = 0;
+  /** A gear preset for one ride only, in place of the setting (FR-32.4) */
+  preset: GearPreset | undefined;
   /** Base gradient as a fraction */
   gradient = 0;
   distance = 0;
@@ -71,18 +85,18 @@ export class RideState {
     private fixedTable?: readonly number[],
   ) {}
 
-  /** The gear table of the chosen preset, unless one was given */
-  private get table(): readonly number[] {
-    return this.fixedTable ?? gearTable(this.settings.gearPreset);
+  /** The gear table of the ride's preset or the chosen one, unless one was given */
+  get table(): readonly number[] {
+    return this.fixedTable ?? gearTable(this.preset ?? this.settings.gearPreset);
   }
 
   get ratio(): number {
-    return this.table[clampGear(this.gear) - 1] as number;
+    return (this.table[clampGear(this.gear) - 1] as number) * bailOutFactor(this.bailOut);
   }
 
-  /** Gear factor k = virtual ratio / real ratio; 1 with the bike's own gears */
+  /** Gear factor k = virtual ratio / real ratio; 1 with the bike's own gears. Less in bail-out. */
   get k(): number {
-    if (this.settings.gearing === 'physical') return 1;
+    if (this.settings.gearing === 'physical') return bailOutFactor(this.bailOut);
     return gearFactor(this.ratio, realRatio(this.settings));
   }
 
@@ -109,6 +123,7 @@ export class RideState {
   /** Start of a new ride: gear 12, 0% gradient, zero distance, empty stats. */
   reset(): void {
     this.gear = 12;
+    this.bailOut = 0;
     this.gradient = 0;
     this.distance = 0;
     this.model = undefined;
@@ -151,6 +166,7 @@ export class RideState {
       speed: this.model ? (bike?.powerW === undefined ? 0 : this.model.speed) : this.gearSpeed(now),
       distance: this.distance,
       gear: this.gear,
+      ...(this.bailOut ? { bailOut: this.bailOut } : {}),
       ratio: this.ratio,
       gradient: this.gradient,
     };

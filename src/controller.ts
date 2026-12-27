@@ -1,8 +1,9 @@
-import { stateOf, valuesAt } from './ability';
+import { powerAt, stateOf, valuesAt } from './ability';
 import { localRaces, testsOf, type LocalRace } from './raceUpload';
 import {
   brokenEffort,
   MIN_SHORT_S,
+  predictSeconds,
   raceEffort,
   WARMUP_S,
   whyNotCalibrated,
@@ -11,6 +12,7 @@ import {
   recordingOf,
 } from './abilityRace';
 import { makeBackup, restoreBackup, type Backup } from './backup';
+import type { Outlook, Upcoming } from './beforeRide';
 import { MemoryBoardStore, type BoardStore } from './boardStore';
 import {
   convert,
@@ -36,10 +38,12 @@ import type { ShifterLink, StrapLink, TrainerLink } from './ble/link';
 import type { DeviceKind, RememberedDevices } from './rememberedDevices';
 import {
   clampGear,
+  BAIL_OUT_STEPS,
   encodeSimulation,
   simulationParams,
   GEAR_COUNT,
   type EncodedSim,
+  type GearPreset,
   type InclinationRange,
 } from './gearing';
 import {
@@ -99,7 +103,8 @@ import {
   toRouteFile,
   type Route,
 } from './route';
-import { loadDifficulty, saveDifficulty, type RouteLibrary } from './routeLibrary';
+import { loadDifficulty, loadEffort, saveDifficulty, type RouteLibrary } from './routeLibrary';
+import { makeEstimator, routeFacts, timeParams } from './routeFacts';
 import {
   averagePower,
   checkEffort,
@@ -114,6 +119,7 @@ import {
   expandWorkout,
   positionAt,
   targetAt,
+  totalSeconds,
   type ParamValues,
   type Position,
   type ResolvedWorkout,
@@ -458,16 +464,63 @@ export class Controller {
 
   // ---- shifting and gradient (FR-3, FR-4) ----
 
-  /** +1 harder, -1 easier */
+  /**
+   * +1 harder, -1 easier. Below gear 1, or below the bike's own gear, come the bail-out steps
+   * (FR-32.5).
+   */
   shift(delta: 1 | -1): void {
-    if (this.calibration?.running) return;
+    if (this.calibration?.running || this.trainerTest?.running) return;
     if (this.ergActive) return this.nudgeTarget(delta);
-    if (this.settings.gearing === 'physical') return; // the rider shifts the bike
-    const gear = clampGear(this.state.gear + delta);
-    if (gear === this.state.gear) return;
-    this.state.gear = gear;
+    if (!(delta < 0 ? this.canShiftEasier : this.canShiftHarder)) return;
+    const state = this.state;
+    // with physical gears the rider shifts the bike: these are the bail-out steps only
+    const physical = this.settings.gearing === 'physical';
+    if (delta > 0 && state.bailOut) state.bailOut--;
+    else if (delta < 0 && (physical || state.gear === 1)) state.bailOut++;
+    else state.gear = clampGear(state.gear + delta);
     this.requestSend();
     this.emit();
+  }
+
+  get canShiftEasier(): boolean {
+    return this.state.bailOut < BAIL_OUT_STEPS;
+  }
+
+  get canShiftHarder(): boolean {
+    if (this.state.bailOut) return true;
+    return this.settings.gearing !== 'physical' && this.state.gear < GEAR_COUNT;
+  }
+
+  /** A preset for the chosen ride only; the setting stays (FR-32.4) */
+  useGearPreset(preset: GearPreset): void {
+    this.state.preset = preset;
+    this.requestSend();
+    this.emit();
+  }
+
+  /** What is known about a ride before it is loaded, for the reminders and the warning (FR-32) */
+  rideOutlook(u: Upcoming): Outlook {
+    if (u.kind === 'workout') {
+      return { name: u.resolved.name, seconds: totalSeconds(expandWorkout(u.resolved)) };
+    }
+    const { route } = u;
+    const name = route.name;
+    // races are ridden at 100 %
+    if (u.kind === 'scored') {
+      const now = this.parNow(route);
+      return { name, route, difficulty: 100, seconds: now?.par.seconds, power: now?.par.power };
+    }
+    if (u.kind === 'calibration') {
+      const a = this.profile.profile.ability;
+      if (!a) return { name, route, difficulty: 100 };
+      const values = valuesAt(a, Date.now());
+      const seconds = predictSeconds(route, values, bodyOf(this.settings));
+      return { name, route, difficulty: 100, seconds, power: powerAt(values, seconds) };
+    }
+    const difficulty = this.difficulty;
+    const p = timeParams(this.settings, this.profile.threshold, loadEffort(), difficulty);
+    const seconds = p && makeEstimator(p)(routeFacts(route)).seconds;
+    return { name, route, difficulty, seconds, power: p?.power };
   }
 
   changeGradient(steps: number): void {
@@ -494,8 +547,10 @@ export class Controller {
       return;
     }
     if (this.calibration?.running || this.trainerTest?.running) return;
-    const saved = { gear: this.state.gear, gradient: this.state.gradient };
+    const { gear, gradient: was, bailOut } = this.state;
+    const saved = { gear, gradient: was, bailOut };
     const state = this.state;
+    state.bailOut = 0;
     const table = (gear: number) => {
       const was = state.gear;
       state.gear = gear;
@@ -528,6 +583,7 @@ export class Controller {
           logged = true;
           state.gear = saved.gear;
           state.gradient = saved.gradient;
+          state.bailOut = saved.bailOut;
           this.requestSend();
         }
         this.emit();
@@ -646,6 +702,7 @@ export class Controller {
       },
     });
     this.trainerTest = test;
+    this.state.bailOut = 0;
     this.limited = false;
     test.start();
     return true;
@@ -674,10 +731,6 @@ export class Controller {
     this.emit();
   }
 
-  get canShiftHarder(): boolean {
-    return this.state.gear < GEAR_COUNT;
-  }
-
   updateSettings(s: Settings): void {
     // The mode changes the physics, so it waits for the end of the ride
     if (this.recorder.status === 'running' || this.recorder.status === 'paused') {
@@ -686,6 +739,12 @@ export class Controller {
     // the trainer mass belongs to the trainer's profile: a copy of the settings made before the
     // trainer connected must not overwrite it
     s = { ...s, trainerMass: this.settings.trainerMass };
+    if (s.gearing !== this.settings.gearing) this.state.bailOut = 0;
+    // a new choice of gear table replaces the one made for this ride
+    if (s.gearPreset !== this.settings.gearPreset) {
+      this.state.preset = undefined;
+      delete this.recorder.ride?.gearPreset;
+    }
     this.settings = s;
     this.state.settings = s;
     saveSettings(s);
@@ -709,6 +768,7 @@ export class Controller {
   selectRoute(route?: Route, id?: string): void {
     if (this.recorder.status === 'running' || this.recorder.status === 'paused') return;
     this.dropRace();
+    this.state.preset = undefined;
     if (this.workout) {
       this.clearWorkout();
       this.requestSend();
@@ -1279,6 +1339,7 @@ export class Controller {
   ): void {
     if (this.recorder.status === 'running' || this.recorder.status === 'paused') return;
     this.dropRace();
+    this.state.preset = undefined;
     this.route = undefined;
     this.routeId = undefined;
     this.routeComplete = false;
@@ -1381,6 +1442,8 @@ export class Controller {
     this.updateSoft();
     const pos = positionAt(w.steps, this.recorder.timerSeconds, rw.skips);
     this.position = pos;
+    // no bail-out gears in ERG
+    if (this.ergActive) this.state.bailOut = 0;
     const from = prev && !prev.complete ? prev.index : pos.index;
     if (prev && prev.index === pos.index) {
       // A ramp or the soft start moves the target: send again when the whole watts changed (FR-13.5)
@@ -1575,8 +1638,9 @@ export class Controller {
         ...(this.difficulty < 100 ? { eased: true } : {}),
         race: newRace(courseOf(this.route), now),
       };
-      const extra: Pick<Ride, 'ability' | 'calibration' | 'scored'> = {
+      const extra: Pick<Ride, 'ability' | 'calibration' | 'scored' | 'gearPreset'> = {
         ability: this.rideAbility(now),
+        gearPreset: this.state.preset,
         ...(race?.kind === 'scored' && { scored: { course: race.course } }),
         ...(race &&
           race.kind !== 'scored' && {
@@ -1612,6 +1676,8 @@ export class Controller {
     }
     const ride = await this.recorder.stop();
     this.state.endModel();
+    this.state.bailOut = 0;
+    this.state.preset = undefined;
     keepScreenOn(false);
     if (this.workout) {
       this.clearWorkout();
@@ -1761,6 +1827,7 @@ export class Controller {
         this.setError('other', `Route of the ride could not be restored: ${parsed.error}`);
       }
     }
+    this.state.preset = this.recovered.gearPreset;
     this.recorder.resumeRecovered(this.recovered);
     void this.loadGhosts(this.recovered);
     this.graphHistory.seed(this.recovered.samples, Date.now());
@@ -1961,6 +2028,8 @@ export class Controller {
     const { params, limited, wantedPct } = simulationParams({
       settings: this.settings,
       gear: this.state.gear,
+      table: this.state.table,
+      bailOut: this.state.bailOut,
       baseGradient: this.state.gradient,
       realSpeedMps: this.state.realSpeed(),
       headwindMps: this.headwind,
@@ -1982,8 +2051,9 @@ export class Controller {
     this.lastSim = enc;
     // the command changes every second with the speed: the session log gets it on a change of
     // gear, gradient, or settings only
-    const cause = JSON.stringify([this.state.gear, this.state.gradient, this.settings]);
-    this.log(`gear ${this.state.gear} → ${JSON.stringify(enc)}`, cause !== this.lastSendCause);
+    const gear = this.state.bailOut ? `B${this.state.bailOut}` : this.state.gear;
+    const cause = JSON.stringify([gear, this.state.gradient, this.settings]);
+    this.log(`gear ${gear} → ${JSON.stringify(enc)}`, cause !== this.lastSendCause);
     this.lastSendCause = cause;
     try {
       await t.setSimulation(enc);

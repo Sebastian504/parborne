@@ -280,6 +280,7 @@ Read `rides/<name>.json` first. Open the `.csv` only when you need the second-by
     "race": { "counted": false, "reason": "The difficulty was below 100 %." }
   },
   "ftpUsedW": 220,
+  "bailOutSeconds": 45,
   "setup": {
     "gearing": "virtual",
     "chainringTeeth": 34,
@@ -308,6 +309,7 @@ Read `rides/<name>.json` first. Open the `.csv` only when you need the second-by
 - Times and distances are in seconds, metres, and km/h as named. Powers are in watts. Gradients in the CSV are percent.
 - Every average `cadence` leaves out the seconds at 0 rpm; average power keeps its zeros. Summaries written before version 0.13 count them in cadence too.
 - `zones` has the time in each zone, lowest first: 7 power zones and 5 heart rate zones. `upToW` and `upToBpm` are the upper boundaries of every zone but the last, as they were when the ride started (so `ftpW` can differ from `ftpUsedW`, the threshold power when the file was written). A part is absent without its threshold power or maximum heart rate, or without readings, and rides from before version 0.14 have no `zones`.
+- `bailOutSeconds` is the time spent in bail-out gears, extra easy steps below the lowest gear (or below the bike's own gear), which the rider takes on a climb that is too hard to turn. A lot of it suggests an easier gearing or a gentler route. Route times are not affected. Rides from before version 0.24 have none.
 - `timerSeconds` is the time the timer ran. Pauses are not counted. `elapsedSeconds` is start to end.
 - `power.normalized`, `intensityFactor`, and `tss` need at least 30 s of power. The last two need a threshold power in the power profile (`ftpUsedW`).
 - **Distance and speed are virtual** when `setup.gearing` is `"virtual"`. The app turns the rider's real gear on the trainer into a 24-step virtual gear. Speed and distance follow the virtual gear, not the flywheel. **On a route** they come from the rider's power with a physics model (weight, drag, rolling resistance, gradient, and wind), whatever the gear. A route ride's summary has `route.wind` if the route has one. Power and cadence are real. With `"physical"` the rider shifted the bike's own gears: speed and distance are the trainer's, and `chainringTeeth`, `cogTeeth`, and `gearPreset` are absent.
@@ -317,7 +319,7 @@ Read `rides/<name>.json` first. Open the `.csv` only when you need the second-by
 
 For a **workout** ride, `workout.steps` has one entry per step ridden (repeat rounds are separate steps): `name`, `plannedSeconds`, `seconds` actually ridden, `control`, `targetWatts`, and `power`, `cadence`, and `heartRate` as `{ avg, max }`. Compare `targetWatts` with `power.avg` for how well the rider held it. A shorter `seconds` than `plannedSeconds` means the step was skipped or the ride stopped. `targetEndWatts` is set for a ramp step (`targetWatts` is its start). `workout.ftpTests` lists the test steps: `kind` (`ftp` for a max effort, `ramp`, or `cp`), `avgPower`, `maxPower`, and `estimatedFtp` (set only when the step ran its full length: 95 % of the average for `ftp`, 75 % of the best minute for `ramp`). A `ramp` also has `bestMinutePower`, and a `cp` effort has `storedCpEffortW` when it was stored in the series. A test result becomes the rider's threshold power only when the rider chose it on the result card, or, once it is measured, when the ride raised it: check `profile.json`.
 
-`rides/<name>.csv` has the header `elapsed_s,time,power_w,cadence_rpm,heart_rate_bpm,speed_kmh,distance_m,gear,gradient_pct,target_w,altitude_m,lat,lon`. One row per second the timer ran. Empty cells are missing readings (no heart-rate strap, no route, no target). `gradient_pct` is the base gradient the app set (on a route: the route's gradient times the difficulty), before the trainer-side scaling for gearing. `gear` is the virtual gear, 1 to 24. With physical gears the `gear` column is absent.
+`rides/<name>.csv` has the header `elapsed_s,time,power_w,cadence_rpm,heart_rate_bpm,speed_kmh,distance_m,gear,gradient_pct,target_w,altitude_m,lat,lon`. One row per second the timer ran. Empty cells are missing readings (no heart-rate strap, no route, no target). `gradient_pct` is the base gradient the app set (on a route: the route's gradient times the difficulty), before the trainer-side scaling for gearing. `gear` is the virtual gear, 1 to 24, or `B1` to `B3` in a bail-out gear. With physical gears the `gear` column is absent.
 
 Do not try to parse the `.fit` file. The summary and the CSV contain everything it does.
 

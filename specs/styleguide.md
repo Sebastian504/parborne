@@ -19,10 +19,11 @@ The tokens and components live in `src/ui/styles.css`.
 | `--accent` | `#4ade80` | **The rider**: main action, gear, choices, connected, contour |
 | `--erg`    | `#b58cff` | **The trainer in control**: everything about ERG              |
 | `--free`   | `#60a5fa` | Free and simulation steps                                     |
-| `--warn`   | `#fbbf24` | Warnings, and the last seconds of a step                      |
+| `--warn`   | `#fbbf24` | Warnings, the last seconds of a step, and bail-out gears      |
 | `--err`    | `#f87171` | Errors, maximum efforts                                       |
 
 - Green never means ERG.
+- A **bail-out gear** turns the gear box `--warn` with dark text, always with the label **Bail out**.
 - The **zone colors** (`ZONE_COLORS` in `src/zones.ts`: grey, blue, green, yellow, orange, red, purple) are a set of their own, an exception to the meanings above. They are used only on zone boxes and bars, next to a Z label or a zone name, never as a tile background or on a value.
 - The **gradient scale** (`bandColor` in `src/route.ts`) is used for gradients only: blue downhill, green below 4 %, amber below 8 %, orange below 12 %, red from 12 %.
 - The four tiles of the home screen have their own tints (purple, green, orange, pink), so that they read as four equal choices.
