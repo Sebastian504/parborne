@@ -81,10 +81,17 @@ A warning is shown 200 m before a section. On the profile and the map, sections 
 
 ## Recording and Strava
 
-- The samples of a section hold time, power, heart rate, and cadence, but add no distance. The ride's distance and its total descent leave the section out, as for a skip.
-- A ride in which a section was passed is saved **without positions**, as for a skip (`savedWithoutPosition`). A file that jumps the descent would otherwise give a Strava segment a time the road did not ask for.
+The recorder keeps a section as it was ridden: a few dozen seconds of power, heart rate, and cadence, which add no distance. The ride's distance, total descent, and averages leave them out.
 
-So rides on the seven routes above show no map on Strava.
+An activity file cannot hold that, as it would show a gap in the track or an impossible speed. So the **FIT file is filled in** when it is built, as if the rider had coasted each section:
+
+- In place of the section's samples come samples down the road at the reference rider's coasting speed, from the speed at the entry, with positions, altitude, and distance.
+- Their power and cadence are 0, and they have no heart rate.
+- This takes longer than the fast-forward. So the file's **start time moves earlier** by the difference, and everything before a section moves with it. The file then ends when the ride ended.
+
+The track has no gap, Strava draws the map, and the climbs keep their real times. The activity looks a little longer than the session, and its average power and cadence a little lower.
+
+A ride that is saved without positions anyway (eased or skipped, `savedWithoutPosition`) is filled in the same way, without them. The CSV and the ride summary are not filled in.
 
 ## The server
 
@@ -98,7 +105,7 @@ The check (FR-30.6) finds the sections on its own copy of the course, with the s
    3. **FR-33.3 Times.** Race clock, speed model, par, ghosts, fingerprint, and estimates.
    4. **FR-33.4 Ability.** Efforts and calibration as above.
    5. **FR-33.5 Display.** Profile, map, thumbnails, and the ride image.
-   6. **FR-33.6 Recording.** Samples, totals, FIT, CSV, and ride summary.
+   6. **FR-33.6 Recording.** Samples, totals, the filled-in FIT file, CSV, and ride summary.
    7. **FR-33.7 Server.** The check, with shared code.
    8. **FR-33.8 Documentation.** README, user guide, and the coach skills.
 
@@ -120,6 +127,7 @@ The check (FR-30.6) finds the sections on its own copy of the course, with the s
 - [ ] A route without sections keeps its fingerprint.
 - [ ] Coasting through a section does not auto-pause.
 - [ ] A reload in a section keeps the clock and the position.
+- [ ] A FIT file of a ride with sections has no gap in its track, ends when the ride ended, and is longer by the difference between coasting and fast-forward.
 - [ ] The server's time of a race with a section is within 0.5 % of the app's.
 - [ ] On the trainer: the fast-forward on Tuscany feels like a break and not like a fault.
 
@@ -129,6 +137,6 @@ When the feature lands: the route races PRD, the par PRD (race courses), the cli
 
 ## Open questions
 
-- [ ] Is losing the Strava map on these routes acceptable? The other choice is to keep positions and accept false segment times over the descents.
+- [ ] Does Strava take a filled-in file as expected, also one uploaded right after the ride?
 - [ ] Are 40 km/h, 500 m, and the fixed times right? Col des Borderes is only just in.
 - [ ] Would some riders want to ride the descents on routes they are not racing?
