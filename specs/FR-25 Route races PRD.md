@@ -6,6 +6,7 @@ Extends the [route library PRD](FR-15%20Route%20library%20PRD.md). It needs the 
 
 **Status: implemented in 0.17 (FR-25.1 to FR-25.8), tested with unit tests and the mock trainer only. The acceptance check on the trainer is still to do.** Choices made while building:
 
+- Since 0.25, the race time leaves out the fixed time of [neutralized descents](FR-33%20Neutralized%20descents%20PRD.md) (FR-33), and a route that has them starts a new table.
 - The times are in an IndexedDB database of their own, `trainer-app-races` (`trainer-app-races-mock` for `?mock`).
 - A ride during which a calibration ride ran does not count, as the calibration sets the gradient.
 - A ride that was interrupted before this feature landed does not count, as its clock did not run.

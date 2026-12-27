@@ -17,6 +17,7 @@ import {
 } from './ability';
 import { bandOf } from './powerProfile';
 import { RACE_COURSES } from './courses';
+import { finishOf, jumpFrom, neutralZones, zoneAt } from './neutral';
 import { equivalentPower, PAR_VERSION, parOf } from './par';
 import { bodyOf, ride, SPEED_MODEL_VERSION } from './physics';
 import { courseOf } from './race';
@@ -101,27 +102,53 @@ export function invalid(u: Partial<Upload> | null, now: number): string | undefi
   return sound ? undefined : bad;
 }
 
+export interface Replay {
+  /** The race time, without the neutral zones */
+  seconds: number;
+  /** The recorded seconds that count: those outside the zones */
+  counted: (number | null)[];
+}
+
 /**
- * The time the speed model needs for the course with this power each second. Undefined when the
- * power does not get the rider to the end.
+ * The course ridden by the speed model with this power each second. A neutral zone passes over its
+ * fixed number of seconds and keeps the speed (FR-33.7). Undefined when the power does not get the
+ * rider to the end.
  */
-export function timeFromPower(
+export function replay(
   route: Route,
   power: readonly (number | null)[],
   body: ReturnType<typeof bodyOf>,
-): number | undefined {
+): Replay | undefined {
+  const zones = neutralZones(route);
+  const finish = finishOf(route);
+  const counted: (number | null)[] = [];
   let x = 0;
   let speed = 0;
   for (let i = 0; i < power.length; i++) {
     const m = ride(body, speed, power[i] ?? 0, gradientAt(route, x) / 100, headwindAt(route, x), 1);
-    if (x + m.distance >= route.length) return i + (route.length - x) / m.distance;
+    counted.push(power[i] ?? null);
+    if (x + m.distance >= finish) {
+      const share = m.distance > 0 ? Math.max(0, (finish - x) / m.distance) : 0;
+      return { seconds: counted.length - 1 + share, counted };
+    }
     x += m.distance;
     speed = m.speed;
+    const zone = zoneAt(zones, x);
+    if (zone) {
+      x += zone.to - jumpFrom(zone, x);
+      i += zone.seconds;
+    }
   }
   // the recording is in whole seconds: it may end a moment before the line
-  if (x < route.length * 0.99 || speed <= 0) return undefined;
-  return power.length + (route.length - x) / speed;
+  if (x < finish * 0.99 || speed <= 0) return undefined;
+  return { seconds: counted.length + (finish - x) / speed, counted };
 }
+
+export const timeFromPower = (
+  route: Route,
+  power: readonly (number | null)[],
+  body: ReturnType<typeof bodyOf>,
+): number | undefined => replay(route, power, body)?.seconds;
 
 /** One earlier upload, as far as the ability needs it */
 export interface Past {
@@ -131,18 +158,24 @@ export interface Past {
   efforts: Effort[];
 }
 
-/** The average of the whole race, which a calibration measures from */
-export function wholeEffort(u: Upload, seconds: number): Effort {
-  const sum = u.power.reduce<number>((a, p) => a + (p ?? 0), 0);
-  return { seconds, watts: Math.round(sum / u.power.length) };
+/** The average of the whole race, which a calibration measures from: its counted seconds only */
+export function wholeEffort(counted: Upload['power'], seconds: number): Effort {
+  const sum = counted.reduce<number>((a, p) => a + (p ?? 0), 0);
+  return { seconds, watts: Math.round(sum / counted.length) };
 }
 
-/** What this upload adds to the ability: its best efforts, and the race as one of its own length */
-export function effortsOf(u: Upload, seconds: number): Effort[] {
+/**
+ * What this upload adds to the ability: its best efforts, and the race as one of its own length.
+ * `counted` is given for a course with neutral zones, where a race is no such effort (FR-33.4); a
+ * calibration race still measures from its counted seconds.
+ */
+export function effortsOf(u: Upload, seconds: number, counted?: Upload['power']): Effort[] {
   const power = u.power.map((p) => p ?? undefined);
-  const race = wholeEffort(u, seconds);
+  const race = wholeEffort(counted ?? u.power, seconds);
+  const best = rideEfforts(power);
+  if (u.kind === 'race' && counted) return best;
   return [
-    ...rideEfforts(power),
+    ...best,
     { ...race, raises: seconds < 300 ? ('wprime' as const) : ('cp' as const) },
   ].filter((e) => bestAverage(power, Math.floor(e.seconds)) !== undefined);
 }
@@ -209,7 +242,8 @@ export function judge(u: Upload, route: Route, past: readonly Past[]): Verdict {
     return { ok: false, error: 'The course has changed since this race. Update the app.' };
   }
   const body = bodyOf(u as Required<Upload>);
-  const seconds = timeFromPower(route, u.power, body);
+  const ridden = replay(route, u.power, body);
+  const seconds = ridden?.seconds;
   if (seconds === undefined || Math.abs(seconds - u.seconds) > u.seconds * TIME_TOLERANCE) {
     return {
       ok: false,
@@ -217,7 +251,9 @@ export function judge(u: Upload, route: Route, past: readonly Past[]): Verdict {
         'The recorded power does not give the time of the race, for example after a pause or a lost connection.',
     };
   }
-  const verdict: Verdict = { ok: true, seconds, efforts: effortsOf(u, seconds) };
+  const zones = neutralZones(route).length > 0;
+  const efforts = effortsOf(u, seconds, zones ? ridden!.counted : undefined);
+  const verdict: Verdict = { ok: true, seconds, efforts };
   const a = abilityFrom(past, u.date);
   if (u.kind !== 'race' || !a?.measured) return verdict;
   const state = stateOf(a, u.date);
@@ -226,7 +262,7 @@ export function judge(u: Upload, route: Route, past: readonly Past[]): Verdict {
   const equivalent = equivalentPower(route, seconds, body);
   const share = shareOf(equivalent, values, seconds);
   const unofficial = unofficialOf(state === 'provisional' ? 'provisional' : 'measured', share);
-  if (unofficial === 'far') {
+  if (unofficial === 'far' && !zones) {
     // stronger than thought: the power the model gives for this time raises too
     const race = verdict.efforts[verdict.efforts.length - 1]!;
     race.watts = Math.max(race.watts, Math.round(equivalent));

@@ -6,7 +6,7 @@ import { SPEED_MODEL_VERSION } from './physics';
 import type { CalibrationRecord, Recording } from './score';
 import { powerAt } from './ability';
 import type { RaceKind } from './powerProfile';
-import { ruledOut } from './race';
+import { finishedAt, ruledOut } from './race';
 import type { Route } from './route';
 import { estimateFromRoute, type TimeParams } from './routeFacts';
 import { STALE_MS } from './state';
@@ -132,7 +132,8 @@ export function coaching(
 export function raceEffort(ride: Ride): { seconds: number; watts: number } | undefined {
   const race = ride.route?.race;
   if (race?.seconds === undefined) return undefined;
-  const samples = samplesOfRace(ride, race.startedAt + race.seconds * 1000);
+  // the average of the counted seconds only (FR-33.4)
+  const samples = samplesOfRace(ride, finishedAt(race)).filter((s) => !s.neutral);
   if (!samples.length) return undefined;
   const sum = samples.reduce((a, s) => a + (s.power ?? 0), 0);
   return { seconds: race.seconds, watts: Math.round(sum / samples.length) };
@@ -144,7 +145,8 @@ const samplesOfRace = (ride: Ride, end: number) => ride.samples.filter((s) => s.
 export function recordingOf(ride: Ride): Recording | undefined {
   const race = ride.route?.race;
   if (race?.seconds === undefined) return undefined;
-  const samples = samplesOfRace(ride, race.startedAt + race.seconds * 1000);
+  // the zones too: the server replays the power and passes over them itself
+  const samples = samplesOfRace(ride, finishedAt(race));
   if (!samples.length) return undefined;
   return {
     power: samples.map((s) => s.power ?? null),
@@ -192,7 +194,7 @@ export function whyNotCalibrated(ride: Ride): string | undefined {
 export function brokenEffort(ride: Ride): string | undefined {
   const race = ride.route?.race;
   if (race?.seconds === undefined) return 'The end of the course was not reached.';
-  const end = race.startedAt + race.seconds * 1000;
+  const end = finishedAt(race);
   if (ride.events.some((e) => e.type === 'stop' && e.t < end - 500)) {
     return 'The ride was paused or reloaded. The effort has to be in one piece.';
   }

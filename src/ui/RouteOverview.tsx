@@ -22,6 +22,7 @@ import {
   type Group,
   type Step,
 } from '../overviewMap';
+import { neutralZones } from '../neutral';
 import type { Route } from '../route';
 import type { RouteItem } from '../routeView';
 import { Attribution, onMap, TileImage } from './TiledMap';
@@ -258,20 +259,32 @@ export function RouteOverview(props: Props) {
 
   // ---- the route line, in pixels from its start, so that panning only moves it ----
   const shape = useMemo(() => line && routeShape(line.lat, line.lon), [line]);
+  /** The neutral zones of the line (FR-33.5) */
+  const zoneShapes = useMemo(
+    () =>
+      line
+        ? neutralZones(line).map((z) => {
+            const [a, b] = [z.from / line.step, z.to / line.step + 1];
+            return routeShape(line.lat.slice(a, b), line.lon.slice(a, b));
+          })
+        : [],
+    [line],
+  );
   const path = useMemo(() => {
     if (!shape) return undefined;
     const origin = shape.points[0]!;
     const px = (x: number) => (x - origin.x) * scale;
+    const draw = (points: typeof shape.points) =>
+      points.map((p) => `${px(p.x).toFixed(1)},${((p.y - origin.y) * scale).toFixed(1)}`).join(' ');
     return {
       origin,
-      points: shape.points
-        .map((p) => `${px(p.x).toFixed(1)},${((p.y - origin.y) * scale).toFixed(1)}`)
-        .join(' '),
+      points: draw(shape.points),
+      zones: zoneShapes.map((z) => draw(z.points)),
       west: px(shape.min.x),
       eastmost: px(shape.max.x),
       east: shape.east,
     };
-  }, [shape, scale]);
+  }, [shape, zoneShapes, scale]);
 
   // a selected route is shown close up, and the map goes back when it is let go (FR-23.16)
   const selected = open?.id;
@@ -397,6 +410,12 @@ export function RouteOverview(props: Props) {
               >
                 <polyline class="ml-outline" points={path.points} />
                 <polyline class="ml-ahead" points={path.points} />
+                {path.zones.map((points, i) => (
+                  <g key={i} class="neutral-line">
+                    <polyline class="nl-base" points={points} />
+                    <polyline class="nl-hatch" points={points} />
+                  </g>
+                ))}
               </g>
             );
           })}

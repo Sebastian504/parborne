@@ -2,6 +2,7 @@
 import { totals } from './fit';
 import {
   MAX_POINTS,
+  roadPoints,
   routeBands,
   routePoints,
   thin,
@@ -125,7 +126,7 @@ function workoutBody(ride: Ride, workout: NonNullable<Ride['workout']>): string 
 }
 
 function routeBody(ride: Ride): string {
-  const pts = routePoints(ride);
+  const { pts, zones } = roadPoints(ride);
   const d0 = pts[0]!.distance;
   const span = Math.max(pts.at(-1)!.distance - d0, 1);
   // a stretch skipped on the route has no power to draw across it
@@ -136,12 +137,19 @@ function routeBody(ride: Ride): string {
   );
   const skipped = ride.samples.flatMap((s, i) => {
     const prev = ride.samples[i - 1];
-    return gaps.has(i) && prev ? [[(prev.distance - d0) / span, (s.distance - d0) / span]] : [];
+    // further along the road by the zones before
+    const added = (ride.route?.passes ?? []).reduce(
+      (a, p) => a + (p.at <= i ? p.to - p.from : 0),
+      0,
+    );
+    return gaps.has(i) && prev
+      ? [[(prev.distance + added - d0) / span, (s.distance + added - d0) / span]]
+      : [];
   });
   const cut = points.map((p) => (skipped.some(([a, b]) => p.x > a! && p.x < b!) ? { x: p.x } : p));
   for (const [a, b] of skipped) cut.push({ x: (a! + b!) / 2 });
   cut.sort((a, b) => a.x - b.x);
-  return routeBands(pts, GRAPH).join('') + line(cut, topOf(points, 100));
+  return routeBands(pts, GRAPH, undefined, zones).join('') + line(cut, topOf(points, 100));
 }
 
 /** The graph of a card as an SVG string, or undefined when there is nothing to draw */

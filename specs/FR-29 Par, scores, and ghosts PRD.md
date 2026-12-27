@@ -62,7 +62,7 @@ f(T) = (20 min / T)^0.11    for longer
 
 ## Race courses
 
-The owner marks built-in routes as race courses. Imported routes are never scored. A race course can be ridden at full power nearly all the way: it has no significant downhill, as a guide nothing steeper than −2 % for more than a few hundred metres. Its par for a rider of 2.8 W/kg is 2 to 120 minutes. It can be ridden seated: no wall that would have to be taken standing.
+The owner marks built-in routes as race courses. Imported routes are never scored. A race course can be ridden at full power nearly all the way: it has no significant downhill that is ridden, as a guide nothing steeper than −2 % for more than a few hundred metres. Descents that are [neutralized](FR-33%20Neutralized%20descents%20PRD.md) (FR-33) are fine. Its par for a rider of 2.8 W/kg is 2 to 120 minutes. It can be ridden seated: no wall that would have to be taken standing.
 
 On desktop and tablet the list has a **Map** view, when map background is on. It opens fitted to all courses, and can be moved and zoomed. Each course is named there with its par, and pressing it chooses the race. Courses too close to tell apart share one label.
 

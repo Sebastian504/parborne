@@ -2,6 +2,7 @@
  * The values behind the ride fields (FR-21.2 to FR-21.6, FR-21.16, FR-21.17): sums kept as the
  * ride goes, rolling averages, and whether W′ lasts. Pure.
  */
+import { jumpsOf } from './fit';
 import type { HistoryKey, HistoryPoint } from './history';
 import { CadenceStat, Stat } from './state';
 import type { Ride } from './types';
@@ -52,6 +53,8 @@ export class RideFigures {
   private model?: CpModel;
   private pauses = 0;
   private altitude?: number;
+  /** The sample `altitude` is of */
+  private altitudeAt = -1;
   /** Running totals by sample count, for averages and rises over a stretch */
   private powerSum: number[] = [0];
   private powerCount: number[] = [0];
@@ -72,34 +75,40 @@ export class RideFigures {
       for (; this.pauses < pauses.length && pauses[this.pauses]!.end <= s.t; this.pauses++) {
         this.recover(pauses[this.pauses]!.seconds);
       }
-      this.power.add(s.power);
-      this.cadence.add(s.cadence);
-      this.heartRate.add(s.heartRate);
+      // a neutral zone counts in no average (FR-33.6); the balance recovers in it as ridden
       const p = s.power;
+      const counted = s.neutral ? undefined : p;
+      if (!s.neutral) {
+        this.power.add(p);
+        this.cadence.add(s.cadence);
+        this.heartRate.add(s.heartRate);
+      }
       this.work += p ?? 0;
       if (p !== undefined && this.model) this.aboveCp += Math.max(0, p - this.model.cp);
       if (this.balance !== undefined) {
         this.balance = wbalStep(this.balance, p, this.model!.cp, this.model!.wprime!);
       }
-      this.powerSum.push(this.powerSum[this.n]! + (p ?? 0));
-      this.powerCount.push(this.powerCount[this.n]! + (p === undefined ? 0 : 1));
+      this.powerSum.push(this.powerSum[this.n]! + (counted ?? 0));
+      this.powerCount.push(this.powerCount[this.n]! + (counted === undefined ? 0 : 1));
 
       let rise = 0;
       if (s.altitude !== undefined) {
         if (this.altitude !== undefined) {
-          // what a skip jumped over does not count
-          const skipped = (ride.route?.gaps ?? []).reduce(
-            (a, g) => a + (g.at === this.n ? g.rise : 0),
+          // what a skip or a neutral zone jumped over does not count
+          const skipped = jumpsOf(ride.route).reduce(
+            (a, g) => a + (g.at > this.altitudeAt && g.at <= this.n ? g.rise : 0),
             0,
           );
           rise = Math.max(0, s.altitude - this.altitude - skipped);
         }
         this.altitude = s.altitude;
+        this.altitudeAt = this.n;
       }
       this.climbed += rise;
       if (rise > 0) this.climbingSeconds++;
       this.riseSum.push(this.riseSum[this.n]! + rise);
 
+      if (s.neutral) continue;
       this.window.push(p ?? 0);
       this.windowSum += p ?? 0;
       if (this.window.length > 30) this.windowSum -= this.window.shift()!;

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { fitView, followView, project, TILE_SOURCE, tilesIn, type Tile } from '../mapTiles';
+import { neutralZones } from '../neutral';
 import { coordsAt, type Route } from '../route';
 import { GhostShape } from './Ghost';
 import { useGlide } from './useGlide';
@@ -106,6 +107,15 @@ export function TiledMap({
     () => points.filter((_, i) => i % every === 0 || i === points.length - 1).join(' '),
     [points, every],
   );
+  const zones = useMemo(
+    () =>
+      points.length
+        ? neutralZones(route).map((z) =>
+            points.slice(z.from / route.step, z.to / route.step + 1).join(' '),
+          )
+        : [],
+    [route, points],
+  );
   const dot = d === undefined ? undefined : px(here.lat, here.lon);
   // The ridden line up to the last point passed changes only there; the rest of it, to the dot, is
   // drawn apart, so that a long line is not redrawn with every step of the glide
@@ -134,6 +144,12 @@ export function TiledMap({
           <g transform={`translate(${dx.toFixed(1)} ${dy.toFixed(1)})`}>
             <polyline class="ml-outline" points={whole} />
             <polyline class="ml-ahead" points={whole} />
+            {zones.map((points, i) => (
+              <g key={i} class="neutral-line">
+                <polyline class="nl-base" points={points} />
+                <polyline class="nl-hatch" points={points} />
+              </g>
+            ))}
             {tip && (
               <>
                 <polyline class="ml-outline ml-done-outline" points={done} />

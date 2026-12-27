@@ -14,6 +14,7 @@ import { DifficultyControl } from './GradientControl';
 import { km } from './format';
 import { Milestones } from './Milestones';
 import { bandColor, mapGeometry, RouteMap, RouteProfile } from './RouteViews';
+import { useMedia } from './useMedia';
 import { useSize } from './useSize';
 import { WindMark } from './WindMark';
 
@@ -100,6 +101,7 @@ export function RouteCard({
   const [boxRef, box] = useSize();
   const [follow, setFollow] = useState(() => localStorage.getItem(MAP_VIEW_KEY) !== 'whole');
   const tiles = c.settings.mapBackground;
+  const still = useMedia('(prefers-reduced-motion: reduce)');
   const toggleMapView = () => {
     localStorage.setItem(MAP_VIEW_KEY, follow ? 'whole' : 'follow');
     setFollow(!follow);
@@ -110,7 +112,8 @@ export function RouteCard({
   // The last ride stays in the recorder after Stop, so check that one is on
   const status = c.recorder.status;
   const started = !!c.recorder.ride?.route && (status === 'running' || status === 'paused');
-  const d = started ? Math.min(c.routePosition, r.length) : 0;
+  // through a neutral zone the marker runs, or jumps for those who want no motion (FR-33.2)
+  const d = started ? Math.min(c.shownPosition(still), r.length) : 0;
   const at = started ? d : undefined;
   const ghost = c.ghostNow;
   const left = c.ghostLeft;

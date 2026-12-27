@@ -1,7 +1,8 @@
+import { fillZones } from './fitFill';
 import { FitEncoder } from './fitEncoder';
 import { CadenceStat, Stat } from './state';
 import { expandWorkout, lapsFor } from './workout';
-import type { Ride, RouteGap, Sample } from './types';
+import type { Ride, RideRoute, RouteGap, Sample } from './types';
 
 /** Written into device_info. FIT stores it as a number with two decimals. */
 export const SOFTWARE_VERSION = 0.1;
@@ -11,6 +12,8 @@ export interface Totals {
   end: number;
   elapsedSec: number;
   timerSec: number;
+  /** Seconds of the timer in neutral zones, which averages leave out (FR-33.6) */
+  neutralSec: number;
   distance: number;
   power: Stat;
   cadence: Stat;
@@ -43,7 +46,12 @@ export function totals(ride: Ride): Totals {
   const cadence = new CadenceStat();
   const heartRate = new Stat();
   let maxSpeed: number | undefined;
+  let neutralSec = 0;
   for (const s of ride.samples) {
+    if (s.neutral) {
+      neutralSec++;
+      continue;
+    }
     power.add(s.power);
     cadence.add(s.cadence);
     heartRate.add(s.heartRate);
@@ -54,6 +62,7 @@ export function totals(ride: Ride): Totals {
     end,
     elapsedSec: (end - start) / 1000,
     timerSec: intervals.reduce((a, [s, e]) => a + (e - s) / 1000, 0),
+    neutralSec,
     distance: ride.samples.at(-1)?.distance ?? 0,
     power,
     cadence,
@@ -85,6 +94,7 @@ function lapTotals(ride: Ride, whole: Totals, a: number, b: number): Totals | un
     end: last.t,
     elapsedSec: (last.t - start) / 1000,
     timerSec: slice.length,
+    neutralSec: 0,
     distance: last.distance - (ride.samples[a - 1]?.distance ?? 0),
     power,
     cadence,
@@ -106,28 +116,38 @@ export function semicircles(deg: number | undefined): number | undefined {
   return deg === undefined ? undefined : Math.round((deg * 2 ** 31) / 180);
 }
 
+/** A place where the altitude jumps: a skip, or a neutral zone, whose samples have none */
+export type Jump = Pick<RouteGap, 'at' | 'rise'>;
+
+export const jumpsOf = (rr: RideRoute | undefined): Jump[] => [
+  ...(rr?.gaps ?? []),
+  ...(rr?.passes ?? []),
+];
+
 /**
  * Total ascent and descent of the altitudes in a run of samples, metres. The altitude jumped
  * over in a skip is left out; `gaps` count samples from the start of the run.
  */
 export function climbOf(
   samples: readonly Sample[],
-  gaps: readonly RouteGap[] = [],
+  gaps: readonly Jump[] = [],
 ): { ascent: number; descent: number } | undefined {
   let ascent = 0;
   let descent = 0;
   let prev: number | undefined;
+  let prevAt = -1;
   let any = false;
   for (const [i, s] of samples.entries()) {
     if (s.altitude === undefined) continue;
     any = true;
     if (prev !== undefined) {
-      const skipped = gaps.reduce((a, g) => a + (g.at === i ? g.rise : 0), 0);
+      const skipped = gaps.reduce((a, g) => a + (g.at > prevAt && g.at <= i ? g.rise : 0), 0);
       const d = s.altitude - prev - skipped;
       if (d > 0) ascent += d;
       else descent -= d;
     }
     prev = s.altitude;
+    prevAt = i;
   }
   return any ? { ascent, descent } : undefined;
 }
@@ -152,7 +172,8 @@ function summaryFields(t: Totals) {
     totalElapsedTime: t.elapsedSec,
     totalTimerTime: t.timerSec,
     totalDistance: t.distance,
-    enhancedAvgSpeed: t.timerSec > 0 ? t.distance / t.timerSec : undefined,
+    enhancedAvgSpeed:
+      t.timerSec > t.neutralSec ? t.distance / (t.timerSec - t.neutralSec) : undefined,
     enhancedMaxSpeed: t.maxSpeed,
     avgPower: round(t.power.avg),
     maxPower: t.power.max === undefined ? undefined : Math.round(t.power.max),
@@ -173,7 +194,9 @@ export const savedWithoutPosition = (ride: Ride): boolean =>
   !!ride.route && (!!ride.route.eased || ride.route.difficulty < 100 || !!ride.route.skipped);
 
 /** Build the activity file in the order given by the PRD (events interleaved by time). */
-export function buildFit(ride: Ride): Uint8Array {
+export function buildFit(recorded: Ride): Uint8Array {
+  // as if the rider had coasted each neutral zone: a file cannot hold a gap in its track
+  const ride = fillZones(recorded);
   const t = totals(ride);
   const encoder = new FitEncoder();
 
@@ -192,7 +215,7 @@ export function buildFit(ride: Ride): Uint8Array {
     softwareVersion: SOFTWARE_VERSION,
   });
 
-  const climb = ride.route ? climbOf(ride.samples, ride.route.gaps) : undefined;
+  const climb = ride.route ? climbOf(ride.samples, jumpsOf(ride.route)) : undefined;
   const climbFields = climb
     ? { totalAscent: Math.round(climb.ascent), totalDescent: Math.round(climb.descent) }
     : {};

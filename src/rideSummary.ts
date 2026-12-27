@@ -1,5 +1,5 @@
 import { boundaries, timeInZone, type RideZones } from './zones';
-import { climbOf, fileBase, totals } from './fit';
+import { climbOf, fileBase, jumpsOf, totals } from './fit';
 
 export { fileBase };
 import { whyNotCounted } from './race';
@@ -17,7 +17,7 @@ const kmh = (ms: number | undefined) => (ms === undefined ? undefined : r1(ms * 
 
 /** Normalised power: 4th-power mean of the 30 s rolling average. Needs at least 30 s of power. */
 export function normalizedPower(samples: readonly Sample[]): number | undefined {
-  const p = samples.map((s) => s.power ?? 0);
+  const p = samples.filter((s) => !s.neutral).map((s) => s.power ?? 0);
   if (p.length < 30) return undefined;
   let sum = 0;
   let win = 0;
@@ -38,7 +38,7 @@ export function normalizedPower(samples: readonly Sample[]): number | undefined 
 
 /** Metres climbed in the ride: what was skipped does not count */
 export function ascentRidden(ride: Ride): number {
-  return climbOf(ride.samples, ride.route?.gaps)?.ascent ?? 0;
+  return climbOf(ride.samples, jumpsOf(ride.route))?.ascent ?? 0;
 }
 
 const stat = (s: Stat) => ({ avg: r1(s.avg), max: s.max });
@@ -48,7 +48,7 @@ function statOf(
   pick: (s: Sample) => number | undefined,
   s: Stat = new Stat(),
 ) {
-  for (const x of samples) s.add(pick(x));
+  for (const x of samples) if (!x.neutral) s.add(pick(x));
   return stat(s);
 }
 
@@ -124,9 +124,10 @@ export function summarizeRide(ride: Ride, settings: Settings, opts: SummaryOptio
   const kind = ride.route ? 'route' : ride.workout ? 'workout' : 'free';
   const ftp = opts.ftp;
   const intensity = np !== undefined && ftp ? np / ftp : undefined;
+  const countedSec = t.timerSec - t.neutralSec;
   const tss =
     intensity !== undefined && ftp
-      ? ((t.timerSec * (np as number) * intensity) / (ftp * 3600)) * 100
+      ? ((countedSec * (np as number) * intensity) / (ftp * 3600)) * 100
       : undefined;
 
   let workout;
@@ -178,7 +179,8 @@ export function summarizeRide(ride: Ride, settings: Settings, opts: SummaryOptio
       difficultyPct: ride.route.difficulty,
       skippedM: Math.round(ride.route.skipped ?? 0),
       ascentRiddenM: Math.round(gain),
-      endAltitudeM: r1(ride.samples.at(-1)?.altitude),
+      endAltitudeM: r1(ride.samples.findLast((s) => s.altitude !== undefined)?.altitude),
+      ...(t.neutralSec ? { neutralSeconds: t.neutralSec } : {}),
       ...raceSummary(ride.route),
       ...scoreSummary(ride),
     };
@@ -195,7 +197,7 @@ export function summarizeRide(ride: Ride, settings: Settings, opts: SummaryOptio
     elapsedSeconds: Math.round(t.elapsedSec),
     distanceM: Math.round(t.distance),
     maxSpeedKmh: kmh(t.maxSpeed),
-    avgSpeedKmh: t.timerSec > 0 ? r1((t.distance / t.timerSec) * 3.6) : undefined,
+    avgSpeedKmh: countedSec > 0 ? r1((t.distance / countedSec) * 3.6) : undefined,
     power: {
       ...stat(t.power),
       normalized: r1(np),
@@ -230,6 +232,8 @@ export type RideSummary = ReturnType<typeof summarizeRide>;
 /** One row per second the timer ran. Empty cells for missing readings. */
 export function samplesCsv(ride: Ride): string {
   const gear = ride.gearing !== 'physical';
+  // only for a ride that was in a neutral zone
+  const zones = ride.samples.some((s) => s.neutral);
   const head = [
     'elapsed_s',
     'time',
@@ -244,6 +248,7 @@ export function samplesCsv(ride: Ride): string {
     'altitude_m',
     'lat',
     'lon',
+    ...(zones ? ['neutral'] : []),
   ];
   const t0 = ride.samples[0]?.t ?? ride.startedAt;
   const cell = (v: number | string | undefined) => (v === undefined ? '' : String(v));
@@ -262,6 +267,7 @@ export function samplesCsv(ride: Ride): string {
       r1(s.altitude),
       s.lat !== undefined ? Math.round(s.lat * 1e6) / 1e6 : undefined,
       s.lon !== undefined ? Math.round(s.lon * 1e6) / 1e6 : undefined,
+      ...(zones ? [s.neutral ? 1 : undefined] : []),
     ]
       .map(cell)
       .join(','),

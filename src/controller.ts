@@ -24,6 +24,7 @@ import {
   type Par,
   type Timeline,
 } from './par';
+import { finishOf, jumpFrom, neutralZones, WARN_M, zoneAt } from './neutral';
 import { bodyOf, SPEED_MODEL_VERSION } from './physics';
 import {
   bestOf,
@@ -82,6 +83,7 @@ import { RideState, Stat } from './state';
 import type { RideStore } from './storage';
 import type {
   ConnectionStatus,
+  NeutralPass,
   Ride,
   RideAbility,
   RideCalibration,
@@ -229,6 +231,10 @@ export const MIN_TARGET_W = 20;
 
 /** A calibration race or a scored one: ridden at 100 %, without changing the preference */
 const isRace = (ride: Ride | undefined): boolean => !!(ride?.calibration || ride?.scored);
+
+/** Metres of the route that are not in the ride's distance: skipped, or neutralized */
+const roadNotRidden = (rr: RideRoute | undefined): number =>
+  (rr?.passes ?? []).reduce((a, p) => a + (p.to - p.from), rr?.skipped ?? 0);
 
 /** A board entry converted to today's par (FR-29.6) */
 function bestLine(e: BoardEntry, par: Timeline): Timeline {
@@ -398,6 +404,7 @@ export class Controller {
       return r && { altitude: elevationAt(r, d), ...coordsAt(r, d) };
     };
     this.recorder.onSecond = (now, step) => this.followRace(now, step);
+    this.recorder.onSample = (now) => this.enterZone(now);
     this.recorder.onChange = () => {
       this.syncRoute();
       this.syncWorkout();
@@ -804,12 +811,71 @@ export class Controller {
   get headwind(): number {
     const r = this.route;
     if (!r || !this.routeRunning || this.routeComplete || this.calibration?.running) return 0;
+    if (this.recorder.ride?.route?.passing) return 0;
     return headwindAt(r, this.routePosition);
   }
 
-  /** Where the rider is on the route: the ridden distance plus what a skip jumped over */
+  /**
+   * Where the rider is on the route: the ridden distance, plus what a skip jumped over and the road
+   * of the neutral zones. In a zone it is already beyond it; `shownPosition` runs through it.
+   */
   get routePosition(): number {
-    return this.state.distance + (this.recorder.ride?.route?.skipped ?? 0);
+    return this.state.distance + roadNotRidden(this.recorder.ride?.route);
+  }
+
+  /** The neutral zone being passed, and the seconds of it gone */
+  private get passing(): { pass: NeutralPass; elapsed: number } | undefined {
+    const rr = this.recorder.ride?.route;
+    const pass = this.routeRunning && rr?.passing ? rr.passes?.at(-1) : undefined;
+    if (!pass) return undefined;
+    const elapsed = Math.min(pass.seconds, Math.max(0, (Date.now() - pass.t) / 1000));
+    return { pass, elapsed };
+  }
+
+  /**
+   * Where the marker is shown (FR-33.2). Through a neutral zone it runs, or with `still`, for
+   * reduced motion, it stays at the entry and jumps at the end.
+   */
+  shownPosition(still = false): number {
+    const p = this.passing;
+    if (!p) return this.routePosition;
+    const { from, to, seconds } = p.pass;
+    return still ? from : from + (to - from) * (p.elapsed / seconds);
+  }
+
+  /** The neutral zone the rider is in, with its countdown, or the one 200 m ahead (FR-33.2) */
+  get neutralNow(): { left: number } | { ahead: number } | undefined {
+    const p = this.passing;
+    if (p) return { left: Math.ceil(p.pass.seconds - p.elapsed) };
+    const r = this.route;
+    if (!r || !this.routeRunning || this.routeComplete) return undefined;
+    const d = this.routePosition;
+    const next = neutralZones(r).find((z) => z.from > d);
+    return next && next.from - d <= WARN_M ? { ahead: next.from - d } : undefined;
+  }
+
+  /** After a ridden second: has the rider run into a neutral zone? (FR-33.2) */
+  private enterZone(now: number): void {
+    const r = this.route;
+    const ride = this.recorder.ride;
+    const rr = ride?.route;
+    if (!r || !ride || !rr || this.routeComplete || rr.passing) return;
+    const x = this.routePosition;
+    const zone = zoneAt(neutralZones(r), x);
+    if (!zone || rr.passes?.some((p) => p.to === zone.to)) return;
+    const from = jumpFrom(zone, x);
+    (rr.passes ??= []).push({
+      from,
+      to: zone.to,
+      over: x - from,
+      seconds: zone.seconds,
+      t: now,
+      speed: this.state.modelSpeed,
+      at: ride.samples.length,
+      rise: elevationAt(r, zone.to) - elevationAt(r, from),
+    });
+    rr.passing = true;
+    this.recorder.save();
   }
 
   /** A gradient change lies ahead: skip does something */
@@ -819,6 +885,7 @@ export class Controller {
       !!r &&
       this.routeRunning &&
       !this.routeComplete &&
+      !this.recorder.ride?.route?.passing &&
       nextSectionStart(r, this.routePosition) !== undefined
     );
   }
@@ -827,7 +894,7 @@ export class Controller {
   private skipRoute(): void {
     const r = this.route;
     const rr = this.recorder.ride?.route;
-    if (!r || !rr || !this.routeRunning || this.routeComplete) return;
+    if (!r || !rr || !this.routeRunning || this.routeComplete || rr.passing) return;
     const here = this.routePosition;
     const to = nextSectionStart(r, here);
     if (to === undefined) return;
@@ -874,7 +941,9 @@ export class Controller {
     if (this.routeComplete) return;
     const d = this.routePosition;
     let g: number;
-    if (d >= r.length) {
+    if (this.recorder.ride?.route?.passing) {
+      g = 0; // a flat road while a neutral zone passes
+    } else if (d >= r.length) {
       this.routeComplete = true;
       this.routeMessage = true;
       g = 0;
@@ -904,18 +973,20 @@ export class Controller {
     let finished = false;
     if (step) {
       const live = this.state.snapshot();
-      const skipped = rr.skipped ?? 0;
       finished = advanceRace(race, {
         now,
-        from: step.from + skipped,
+        from: step.from + roadNotRidden(rr),
         to: this.routePosition,
         seconds: step.seconds,
-        length: r.length,
+        length: finishOf(r),
         power: live.power,
         heartRate: live.heartRate,
       });
     }
-    this.raceSeconds = sinceStart(race, now);
+    // the clock stands still while a neutral zone passes
+    const pass = rr.passing ? rr.passes?.at(-1) : undefined;
+    const inZone = pass ? Math.min(pass.seconds, Math.max(0, (now - pass.t) / 1000)) : 0;
+    this.raceSeconds = sinceStart(race, now) - (race.seconds === undefined ? inZone : 0);
     if (!finished) return;
     const { riderMass, bikeMass, cda, crr } = this.settings;
     race.setup = { riderMass, bikeMass, cda, crr };
@@ -959,7 +1030,9 @@ export class Controller {
     const effort = raceEffort(ride);
     const result: NonNullable<RideScored['result']> = { seconds };
     scored.result = result;
-    if (effort && !brokenEffort(ride) && seconds >= MIN_SHORT_S) result.effort = effort;
+    // with a neutral zone in it, a race is not one effort of its own length (FR-33.4)
+    const whole = !neutralZones(route).length;
+    if (effort && whole && !brokenEffort(ride) && seconds >= MIN_SHORT_S) result.effort = effort;
     const par = this.parFor(ride, route);
     const a = ride.ability;
     if (!par || !a || !setup) return this.scoreSettled(ride);
@@ -1564,6 +1637,7 @@ export class Controller {
       r.autoPaused ||
       this.ergActive ||
       this.calibration?.running ||
+      r.ride?.route?.passing ||
       live.power === undefined ||
       // the gear speed, never the modelled one: see MassSample
       speed === undefined
@@ -1814,8 +1888,8 @@ export class Controller {
         this.routeId = undefined;
         this.difficulty = clampDifficulty(rr.difficulty);
         if (!isRace(this.recovered)) saveDifficulty(this.difficulty);
-        const last = (this.recovered.samples.at(-1)?.distance ?? 0) + (rr.skipped ?? 0);
-        this.routeComplete = last >= this.route.length;
+        const last = (this.recovered.samples.at(-1)?.distance ?? 0) + roadNotRidden(rr);
+        this.routeComplete = !rr.passing && last >= this.route.length;
         this.routeMessage = false;
         this.state.startModel(() => this.headwind);
         this.ghost = undefined;

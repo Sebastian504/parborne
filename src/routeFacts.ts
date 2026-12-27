@@ -1,3 +1,4 @@
+import { neutralZones, zoneAt } from './neutral.ts';
 import { bodyOf, steadySpeed, TOP_SPEED_MPS, type Body } from './physics.ts';
 import { GRADIENT_LIMIT_PCT, headwindAt, type Route, type Wind } from './route.ts';
 import type { Settings } from './types.ts';
@@ -28,7 +29,7 @@ export interface RouteFacts {
   gradient: number;
   /** About 60 points along the route: whole metres above its lowest point, so routes compare */
   thumb: number[];
-  /** Metres of the route in each 0.5 % gradient band from -20 % to +30 % */
+  /** Metres of the ridden road, so without neutral zones, in each 0.5 % gradient band */
   bands: number[];
   /**
    * Mean gradient in percent of each band that has any metres, in the order of `bands`. Missing
@@ -36,6 +37,9 @@ export interface RouteFacts {
    */
   bandMeans?: number[];
   wind?: Wind;
+  /** Neutral zones (FR-33) as shares of the length, and the fixed time they take together */
+  neutral?: [number, number][];
+  neutralSeconds?: number;
   /**
    * With a wind: the route in groups of 0.5 % gradient and 0.5 m/s headwind, as
    * [mean headwind in m/s, mean gradient in percent, metres]. A calm route has `bands` only.
@@ -59,21 +63,34 @@ export const bandIndex = (gradientPct: number): number =>
 /** The gradient a band stands for: its middle */
 export const bandGradient = (i: number): number => GRADIENT_LIMIT_PCT.min + (i + 0.5) * BAND_PCT;
 
-/** Length of the route in each gradient band, metres */
-export function gradientSummary(route: Pick<Route, 'gradient' | 'step'>): number[] {
+/** Which steps of the route are ridden: those outside the neutral zones */
+function riddenSteps(r: Route): boolean[] {
+  const zones = neutralZones(r);
+  return r.gradient.map((_, i) => !zoneAt(zones, (i + 0.5) * r.step));
+}
+
+/** Length of the road in each gradient band, metres; with `ridden`, of those steps only */
+export function gradientSummary(
+  route: Pick<Route, 'gradient' | 'step'>,
+  ridden?: readonly boolean[],
+): number[] {
   const bands = new Array<number>(BAND_COUNT).fill(0);
-  for (const g of route.gradient) bands[bandIndex(g)]! += route.step;
+  route.gradient.forEach((g, i) => {
+    if (ridden?.[i] !== false) bands[bandIndex(g)]! += route.step;
+  });
   return bands;
 }
 
 /** The mean gradient of each band that the route has any metres in, in band order */
-function bandMeans(route: Pick<Route, 'gradient'>): number[] {
+function bandMeans(route: Route): number[] {
   const sums = new Array<number>(BAND_COUNT).fill(0);
   const counts = new Array<number>(BAND_COUNT).fill(0);
-  for (const g of route.gradient) {
+  const ridden = riddenSteps(route);
+  route.gradient.forEach((g, i) => {
+    if (!ridden[i]) return;
     sums[bandIndex(g)]! += g;
     counts[bandIndex(g)]! += 1;
-  }
+  });
   return sums.flatMap((s, i) => (counts[i] ? [round(s / counts[i]!, 2)] : []));
 }
 
@@ -104,7 +121,9 @@ const headwinds = (r: Route): number[] =>
 
 function windSummary(r: Route): [number, number, number][] {
   const groups = new Map<string, { wind: number; gradient: number; metres: number }>();
+  const ridden = riddenSteps(r);
   headwinds(r).forEach((w, i) => {
+    if (!ridden[i]) return;
     const gradient = r.gradient[i] as number;
     const key = `${Math.round(w / HEADWIND_STEP)}:${bandIndex(gradient)}`;
     const g = groups.get(key) ?? { wind: 0, gradient: 0, metres: 0 };
@@ -122,13 +141,23 @@ function windSummary(r: Route): [number, number, number][] {
 }
 
 export function routeFacts(r: Route): RouteFacts {
+  const zones = neutralZones(r);
   return {
+    ...(zones.length
+      ? {
+          neutral: zones.map((z): [number, number] => [
+            round(z.from / r.length, 4),
+            round(z.to / r.length, 4),
+          ]),
+          neutralSeconds: zones.reduce((a, z) => a + z.seconds, 0),
+        }
+      : {}),
     length: r.length,
     ascent: r.ascent,
     descent: r.descent,
     gradient: r.length > 0 ? round((r.ascent / r.length) * 100, 1) : 0,
     thumb: thumbnailPoints(r.elevation),
-    bands: gradientSummary(r),
+    bands: gradientSummary(r, riddenSteps(r)),
     bandMeans: bandMeans(r),
     ...(r.wind ? { wind: r.wind, windBands: windSummary(r) } : {}),
     // 5 decimals are about a metre
@@ -235,18 +264,33 @@ export function estimateFromBands(
 /** Time from the 25 m steps of the full route, the reference for the summary */
 export function estimateFromRoute(route: Route, p: TimeParams): TimeEstimate {
   let seconds = 0;
+  let length = 0;
   const wind = headwinds(route);
-  route.gradient.forEach((g, i) => (seconds += route.step / speedAt(g, p, wind[i])));
-  const length = route.gradient.length * route.step;
-  return { seconds, avgSpeed: seconds > 0 ? length / seconds : 0 };
+  const ridden = riddenSteps(route);
+  route.gradient.forEach((g, i) => {
+    if (!ridden[i]) return;
+    seconds += route.step / speedAt(g, p, wind[i]);
+    length += route.step;
+  });
+  const fixed = neutralZones(route).reduce((a, z) => a + z.seconds, 0);
+  return { seconds: seconds + fixed, avgSpeed: seconds > 0 ? length / seconds : 0 };
 }
 
-/** An estimator for one set of numbers, computing the calm speed table once */
+/**
+ * An estimator for one set of numbers, computing the calm speed table once. The time is how long the
+ * rider is on the bike, neutral zones included; the speed is that of the ridden road.
+ */
 export function makeEstimator(
   p: TimeParams,
-): (facts: Pick<RouteFacts, 'bands' | 'bandMeans' | 'windBands'>) => TimeEstimate {
+): (
+  facts: Pick<RouteFacts, 'bands' | 'bandMeans' | 'windBands' | 'neutralSeconds'>,
+) => TimeEstimate {
   const table = speedTable(p);
-  return ({ bands, bandMeans, windBands }) => {
+  const ridden = ({
+    bands,
+    bandMeans,
+    windBands,
+  }: Pick<RouteFacts, 'bands' | 'bandMeans' | 'windBands'>): TimeEstimate => {
     if (!windBands) {
       if (!bandMeans) return estimateFromBands(bands, table);
       let next = 0;
@@ -260,6 +304,10 @@ export function makeEstimator(
       length += metres;
     }
     return { seconds, avgSpeed: seconds > 0 ? length / seconds : 0 };
+  };
+  return (facts) => {
+    const e = ridden(facts);
+    return { seconds: e.seconds + (facts.neutralSeconds ?? 0), avgSpeed: e.avgSpeed };
   };
 }
 

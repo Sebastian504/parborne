@@ -324,7 +324,7 @@ export function RoutePanel(props: Props) {
           </span>
           {star(item)}
         </div>
-        <RouteThumb points={item.thumb} scale={scale} low={low} />
+        <RouteThumb points={item.thumb} neutral={item.neutral} scale={scale} low={low} />
         <span class="wo-meta">{facts(item)}</span>
         {item.wind && <span class="wo-meta">{windLabel(item.wind)}</span>}
         {item.seconds !== undefined && <span class="wo-meta">{formatTime(item.seconds)}</span>}
@@ -359,7 +359,7 @@ export function RoutePanel(props: Props) {
             aria-controls={`ro-body-${section}-${item.id}`}
             onClick={() => void toggleRow(key, item)}
           >
-            <RouteThumb points={item.thumb} scale={scale} low={low} />
+            <RouteThumb points={item.thumb} neutral={item.neutral} scale={scale} low={low} />
             <span class="wo-main">
               <strong>{item.name}</strong>
               {!item.builtIn && <span class="hint"> (yours)</span>}

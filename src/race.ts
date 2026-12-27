@@ -2,6 +2,7 @@
  * Route races (FR-25): the course of a route, the race clock and trace, whether a ride counts,
  * the ranking, and the ghost. Pure: no I/O and no clock of its own.
  */
+import { neutralZones } from './neutral.ts';
 import { SPEED_MODEL_VERSION } from './physics.ts';
 import type { Route } from './route.ts';
 import type { RaceProgress, Ride, RideRoute } from './types.ts';
@@ -50,16 +51,21 @@ function hash(text: string, seed: number): string {
 
 const courses = new WeakMap<Route, string>();
 
-/** The fingerprint of a route's road and wind. Its name and library id are not part of it. */
+/**
+ * The fingerprint of a route's road and wind, and of its neutral zones if it has any (FR-33.3), so
+ * that a route without them keeps its times. Its name and library id are not part of it.
+ */
 export function courseOf(r: Route): string {
   let c = courses.get(r);
   if (!c) {
+    const zones = neutralZones(r).map((z) => [z.from, z.to, z.seconds]);
     const text = JSON.stringify([
       r.step,
       r.elevation,
       r.lat,
       r.lon,
       r.wind ? [r.wind.from, r.wind.speed] : null,
+      ...(zones.length ? [zones] : []),
     ]);
     c = hash(text, 1) + hash(text, 2);
     courses.set(r, c);
@@ -88,6 +94,7 @@ export interface Advance {
   to: number;
   /** Seconds of riding the two positions are apart */
   seconds: number;
+  /** Where the race ends: the end of the route, or the start of a neutral zone that reaches it */
   length: number;
   power?: number;
   heartRate?: number;
@@ -95,14 +102,18 @@ export interface Advance {
 
 const tenth = (v: number) => Math.round(v * 10) / 10;
 
-/** Seconds since Start. It runs on after the finish. */
+/** Race time since Start, without the neutral zones passed. It runs on after the finish. */
 export function sinceStart(p: RaceProgress, now: number): number {
-  return Math.max(0, (now - p.startedAt) / 1000);
+  return Math.max(0, (now - p.startedAt) / 1000 - (p.leftOut ?? 0));
 }
+
+/** Unix ms of the finish: the race time, and the time left out before it */
+export const finishedAt = (p: RaceProgress): number =>
+  p.startedAt + ((p.seconds ?? 0) + (p.leftOut ?? 0)) * 1000;
 
 /**
  * Follow one interval of riding. The clock runs on the wall clock from Start, so pauses, dropped
- * connections, and reloads count. It stops where the position crosses the end. Returns true when this interval finished the route.
+ * connections, and reloads count. Only the fixed time of a neutral zone is left out. It stops where the position crosses the end. Returns true when this interval finished the route.
  */
 export function advanceRace(p: RaceProgress, a: Advance): boolean {
   if (p.seconds !== undefined) return false;
@@ -112,7 +123,7 @@ export function advanceRace(p: RaceProgress, a: Advance): boolean {
   const share = finished ? Math.min(1, Math.max(0, (a.length - a.from) / (a.to - a.from))) : 1;
   const ridden = a.seconds * share;
   const to = finished ? a.length : a.to;
-  const end = (a.now - p.startedAt) / 1000 - (a.seconds - ridden);
+  const end = (a.now - p.startedAt) / 1000 - (p.leftOut ?? 0) - (a.seconds - ridden);
   const begin = end - ridden;
   // seconds before the interval (a pause, a reload) stay where the rider was
   for (let s = p.trace.length; s <= end; s++) {

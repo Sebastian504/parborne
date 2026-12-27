@@ -5,6 +5,7 @@
  */
 import { powerAt } from './ability.ts';
 import { cwOf } from './gearing.ts';
+import { neutralZones, zoneAt } from './neutral.ts';
 import { airForce, roadForce, TOP_SPEED_MPS, type Body } from './physics.ts';
 import { gradientAt, headwindAt, type Route } from './route.ts';
 
@@ -35,6 +36,8 @@ const COARSE_M = 5;
 
 interface Segment {
   end: number;
+  /** In a neutral zone: it takes no time and leaves the speed as it is (FR-33.3) */
+  neutral: boolean;
   slope: number;
   wind: number;
 }
@@ -52,7 +55,12 @@ function segmentsOf(r: Route): Segment[] {
     const stop = Math.min(r.length, (Math.floor(x / r.step + 1e-9) + 1) * r.step);
     const end = Math.min(stop, x + size);
     const mid = (x + end) / 2;
-    out.push({ end, slope: gradientAt(r, mid) / 100, wind: headwindAt(r, mid) });
+    out.push({
+      end,
+      neutral: !!zoneAt(neutralZones(r), mid),
+      slope: gradientAt(r, mid) / 100,
+      wind: headwindAt(r, mid),
+    });
     x = end;
   }
   segments.set(r, out);
@@ -94,9 +102,11 @@ export function steadyRide(route: Route, power: number, body: Body): Timeline {
   let next = Math.min(route.step, route.length);
   for (const s of segmentsOf(route)) {
     const ds = s.end - x;
-    const v1 = speedAfter(body, v, power, s, ds);
-    t += ds / Math.max(0.05, (v + v1) / 2);
-    v = v1;
+    if (!s.neutral) {
+      const v1 = speedAfter(body, v, power, s, ds);
+      t += ds / Math.max(0.05, (v + v1) / 2);
+      v = v1;
+    }
     x = s.end;
     if (x >= next - 1e-6) {
       times.push(t);

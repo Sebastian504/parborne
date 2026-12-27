@@ -1,6 +1,6 @@
 import { totals } from './fit';
 import { ascentRidden, fileBase, normalizedPower } from './rideSummary';
-import { bandColor } from './route';
+import { bandColor, coordsAt, elevationAt, gradientAt, routeFromFile } from './route';
 import type { Ride, RideFtpResult, Sample } from './types';
 import { expandWorkout, lapsFor, peakWatts, totalSeconds, type Step } from './workout';
 import { boundaries, ZONE_COLORS, zoneOf } from './zones';
@@ -91,7 +91,7 @@ export function cardFigures(ride: Ride, kind: CardKind, opts: CardOptions = {}):
   const np = normalizedPower(ride.samples);
   const tss =
     np !== undefined && opts.ftp
-      ? ((t.timerSec * np * (np / opts.ftp)) / (opts.ftp * 3600)) * 100
+      ? (((t.timerSec - t.neutralSec) * np * (np / opts.ftp)) / (opts.ftp * 3600)) * 100
       : undefined;
   const hasSpeed = ride.samples.some((s) => s.speed !== undefined);
   const out: (Figure | undefined)[] = [];
@@ -116,7 +116,9 @@ export function cardFigures(ride: Ride, kind: CardKind, opts: CardOptions = {}):
       fig(t.power.avg, 'Avg power W', w, 'Avg power', 'W'),
       fig(np, 'Norm. power W', w, 'NP', 'W'),
       fig(
-        hasSpeed && t.timerSec > 0 ? (t.distance / t.timerSec) * 3.6 : undefined,
+        hasSpeed && t.timerSec > t.neutralSec
+          ? (t.distance / (t.timerSec - t.neutralSec)) * 3.6
+          : undefined,
         'Speed km/h',
         n1,
         'Avg speed',
@@ -283,10 +285,60 @@ export const routePoints = (ride: Ride): RoutePoint[] =>
   ride.samples.filter((s): s is RoutePoint => s.altitude !== undefined);
 
 /**
+ * The points of a route graph, along the road: the neutral zones add nothing to the ride's distance,
+ * so their road is put back in from the route, without power. `zones` are their stretches in the
+ * same metres, to be hatched (FR-33.5).
+ */
+export function roadPoints(ride: Ride): { pts: RoutePoint[]; zones: [number, number][] } {
+  const recorded = routePoints(ride);
+  const passes = ride.route?.passes;
+  const parsed = passes?.length ? routeFromFile(ride.route!.file) : undefined;
+  if (!passes || !parsed?.ok) return { pts: recorded, zones: [] };
+  const route = parsed.value.route;
+  const pts: RoutePoint[] = [];
+  const zones: [number, number][] = [];
+  let added = 0;
+  let next = 0;
+  const copyTo = (end: number) => {
+    for (; next < end; next++) {
+      const s = ride.samples[next]!;
+      if (s.altitude === undefined) continue;
+      pts.push({ ...(s as RoutePoint), distance: s.distance + added });
+    }
+  };
+  for (const pass of passes) {
+    copyTo(pass.at);
+    const before = pts.at(-1);
+    if (!before) continue;
+    const length = pass.to - pass.from;
+    for (let d = 0; d <= length; d += route.step) {
+      const x = pass.from + d;
+      pts.push({
+        t: before.t,
+        gear: before.gear,
+        distance: before.distance + d,
+        gradient: gradientAt(route, x) / 100,
+        altitude: elevationAt(route, x),
+        ...coordsAt(route, x),
+      });
+    }
+    zones.push([before.distance, before.distance + length]);
+    added += length;
+  }
+  copyTo(ride.samples.length);
+  return { pts, zones };
+}
+
+/**
  * The elevation profile over distance, filled by gradient band. Needs two points. With `clear`, the
  * profile stays below `y` from `x` on, where something stands on the graph.
  */
-export function routeBands(pts: readonly RoutePoint[], box: Box, clear?: Clear): string[] {
+export function routeBands(
+  pts: readonly RoutePoint[],
+  box: Box,
+  clear?: Clear,
+  zones: readonly [number, number][] = [],
+): string[] {
   const lo = Math.min(...pts.map((p) => p.altitude));
   const hi = Math.max(...pts.map((p) => p.altitude));
   const span = Math.max(hi - lo, 20); // a flat route stays flat
@@ -315,14 +367,29 @@ export function routeBands(pts: readonly RoutePoint[], box: Box, clear?: Clear):
     d += `L${n1(x(b))},${n1(base)}Z`;
     parts.push(`<path d="${d}" fill="${fill}" stroke="${fill}" stroke-width="1"/>`);
   }
+  if (zones.length) {
+    const size = Math.max(6, box.gh / 16);
+    parts.push(
+      `<defs><pattern id="nz" width="${n1(size)}" height="${n1(size)}" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">` +
+        `<rect width="${n1(size)}" height="${n1(size)}" fill="#6b7280"/><rect width="${n1(size / 3)}" height="${n1(size)}" fill="#d1d5db"/></pattern></defs>`,
+    );
+  }
+  for (const [from, to] of zones) {
+    const inside = pts.flatMap((p, i) => (p.distance >= from && p.distance <= to ? [i] : []));
+    if (inside.length < 2) continue;
+    const top = inside.map((i) => `L${n1(x(i))},${n1(y(i))}`).join('');
+    parts.push(
+      `<path class="neutral" d="M${n1(x(inside[0]!))},${n1(base)}${top}L${n1(x(inside.at(-1)!))},${n1(base)}Z" fill="url(#nz)"/>`,
+    );
+  }
   return parts;
 }
 
 function routeProfile(ride: Ride, L: Layout, clear: Clear | undefined): void {
-  const pts = routePoints(ride);
+  const { pts, zones } = roadPoints(ride);
   // the axis takes the foot of the graph's space
   const box = { ...L, gh: L.gh - 40 };
-  L.parts.push(...routeBands(pts, box, clear));
+  L.parts.push(...routeBands(pts, box, clear, zones));
   const lo = Math.min(...pts.map((p) => p.altitude));
   const hi = Math.max(...pts.map((p) => p.altitude));
   const d0 = (pts[0] as Sample).distance;

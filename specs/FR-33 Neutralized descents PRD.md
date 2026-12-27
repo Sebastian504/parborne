@@ -4,7 +4,12 @@ Dec 27, 2026 · @You
 
 Extends the [route library PRD](FR-15%20Route%20library%20PRD.md) (FR-15), the [wind and route speed PRD](FR-24%20Wind%20and%20route%20speed%20PRD.md) (FR-24), the [route races PRD](FR-25%20Route%20races%20PRD.md) (FR-25), and the [par, scores, and ghosts PRD](FR-29%20Par,%20scores,%20and%20ghosts%20PRD.md) (FR-29). Requirement IDs continue the numbering (FR-33, after FR-32).
 
-**Status: not implemented.**
+**Status: implemented in 0.25 (FR-33.1 to FR-33.8), tested with unit tests and the mock trainer only. The server is not yet deployed with it; that waits for FR-34. The check on the trainer is still to do.** Choices made while building:
+
+- Stretches exactly 100 m apart are joined, which is what the table below was worked out with.
+- On the road a zone is jumped at once, keeping the metres ridden into it, and the clock then stands for the fixed time. The marker runs through it for show. The app, par, and the server ride it the same way.
+- The ride image and the history graph draw the road of a zone at its width, so their distance axis is longer than the ride's distance.
+- The CSV of a ride with zones has one more column, `neutral`, and the summary `route.neutralSeconds`.
 
 ## Overview
 
@@ -33,7 +38,9 @@ Out of scope:
 
 A section belongs to the road, not to the rider, so that everyone gets the same ones.
 
-A **reference rider** of 75 kg on the normal bike (8 kg, CdA 0.32, crr 0.004) is neutralized where, **coasting**, they would hold more than **40 km/h** in the end, on the route's gradient and headwind. That is about −3.2 % without wind. Stretches less than 100 m apart are one, and only a stretch of **500 m or more** counts. The difficulty does not move the sections.
+A **reference rider** of 75 kg on the normal bike (8 kg, CdA 0.32, crr 0.004) is neutralized where, **coasting**, they would hold more than **40 km/h** in the end, on the route's gradient and headwind. That is about −3.3 % without wind. Stretches no more than 100 m apart are one, and only a stretch of **500 m or more** counts.
+
+Such a stretch then takes in **the whole descent it is part of**: all adjoining road before and after it with a gradient below 0 %, however shallow. A flat or rise of up to 100 m does not end the descent, a longer one does. So two stretches on one descent become one section, and a gentle descent with no such stretch in it is ridden. The difficulty does not move the sections.
 
 The reference figures are constants of this feature. A change of a rider's setup or of a bike does not move the sections.
 
@@ -41,13 +48,13 @@ On the built-in routes of today:
 
 | Route | Sections | Length |
 | ----- | -------- | ------ |
-| Wuling Pass | 7 | 7.2 km |
-| Petersberg | 3 | 5.3 km |
-| Tuscany | 3 | 4.8 km |
-| Lanzarote | 3 | 1.6 km |
-| Etna | 1 | 1.4 km |
-| Mt Blue Sky | 2 | 1.4 km |
-| Col des Borderes | 1 | 0.6 km |
+| Wuling Pass | 7 | 9.9 km |
+| Petersberg | 3 | 6.6 km |
+| Tuscany | 2 | 6.1 km |
+| Lanzarote | 3 | 2.8 km |
+| Mt Blue Sky | 1 | 2.1 km |
+| Etna | 1 | 2.1 km |
+| Col des Borderes | 1 | 0.7 km |
 
 None of them is a race course, so no board of today changes.
 
@@ -89,7 +96,7 @@ An activity file cannot hold that, as it would show a gap in the track or an imp
 - Their power and cadence are 0, and they have no heart rate.
 - This takes longer than the fast-forward. So the file's **start time moves earlier** by the difference, and everything before a section moves with it. The file then ends when the ride ended.
 
-The track has no gap, Strava draws the map, and the climbs keep their real times. The activity looks a little longer than the session, and its average power and cadence a little lower.
+The track has no gap, Strava draws the map, and the climbs keep their real times. The activity looks a little longer than the session, and its average power a little lower.
 
 A ride that is saved without positions anyway (eased or skipped, `savedWithoutPosition`) is filled in the same way, without them. The CSV and the ride summary are not filled in.
 
@@ -120,15 +127,15 @@ The check (FR-30.6) finds the sections on its own copy of the course, with the s
 
 ## Acceptance criteria and test plan
 
-- [ ] Made-up routes at, just under, and just over the limits of speed, length, and gap give the expected sections.
-- [ ] The built-in routes give the sections of the table above, and no race course has one.
-- [ ] A ride with a section has a race time short by exactly the fixed time, also with a pause inside the section.
-- [ ] The speed after a section is the speed before it, in the ride, in par, and in the server's check.
-- [ ] A route without sections keeps its fingerprint.
-- [ ] Coasting through a section does not auto-pause.
-- [ ] A reload in a section keeps the clock and the position.
-- [ ] A FIT file of a ride with sections has no gap in its track, ends when the ride ended, and is longer by the difference between coasting and fast-forward.
-- [ ] The server's time of a race with a section is within 0.5 % of the app's.
+- [x] Made-up routes at, just under, and just over the limits of speed, length, and gap give the expected sections.
+- [x] The built-in routes give the sections of the table above, and no race course has one.
+- [x] A ride with a section has a race time short by exactly the fixed time, also with a pause inside the section.
+- [x] The speed after a section is the speed before it, in the ride, in par, and in the server's check.
+- [x] A route without sections keeps its fingerprint.
+- [x] Coasting through a section does not auto-pause.
+- [x] A reload in a section keeps the clock and the position.
+- [x] A FIT file of a ride with sections has no gap in its track, ends when the ride ended, and is longer by the difference between coasting and fast-forward.
+- [x] The server's time of a race with a section is within 0.5 % of the app's.
 - [ ] On the trainer: the fast-forward on Tuscany feels like a break and not like a fault.
 
 ## Changes to other documents

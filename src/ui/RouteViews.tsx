@@ -1,4 +1,5 @@
-import { useMemo } from 'preact/hooks';
+import { useId, useMemo } from 'preact/hooks';
+import { neutralZones } from '../neutral';
 import { bandColor, coordsAt, elevationAt, routeSections, type Route } from '../route';
 import type { RouteGap } from '../types';
 import { GhostShape } from './Ghost';
@@ -8,6 +9,25 @@ export { bandColor };
 
 const W = 300;
 const H = 100;
+
+/**
+ * The hatching of a neutral zone (FR-33.5): grey with diagonal lines, so that it reads without
+ * colour and is not taken for the blue of a descent
+ */
+export function Hatch({ id, size = 6 }: { id: string; size?: number }) {
+  return (
+    <pattern
+      id={id}
+      width={size}
+      height={size}
+      patternUnits="userSpaceOnUse"
+      patternTransform="rotate(45)"
+    >
+      <rect width={size} height={size} fill="#6b7280" />
+      <rect width={size / 3} height={size} fill="#d1d5db" />
+    </pattern>
+  );
+}
 
 /** Elevation profile of the whole route, filled by gradient band (FR-11.8). `at` is the distance in m. */
 export function RouteProfile({
@@ -28,7 +48,8 @@ export function RouteProfile({
   gaps?: readonly RouteGap[] | undefined;
   class?: string;
 }) {
-  const { paths, area, top } = useMemo(() => {
+  const hatch = useId();
+  const { paths, zones, area, top } = useMemo(() => {
     const e = route.elevation;
     const lo = Math.min(...e);
     const hi = Math.max(...e);
@@ -51,7 +72,8 @@ export function RouteProfile({
     }));
     /** Height of the road, in percent from the top of the box */
     const top = (m: number) => (y(m) / H) * 100;
-    return { paths, area, top };
+    const zones = neutralZones(route).map((z) => area(z.from, z.to));
+    return { paths, zones, area, top };
   }, [route]);
   const px = at === undefined ? undefined : Math.min(1, Math.max(0, at / route.length)) * W;
   const svg = (
@@ -64,6 +86,14 @@ export function RouteProfile({
     >
       {paths.map((p, i) => (
         <path key={i} d={p.d} fill={p.fill} stroke={p.fill} stroke-width="0.6" />
+      ))}
+      {zones.length > 0 && (
+        <defs>
+          <Hatch id={hatch} />
+        </defs>
+      )}
+      {zones.map((d, i) => (
+        <path key={i} class="neutral" d={d} fill={`url(#${hatch})`} />
       ))}
       {px !== undefined && (
         <>
@@ -157,6 +187,13 @@ function LineMap({
     () => line(geo.pts.filter((_, i) => i % geo.every === 0 || i === geo.pts.length - 1)),
     [geo],
   );
+  const zones = useMemo(
+    () =>
+      neutralZones(route).map((z) =>
+        line(geo.pts.slice(z.from / route.step, z.to / route.step + 1)),
+      ),
+    [route, geo],
+  );
   let ridden = '';
   let dot: { x: number; y: number } | undefined;
   if (at !== undefined) {
@@ -188,6 +225,12 @@ function LineMap({
         stroke-linejoin="round"
         vector-effect="non-scaling-stroke"
       />
+      {zones.map((points, i) => (
+        <g key={i} class="neutral-line">
+          <polyline class="nl-base" points={points} />
+          <polyline class="nl-hatch" points={points} />
+        </g>
+      ))}
       {ridden && (
         <polyline
           points={ridden}
@@ -253,11 +296,15 @@ export function RouteThumb({
   points,
   scale,
   low,
+  neutral,
 }: {
+  /** Neutral zones as shares of the length */
+  neutral?: readonly [number, number][];
   points: number[];
   scale: number;
   low: number;
 }) {
+  const hatch = useId();
   if (points.length < 2) return <span class="thumb route-thumb" aria-hidden="true" />;
   let paths = thumbPaths.get(points);
   if (paths?.scale !== scale || paths.low !== low) {
@@ -282,6 +329,27 @@ export function RouteThumb({
       focusable="false"
     >
       <path d={paths.area} class="rt-area" />
+      {neutral && (
+        <>
+          <defs>
+            <Hatch id={hatch} size={3} />
+            <clipPath id={`${hatch}-road`}>
+              <path d={paths.area} />
+            </clipPath>
+          </defs>
+          {neutral.map(([from, to]) => (
+            <rect
+              key={from}
+              class="neutral"
+              x={from * THUMB_W}
+              width={(to - from) * THUMB_W}
+              height={THUMB_H}
+              fill={`url(#${hatch})`}
+              clip-path={`url(#${hatch}-road)`}
+            />
+          ))}
+        </>
+      )}
       <path d={paths.line} class="rt-line" />
     </svg>
   );

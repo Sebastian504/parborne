@@ -1,3 +1,4 @@
+import { neutralZones } from '../src/neutral';
 import { readFileSync, readdirSync } from 'node:fs';
 import { JSDOM } from 'jsdom';
 import { describe, expect, it } from 'vitest';
@@ -126,7 +127,8 @@ describe('route facts', () => {
     for (const [, r] of routes) {
       const f = routeFacts(r);
       expect(f.bands).toHaveLength(BAND_COUNT);
-      expect(f.bands.reduce((a, b) => a + b, 0)).toBe(r.length);
+      const zoned = neutralZones(r).reduce((a, z) => a + z.to - z.from, 0);
+      expect(f.bands.reduce((a, b) => a + b, 0)).toBe(r.length - zoned);
       expect(f.thumb).toHaveLength(60);
       expect(Math.min(...f.thumb)).toBeGreaterThanOrEqual(0);
       expect(Math.min(...f.thumb)).toBe(0);

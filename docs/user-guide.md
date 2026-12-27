@@ -96,7 +96,7 @@ There are seven **power zones**, from your threshold power in the power profile,
 - If a ride held a higher heart rate than your stored maximum for 5 s, the ride dialog offers to use it.
 - The default boundaries are Strava’s. The zones agree with Strava only if the FTP and maximum heart rate set there are your threshold power and maximum heart rate here; Strava may estimate FTP by itself.
 
-With **auto-pause** on (the default), the ride pauses after 5 s of no power and no cadence, and resumes when you pedal.
+With **auto-pause** on (the default), the ride pauses after 5 s of no power and no cadence, and resumes when you pedal. It is off in a neutral zone.
 
 ## Main features
 
@@ -179,19 +179,30 @@ Choose **Route…** to ride a real road from a GPX file. The app sets the gradie
 - The maps come from OpenTopoMap, whose server sees your IP address and which area you look at (in the route overview, every area you move to), which for a loop from home can be where you live. To stop that, switch off **Map background** in **☰ → Settings**.
 - **Skip** (Enter twice) jumps to the next change of colour in the profile. The part you skipped turns grey, and its ascent does not count as climbed. When you reach the end of the route, the ride goes on as a free ride.
 
+### Neutralized descents
+
+A long or steep descent on a trainer is dull: there is nothing to steer, and pedalling hardly changes the time. Such stretches are **neutral zones**, grey and hatched on the profile and the map. They do not count, and pass in a short, fixed time.
+
+- **Which stretches.** Those where a 75 kg rider on an ordinary road bike would coast faster than 40 km/h for 500 m or more, with the route’s wind. That is about −3.3 % without wind. The zone then takes in the whole descent around it, including gentler parts before, after, or between, up to where the road is flat or climbs for more than 100 m. Everyone gets the same zones, whatever their weight, bike, or difficulty.
+- **In a zone.** A warning comes 200 m before. The trainer goes flat, and the bar counts down, such as **Neutral zone · 0:42**: 20 s plus 10 s per kilometre, at most 90 s. Pedal or rest, as you like. Auto-pause is off, and a pause does not make the zone any longer.
+- **After it** you ride on at the speed you entered it with, so there is nothing to gain by sprinting into it.
+- **What counts.** Your time, par, and the ghosts leave the zone out. So do the ride’s distance, descent, and averages. Route time estimates include the zones’ fixed times, as that is how long you are on the bike.
+- **A zone at the finish** ends your race where it begins.
+- **The `.fit` file** shows the zone as if you had coasted it, without power or heart rate, so that Strava draws the whole road. This takes longer than the countdown, so the activity starts a little earlier than your ride did, and looks a little longer.
+
 ### Racing your own times
 
 Every route has a table of your 10 fastest times, and the fastest one rides with you as a **ghost**.
 
 **Which rides count.** You ride the route from its start to its end, at 100 % difficulty all the way, and without a **Skip**. Virtual and physical gears share the table, as the gear does not change your time. A ride that does not count says why when it ends.
 
-**The clock** starts when you press **Start** and stops when you cross the end of the route. It is a real clock: pauses, auto-pauses, a dropped trainer, and a reload all count, so a rest halfway up a climb is not free.
+**The clock** starts when you press **Start** and stops when you cross the end of the route. It is a real clock: pauses, auto-pauses, a dropped trainer, and a reload all count, so a rest halfway up a climb is not free. Only the fixed time of a neutral zone is left out.
 
 **The table** is in the expanded row of the route list, before the ride, and in the **Route complete** message and the ride dialog after it, with your new time highlighted. It shows rank, time, date, average power while moving, W/kg, heart rate, trainer, and setup (rider and bike weight, CdA, and rolling resistance). On a narrow screen, tap a row for the rest. **≠** marks a time ridden with another setup than your settings now, or on another trainer than the connected one. **×** deletes a time, after asking.
 
 **The ghost** replays your fastest time, pauses included, on the elevation profile and the map. The figure beside the gradient is the gap: **−8 s** in green means you are 8 seconds ahead of it, **+12 s** in red that you are behind. The ghost leaves when the ride no longer counts, and says why. To ride without it, switch off **Ghost** in **☰ → Settings**.
 
-**A new table** starts when the road or the wind of a route is different. The name does not matter: delete a route and import the same file again, and its times are back. Changes of your weight, CdA, or rolling resistance keep the table. The times are kept on this device only, and clearing the browser's data removes them.
+**A new table** starts when the road or the wind of a route is different, or when it gets neutral zones. The name does not matter: delete a route and import the same file again, and its times are back. Changes of your weight, CdA, or rolling resistance keep the table. The times are kept on this device only, and clearing the browser's data removes them.
 
 ### Races and your threshold power (beta)
 

@@ -30,6 +30,8 @@ export interface Sample {
   gradient: number;
   /** Target power in effect, if the workout step had one (FR-10.10) */
   target?: number;
+  /** Recorded in a neutral zone: it adds no distance and counts in no average (FR-33.6) */
+  neutral?: true;
   /** Route: altitude (m) and position at the ride's distance (FR-11.9) */
   altitude?: number;
   lat?: number;
@@ -125,6 +127,10 @@ export interface RideRoute {
   skipped?: number;
   /** The skipped stretches */
   gaps?: RouteGap[];
+  /** The neutral zones run into (FR-33), in order; their road counts towards the route position */
+  passes?: NeutralPass[];
+  /** The last of `passes` is still being passed */
+  passing?: boolean;
   /** Absent in rides from before route races */
   race?: RaceProgress;
 }
@@ -139,6 +145,8 @@ export interface RaceProgress {
   seconds?: number;
   /** Route position in whole metres for every second of race time */
   trace: number[];
+  /** Seconds of neutral zones left out of the race time, up to the finish */
+  leftOut?: number;
   /** Bluetooth names of the trainers used */
   trainers: string[];
   /** Power times time and time with power while moving, for the average */
@@ -156,6 +164,25 @@ export interface RaceProgress {
   setup?: { riderMass: number; bikeMass: number; cda: number; crr: number };
   /** The rank at the finish, counting this ride */
   rank?: number;
+}
+
+/** A neutral zone run into (FR-33.2) */
+export interface NeutralPass {
+  /** Route metres: the road from here to `to` adds no distance to the ride */
+  from: number;
+  to: number;
+  /** The fixed time it passes in */
+  seconds: number;
+  /** How far past `from` the rider was at the last sample before it, m */
+  over: number;
+  /** Unix ms of the entry, on the wall clock */
+  t: number;
+  /** The speed it was entered with, which the rider leaves it with, m/s */
+  speed: number;
+  /** Number of samples recorded before it: the altitude drops between this one and the next */
+  at: number;
+  /** Altitude at `to` less altitude at `from`, metres. It does not count as descended. */
+  rise: number;
 }
 
 /** A stretch of a route jumped over with the skip key */

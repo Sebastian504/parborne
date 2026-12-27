@@ -1,5 +1,5 @@
 import { MAX_ELAPSED_S } from './physics';
-import type { RideState } from './state';
+import type { Live, RideState } from './state';
 import type { RideStore } from './storage';
 import type { Ride, RideRoute, RideWorkout, Sample, Settings } from './types';
 import type { RideZones } from './zones';
@@ -23,6 +23,8 @@ export class Recorder {
   getTarget?: () => number | undefined;
   /** The zones in force, stored with a ride at Start (FR-22.9) */
   getZones?: () => RideZones;
+  /** After a sample of riding was added: the controller looks for a neutral zone (FR-33.2) */
+  onSample?: (now: number) => void;
   /**
    * Once a second while a ride is on, before it is saved: `step` is what was just ridden, and is
    * absent while paused (FR-25.2)
@@ -85,6 +87,7 @@ export class Recorder {
     this.state.gradient = last?.gradient ?? this.state.gradient;
     this.state.bailOut = last?.bailOut ?? 0;
     for (const s of ride.samples) {
+      if (s.neutral) continue;
       this.state.addToStats({
         power: s.power,
         cadence: s.cadence,
@@ -161,8 +164,11 @@ export class Recorder {
     const ride = this.ride;
     if (!ride) return;
     const live = this.state.snapshot(now);
+    const inZone = this.passZone(now);
 
-    if (this.getSettings().autoPause) {
+    // coasting through a neutral zone is what it is for, so it does not pause
+    if (inZone) this.zeroSince = undefined;
+    else if (this.getSettings().autoPause) {
       const idle = live.power === 0 && live.cadence === 0;
       if (this.status === 'running') {
         this.zeroSince = idle ? (this.zeroSince ?? now) : undefined;
@@ -175,6 +181,13 @@ export class Recorder {
     }
     if (this.status !== 'running') {
       this.onSecond?.(now + this.skewMs);
+      return;
+    }
+
+    if (inZone) {
+      this.lastTickAt = now;
+      this.onSecond?.(now + this.skewMs);
+      this.addNeutral(now, live);
       return;
     }
 
@@ -202,7 +215,51 @@ export class Recorder {
     if (pos) Object.assign(sample, pos);
     ride.samples.push(sample);
     this.state.addToStats(after);
+    this.onSample?.(now);
 
+    if (++this.ticksSinceSave >= SAVE_EVERY_S) this.persist();
+    this.onChange?.();
+  }
+
+  /**
+   * The clock of a neutral zone (FR-33.2). It runs on the wall clock, so a pause or a reload does
+   * not add to what the race time leaves out. Returns true for a second to record inside the zone.
+   */
+  private passZone(now: number): boolean {
+    const rr = this.ride?.route;
+    const pass = rr?.passing ? rr.passes?.at(-1) : undefined;
+    if (!rr || !pass) return false;
+    const elapsed = (now - pass.t) / 1000;
+    if (elapsed < pass.seconds - 0.5) return this.status === 'running';
+    rr.passing = false;
+    if (rr.race && rr.race.seconds === undefined) {
+      rr.race.leftOut = (rr.race.leftOut ?? 0) + pass.seconds;
+    }
+    const over = elapsed > pass.seconds + 0.5;
+    // paused or reloaded past its end: the rider stood still, and rides on from that end
+    if (over) {
+      this.lastTickAt = Math.max(this.lastTickAt, pass.t + pass.seconds * 1000);
+    } else {
+      this.state.modelSpeed = pass.speed;
+    }
+    this.persist();
+    return !over && this.status === 'running';
+  }
+
+  /** A second in a neutral zone: the readings as ridden, and no distance (FR-33.6) */
+  private addNeutral(now: number, live: Live): void {
+    const sample: Sample = {
+      t: Math.round((now + this.skewMs) / 1000) * 1000,
+      power: live.power,
+      cadence: live.cadence,
+      heartRate: live.heartRate,
+      distance: live.distance,
+      gear: live.gear,
+      gradient: 0,
+      neutral: true,
+    };
+    if (live.bailOut) sample.bailOut = live.bailOut;
+    this.ride!.samples.push(sample);
     if (++this.ticksSinceSave >= SAVE_EVERY_S) this.persist();
     this.onChange?.();
   }

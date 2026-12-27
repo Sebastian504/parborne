@@ -40,7 +40,7 @@ Out of scope:
 - Editing a route in the app
 - Per-kilometre laps
 - Physics-based speed was out of scope here. It is now part of the [wind and route speed PRD](FR-24%20Wind%20and%20route%20speed%20PRD.md): on a route the speed comes from the rider's power.
-- Downhill-specific behaviour, such as coasting or braking cues. Negative gradients are simulated like any other.
+- Downhill-specific behaviour, such as coasting or braking cues. Negative gradients are simulated like any other. (Since 0.25, long or steep descents are [neutralized](FR-33%20Neutralized%20descents%20PRD.md).)
 - Other file formats (.fit, .tcx, .kml) and importing from Strava or other services
 
 ## Route data

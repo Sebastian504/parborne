@@ -109,6 +109,16 @@ export class RideState {
     this.model = undefined;
   }
 
+  /** The speed of the model, m/s; 0 without one */
+  get modelSpeed(): number {
+    return this.model?.speed ?? 0;
+  }
+
+  /** The speed the rider leaves a neutral zone with is the one they entered it with */
+  set modelSpeed(v: number) {
+    if (this.model) this.model.speed = v;
+  }
+
   /** A pause or a reload: the rider stands still */
   halt(): void {
     if (this.model) this.model.speed = 0;

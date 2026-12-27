@@ -26,6 +26,7 @@ The tokens and components live in `src/ui/styles.css`.
 - A **bail-out gear** turns the gear box `--warn` with dark text, always with the label **Bail out**.
 - The **zone colors** (`ZONE_COLORS` in `src/zones.ts`: grey, blue, green, yellow, orange, red, purple) are a set of their own, an exception to the meanings above. They are used only on zone boxes and bars, next to a Z label or a zone name, never as a tile background or on a value.
 - The **gradient scale** (`bandColor` in `src/route.ts`) is used for gradients only: blue downhill, green below 4 %, amber below 8 %, orange below 12 %, red from 12 %.
+- A **neutral zone** (FR-33) is grey (`#6b7280`) with light diagonal hatching (`#d1d5db`) on profiles, thumbnails, and the ride image, and a grey line with light cross ticks on maps. The hatching carries the meaning without colour, and keeps it apart from the blue of an ordinary descent.
 - The four tiles of the home screen have their own tints (purple, green, orange, pink), so that they read as four equal choices.
 - Text on a tile keeps a contrast of at least 7:1, also over the history graph.
 - Tile type sizes and padding follow the rider’s field size (FR-21.9), not the window.

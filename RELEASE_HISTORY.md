@@ -2,6 +2,13 @@
 
 Each heading is a MINOR version, which comes with a new feature (and its PRD in `specs/`). The version is MAJOR.MINOR.REVISION; the revision rises with every update, starts again at 0 with each new minor version, and is not listed here. See `CLAUDE.md` for the rules. Newest first.
 
+## 0.25: Neutralized descents
+
+- **Long and steep descents no longer drag on.** They are now **neutral zones**, grey and hatched on the profile and the map: the trainer goes flat, and they pass in 20 to 90 seconds. Pedal or rest. A warning comes 200 m before.
+- They do not count: your time, par, ghosts, distance, and averages leave them out, and you ride on at the speed you came in with.
+- On Strava the whole road still shows, as if you had coasted the descent, so the activity looks a little longer than your session.
+- Routes with a neutral zone, such as Wuling Pass, Petersberg, and Tuscany, start a new table of times. Every other route keeps its times.
+
 ## 0.24: Before you ride
 
 - **Before you ride.** **Load ride**, and a coach link, now remind you of the fan, water, a towel, food, and power, depending on how long the ride will take. Turn this off in **☰ → Settings**.

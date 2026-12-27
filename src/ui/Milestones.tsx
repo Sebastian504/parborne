@@ -14,7 +14,7 @@ export function Milestones({ c }: { c: Controller }) {
   const w = c.workout;
   const pos = c.position;
   if (r) {
-    const d = active && rec.ride?.route ? Math.min(c.routePosition, r.length) : 0;
+    const d = active && rec.ride?.route ? Math.min(c.shownPosition(), r.length) : 0;
     stones = routeStones(r.length - d, ascentRemaining(r, d));
     cap = bandColor(gradientAt(r, d));
   } else if (w && pos && !pos.complete) {

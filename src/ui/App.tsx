@@ -48,6 +48,7 @@ import { ConfirmDialog } from './ConfirmDialog';
 import { GradientPanel } from './GradientControl';
 import { Logo } from './Logo';
 import { Milestones } from './Milestones';
+import { NeutralBar } from './NeutralBar';
 import { Relief } from './Relief';
 import { markOnboarded, needsOnboarding, wasOnboarded } from '../settings';
 import { loadGetReady, saveGetReady, type GetReady } from '../getReady';
@@ -704,6 +705,7 @@ export function App({
 
           {c.warmingUp && <Warmup c={c} />}
           {active && <Coaching c={c} />}
+          {active && c.route && <NeutralBar c={c} />}
 
           {home ? (
             <Home
