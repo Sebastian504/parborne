@@ -1,14 +1,17 @@
+import { bodyOf, type BikeId } from './bikes';
 import {
   bailOutFactor,
   clampGear,
   gearFactor,
+  GEAR_COUNT,
   gearTable,
   realRatio,
   virtualSpeed,
   type GearPreset,
 } from './gearing';
 import type { Source } from './fields';
-import { bodyOf, ride } from './physics';
+import { OMA_DEFAULT_RATIO } from './omafiets';
+import { ride } from './physics';
 import type { BikeData, Settings } from './types';
 
 /** A reading older than this is treated as "no data" (device silent or disconnected). */
@@ -65,6 +68,10 @@ export class RideState {
   bailOut = 0;
   /** A gear preset for one ride only, in place of the setting (FR-32.4) */
   preset: GearPreset | undefined;
+  /** The bike of the ride; the normal one unless chosen for a route (FR-34.2) */
+  bike: BikeId = 'normal';
+  /** The ratio of the omafiets' one gear */
+  omaRatio = OMA_DEFAULT_RATIO;
   /** Base gradient as a fraction */
   gradient = 0;
   distance = 0;
@@ -76,7 +83,7 @@ export class RideState {
 
   /** Set while a route is ridden: the speed comes from the physics model (FR-24.5) */
   private model: { speed: number; headwind: () => number } | undefined;
-  private bike: { t: number; data: BikeData } | undefined;
+  private reading: { t: number; data: BikeData } | undefined;
   private hr: Timed<number> | undefined;
   private powerWindow: Timed<number>[] = [];
 
@@ -85,8 +92,14 @@ export class RideState {
     private fixedTable?: readonly number[],
   ) {}
 
+  /** One gear and nothing to shift: the omafiets (FR-34.6) */
+  get oneGear(): boolean {
+    return this.bike === 'omafiets';
+  }
+
   /** The gear table of the ride's preset or the chosen one, unless one was given */
   get table(): readonly number[] {
+    if (this.oneGear) return new Array<number>(GEAR_COUNT).fill(this.omaRatio);
     return this.fixedTable ?? gearTable(this.preset ?? this.settings.gearPreset);
   }
 
@@ -147,7 +160,7 @@ export class RideState {
     if (data.powerW !== undefined) this.seen.add('power');
     if (data.cadenceRpm !== undefined) this.seen.add('cadence');
     if (data.speedMps !== undefined) this.seen.add('speed');
-    this.bike = { t: now, data: { ...this.fresh(this.bike, now), ...data } };
+    this.reading = { t: now, data: { ...this.fresh(this.reading, now), ...data } };
     if (data.powerW !== undefined) {
       this.powerWindow.push({ t: now, v: data.powerW });
     }
@@ -160,11 +173,11 @@ export class RideState {
 
   /** Real (trainer) speed, m/s */
   realSpeed(now = Date.now()): number | undefined {
-    return this.fresh(this.bike, now)?.speedMps;
+    return this.fresh(this.reading, now)?.speedMps;
   }
 
   snapshot(now = Date.now()): Live {
-    const bike = this.fresh(this.bike, now);
+    const bike = this.fresh(this.reading, now);
     this.powerWindow = this.powerWindow.filter((p) => now - p.t <= 3000);
     const w = this.powerWindow;
     return {
@@ -186,12 +199,12 @@ export class RideState {
   advance(dtSec: number, now = Date.now()): void {
     const m = this.model;
     if (m) {
-      const power = this.fresh(this.bike, now)?.powerW;
+      const power = this.fresh(this.reading, now)?.powerW;
       if (power === undefined) {
         m.speed = 0;
         return;
       }
-      const body = bodyOf(this.settings);
+      const body = bodyOf(this.settings.riderMass, this.bike);
       const next = ride(body, m.speed, power, this.gradient, m.headwind(), dtSec);
       m.speed = next.speed;
       this.distance += next.distance;

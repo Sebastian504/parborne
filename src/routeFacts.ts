@@ -1,5 +1,6 @@
+import { bodyOf } from './bikes.ts';
 import { neutralZones, zoneAt } from './neutral.ts';
-import { bodyOf, steadySpeed, TOP_SPEED_MPS, type Body } from './physics.ts';
+import { steadySpeed, TOP_SPEED_MPS, type Body } from './physics.ts';
 import { GRADIENT_LIMIT_PCT, headwindAt, type Route, type Wind } from './route.ts';
 import type { Settings } from './types.ts';
 
@@ -227,16 +228,16 @@ export function speedAt(gradientPct: number, p: TimeParams, headwind = 0): numbe
   return Math.max(MIN_SPEED_MPS, steadySpeed(body, p.power, slope, headwind, MAX_SPEED_MPS));
 }
 
-/** The numbers of the estimate from the rider's settings, FTP, effort, and difficulty (FR-15.4) */
+/** The numbers of the estimate, on the normal bike (FR-34.3), from the rider's weight, FTP, effort, and difficulty (FR-15.4) */
 export function timeParams(
-  settings: Pick<Settings, 'riderMass' | 'bikeMass' | 'cda' | 'crr'>,
+  settings: Pick<Settings, 'riderMass'>,
   ftp: number | undefined,
   effort: EffortId,
   difficulty: number,
 ): TimeParams | undefined {
   if (ftp === undefined) return undefined;
   return {
-    ...bodyOf(settings),
+    ...bodyOf(settings.riderMass),
     power: effortPower(ftp, effort),
     difficulty,
   };

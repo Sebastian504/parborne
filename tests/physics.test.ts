@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { bodyOf, ride, steadySpeed, TOP_SPEED_MPS, type Body } from '../src/physics';
-import { DEFAULT_SETTINGS } from '../src/types';
+import { bodyOf } from '../src/bikes';
+import { ride, steadySpeed, TOP_SPEED_MPS, type Body } from '../src/physics';
 
 // Expected values are computed independently of the code under test (FR-24, Tests)
-const body: Body = bodyOf(DEFAULT_SETTINGS);
+// 85 kg in all: the old standard bike, which the reference values were worked out with
+const body: Body = bodyOf(75, 'old-standard');
 const G = 9.80665;
 
 /** Ride for `seconds` in updates of `every` seconds */

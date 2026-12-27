@@ -2,7 +2,7 @@
  * The score of a race (FR-29.3), whether it ranks, a board of your own races (FR-29.5), and race
  * form (FR-29.7). Pure and free of browser APIs, so that a server can run it.
  */
-import { LONG_S } from './ability.ts';
+import type { BikeId } from './bikes.ts';
 import { PAR_VERSION, parPower, type Ability } from './par.ts';
 import { SPEED_MODEL_VERSION } from './physics.ts';
 
@@ -44,6 +44,8 @@ export interface CalibrationRecord {
   seconds: number;
   model: number;
   riderMass: number;
+  /** Absent for a race from before bike types */
+  bike?: BikeId;
   bikeMass: number;
   cda: number;
   crr: number;
@@ -77,6 +79,7 @@ export interface BoardEntry {
   wprimeKj: number;
   unofficial?: Unofficial;
   riderMass: number;
+  bike?: BikeId;
   bikeMass: number;
   cda: number;
   crr: number;
@@ -104,10 +107,8 @@ export function unofficialOf(
   return state === 'measured' ? undefined : state;
 }
 
-// version 1 faded from 40 min: up to LONG_S its par is the same as today's, so it still ranks
 const isCurrent = (e: BoardEntry) =>
-  e.model === SPEED_MODEL_VERSION &&
-  (e.parVersion === PAR_VERSION || (e.parVersion === 1 && e.par <= LONG_S));
+  e.model === SPEED_MODEL_VERSION && e.parVersion === PAR_VERSION;
 const byScore = (a: BoardEntry, b: BoardEntry) => a.score - b.score || a.date - b.date;
 
 export interface Board {

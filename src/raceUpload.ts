@@ -1,4 +1,6 @@
 /** The races and test efforts in this browser as they can be uploaded (FR-30.5) */
+import { LEGACY_BIKE } from './bikes';
+import { PAR_VERSION } from './par';
 import { bandOf, type CpEffort } from './powerProfile';
 import type { BoardEntry, CalibrationRecord, Recording } from './score';
 import { TEST_ROUTE, type Upload, type UploadKind } from './serverCheck';
@@ -12,11 +14,11 @@ export interface LocalRace {
 
 type Ridden = Pick<
   BoardEntry,
-  'id' | 'course' | 'date' | 'seconds' | 'model' | 'riderMass' | 'bikeMass' | 'cda' | 'crr'
+  'id' | 'course' | 'date' | 'seconds' | 'model' | 'riderMass' | 'bike'
 >;
 
 function uploadOf(kind: UploadKind, route: string, e: Ridden, recording: Recording): Upload {
-  const { id, course, date, seconds, model, riderMass, bikeMass, cda, crr } = e;
+  const { id, course, date, seconds, model, riderMass, bike } = e;
   return {
     kind,
     rideId: id,
@@ -26,9 +28,9 @@ function uploadOf(kind: UploadKind, route: string, e: Ridden, recording: Recordi
     seconds,
     model,
     riderMass,
-    bikeMass,
-    cda,
-    crr,
+    // the server has the figures of each bike itself (FR-34.8)
+    bike: bike ?? LEGACY_BIKE,
+    parVersion: PAR_VERSION,
     power: recording.power,
     heartRate: recording.heartRate,
   };
@@ -81,7 +83,8 @@ export function localRaces(
   tests: readonly LocalRace[] = [],
 ): LocalRace[] {
   const races = board.flatMap((e) =>
-    e.recording
+    // a race from before bike types no longer ranks, and the server would not take it
+    e.recording && e.bike && e.bike !== LEGACY_BIKE
       ? [{ id: e.id, name: e.name, upload: uploadOf('race', e.route, e, e.recording) }]
       : [],
   );

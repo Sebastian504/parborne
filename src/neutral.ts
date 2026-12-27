@@ -3,6 +3,7 @@
  * fixed time. They belong to the road, not to the rider. Pure and free of browser APIs, so that the
  * server can run it.
  */
+import { bodyOf } from './bikes.ts';
 import { roadForce, type Body } from './physics.ts';
 import { headwindAt, type Route } from './route.ts';
 
@@ -10,7 +11,7 @@ import { headwindAt, type Route } from './route.ts';
  * The rider that finds the zones: 75 kg on the normal bike. These are constants of the feature, so
  * that a rider's setup or bike does not move the zones.
  */
-export const REFERENCE_BODY: Body = { massKg: 75 + 8, cda: 0.32, crr: 0.004 };
+export const REFERENCE_BODY: Body = bodyOf(75, 'normal');
 /** Where the reference rider would hold more than this, coasting, the road is neutralized, m/s */
 export const NEUTRAL_SPEED_MPS = 40 / 3.6;
 /** Stretches no further apart than this are one, m */

@@ -2,6 +2,7 @@
  * Route races (FR-25): the course of a route, the race clock and trace, whether a ride counts,
  * the ranking, and the ghost. Pure: no I/O and no clock of its own.
  */
+import type { BikeId } from './bikes.ts';
 import { neutralZones } from './neutral.ts';
 import { SPEED_MODEL_VERSION } from './physics.ts';
 import type { Route } from './route.ts';
@@ -26,6 +27,8 @@ export interface RaceEntry {
   /** Bluetooth names, in the order they were used */
   trainers: string[];
   riderMass: number;
+  /** Absent for a time from before bike types */
+  bike?: BikeId;
   bikeMass: number;
   cda: number;
   crr: number;

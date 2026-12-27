@@ -20,6 +20,9 @@ export function loadSettings(): Settings {
     delete (s as unknown as Record<string, unknown>).wheelCircumference;
     delete (s as unknown as Record<string, unknown>).gearingMode;
     delete (s as unknown as Record<string, unknown>).fitSubSport;
+    delete (s as unknown as Record<string, unknown>).bikeMass;
+    delete (s as unknown as Record<string, unknown>).cda;
+    delete (s as unknown as Record<string, unknown>).crr;
     if (s.gearing !== 'virtual' && s.gearing !== 'physical') s.gearing = DEFAULT_SETTINGS.gearing;
     if (!isGearPreset(s.gearPreset)) s.gearPreset = DEFAULT_SETTINGS.gearPreset;
     return s;

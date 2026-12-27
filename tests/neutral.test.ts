@@ -8,7 +8,7 @@ import { buildFit, totals } from '../src/fit';
 import { fillZones } from '../src/fitFill';
 import { neutralZones, zoneSeconds } from '../src/neutral';
 import { parOf, steadyRide, totalOf } from '../src/par';
-import { bodyOf } from '../src/physics';
+import { bodyOf } from '../src/bikes';
 import { courseOf } from '../src/race';
 import { MemoryRaceStore } from '../src/raceStore';
 import { roadPoints } from '../src/rideImage';
@@ -117,7 +117,7 @@ describe('which stretches are neutralized (FR-33.1)', () => {
 });
 
 describe('times (FR-33.3)', () => {
-  const body = bodyOf(DEFAULT_SETTINGS);
+  const body = bodyOf(DEFAULT_SETTINGS.riderMass);
 
   it('lets par pass over a zone in no time and at the same speed', () => {
     const r = hilly();
@@ -270,7 +270,7 @@ describe('the fast-forward (FR-33.2)', () => {
     expect(c.routeComplete).toBe(false);
     await finish(c);
     const ride = c.recorder.ride!;
-    expect(timeFromPower(r, powers(ride), bodyOf(DEFAULT_SETTINGS))).toBeCloseTo(
+    expect(timeFromPower(r, powers(ride), bodyOf(DEFAULT_SETTINGS.riderMass))).toBeCloseTo(
       raceOf(c).seconds!,
       0,
     );
@@ -290,7 +290,7 @@ async function ridden() {
 describe('the server check (FR-33.7)', () => {
   it('has the time of the app within 0.5 %', async () => {
     const { ride, r, race } = await ridden();
-    const seconds = timeFromPower(r, powers(ride), bodyOf(DEFAULT_SETTINGS))!;
+    const seconds = timeFromPower(r, powers(ride), bodyOf(DEFAULT_SETTINGS.riderMass))!;
     expect(Math.abs(seconds - race.seconds!) / race.seconds!).toBeLessThan(0.005);
   });
 });

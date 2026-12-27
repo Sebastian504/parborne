@@ -1,3 +1,4 @@
+import { BIKES } from './bikes';
 import { G, cwOf, simulationParams, type InclinationRange } from './gearing';
 import type { Settings } from './types';
 
@@ -132,11 +133,13 @@ export function toCsv(
   gradient = 0,
   date = new Date(),
 ): string {
+  // it is always ridden on the normal bike (FR-34)
+  const bike = BIKES.normal;
   const meta =
     `# calibration ${date.toISOString()} gradient=${(gradient * 100).toFixed(1)}% ` +
-    `trainerMass=${settings.trainerMass} riderMass=${settings.riderMass} bikeMass=${settings.bikeMass} ` +
-    `chainring=${settings.chainring} cog=${settings.cog} crr=${settings.crr} ` +
-    `cda=${settings.cda} cw=${cwOf(settings.cda).toFixed(3)}`;
+    `trainerMass=${settings.trainerMass} riderMass=${settings.riderMass} bike=normal bikeMass=${bike.massKg} ` +
+    `chainring=${settings.chainring} cog=${settings.cog} crr=${bike.crr} ` +
+    `cda=${bike.cda} cw=${cwOf(bike.cda).toFixed(3)}`;
   const header =
     'gear,ratio,k,power_w,power_at_target_cadence_w,cadence_rpm,real_speed_kmh,delta_pct,predicted_w,measured_over_predicted,limited,valid';
   const rows = results.map((r) =>

@@ -25,13 +25,6 @@ export interface Body {
   crr: number;
 }
 
-export const bodyOf = (s: {
-  riderMass: number;
-  bikeMass: number;
-  cda: number;
-  crr: number;
-}): Body => ({ massKg: s.riderMass + s.bikeMass, cda: s.cda, crr: s.crr });
-
 /** Air resistance in N at road speed `v` with headwind `w` (negative from behind), both m/s */
 export function airForce(cw: number, v: number, w = 0): number {
   return cw * (v + w) * Math.abs(v + w);

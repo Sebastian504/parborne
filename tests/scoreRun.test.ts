@@ -4,7 +4,7 @@ import { MockTrainer } from '../src/ble/mock';
 import { MemoryBoardStore } from '../src/boardStore';
 import { Controller } from '../src/controller';
 import { parOf, steadyRide, totalOf } from '../src/par';
-import { bodyOf } from '../src/physics';
+import { bodyOf } from '../src/bikes';
 import { ProfileStore } from '../src/powerProfile';
 import { summarizeRide } from '../src/rideSummary';
 import { parseRouteText } from '../src/route';
@@ -26,7 +26,7 @@ const route = (file: string) => {
   return r.value.route;
 };
 const tokyo = route('Tokyo');
-const body = bodyOf(DEFAULT_SETTINGS);
+const body = bodyOf(DEFAULT_SETTINGS.riderMass);
 const ABILITY = { cp: 200, wprime: 15 };
 const par = parOf(tokyo, ABILITY, body);
 const PAR_W = Math.round(par.power);

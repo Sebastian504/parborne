@@ -15,11 +15,12 @@ import {
   type Ability,
   type Effort,
 } from './ability';
+import { bodyOf, isBikeId, LEGACY_BIKE, type BikeId } from './bikes';
 import { bandOf } from './powerProfile';
 import { RACE_COURSES } from './courses';
 import { finishOf, jumpFrom, neutralZones, zoneAt } from './neutral';
 import { equivalentPower, PAR_VERSION, parOf } from './par';
-import { bodyOf, ride, SPEED_MODEL_VERSION } from './physics';
+import { ride, SPEED_MODEL_VERSION, type Body } from './physics';
 import { courseOf } from './race';
 import { gradientAt, headwindAt, type Route } from './route';
 import { scoreOf, shareOf, unofficialOf } from './score';
@@ -43,9 +44,10 @@ export interface Upload {
   course?: string;
   model?: number;
   riderMass?: number;
-  bikeMass?: number;
-  cda?: number;
-  crr?: number;
+  /** `old-standard` for a calibration race from before bike types; a test effort has none */
+  bike?: BikeId;
+  /** The par formula of the app that sends it; a test effort needs none */
+  parVersion?: number;
   power: (number | null)[];
   /** Absent without the rider's consent */
   heartRate?: (number | null)[];
@@ -89,14 +91,17 @@ export function invalid(u: Partial<Upload> | null, now: number): string | undefi
   if (u.model !== SPEED_MODEL_VERSION) {
     return 'The race was ridden with another version of the speed model. Update the app.';
   }
+  if (u.parVersion !== PAR_VERSION) {
+    return 'Par has changed since this version of the app. Update the app.';
+  }
   const sound =
     typeof u.course === 'string' &&
     day &&
     within(u.seconds, 30, MAX_SECONDS) &&
     within(u.riderMass, 30, 200) &&
-    within(u.bikeMass, 3, 40) &&
-    within(u.cda, 0.15, 0.8) &&
-    within(u.crr, 0.001, 0.02) &&
+    isBikeId(u.bike) &&
+    // only a calibration race can be on the bike of earlier rides: it is not scored
+    (u.bike !== LEGACY_BIKE || u.kind !== 'race') &&
     series(u.power, 2500) &&
     heart;
   return sound ? undefined : bad;
@@ -117,7 +122,7 @@ export interface Replay {
 export function replay(
   route: Route,
   power: readonly (number | null)[],
-  body: ReturnType<typeof bodyOf>,
+  body: Body,
 ): Replay | undefined {
   const zones = neutralZones(route);
   const finish = finishOf(route);
@@ -147,7 +152,7 @@ export function replay(
 export const timeFromPower = (
   route: Route,
   power: readonly (number | null)[],
-  body: ReturnType<typeof bodyOf>,
+  body: Body,
 ): number | undefined => replay(route, power, body)?.seconds;
 
 /** One earlier upload, as far as the ability needs it */
@@ -241,7 +246,7 @@ export function judge(u: Upload, route: Route, past: readonly Past[]): Verdict {
   if (courseOf(route) !== u.course) {
     return { ok: false, error: 'The course has changed since this race. Update the app.' };
   }
-  const body = bodyOf(u as Required<Upload>);
+  const body = bodyOf(u.riderMass!, u.bike);
   const ridden = replay(route, u.power, body);
   const seconds = ridden?.seconds;
   if (seconds === undefined || Math.abs(seconds - u.seconds) > u.seconds * TIME_TOLERANCE) {
@@ -258,7 +263,8 @@ export function judge(u: Upload, route: Route, past: readonly Past[]): Verdict {
   if (u.kind !== 'race' || !a?.measured) return verdict;
   const state = stateOf(a, u.date);
   const values = valuesAt(a, u.date);
-  const par = parOf(route, values, body).seconds;
+  // par is always that of the normal bike; the equivalent power is of the bike ridden (FR-34.5)
+  const par = parOf(route, values, bodyOf(u.riderMass!)).seconds;
   const equivalent = equivalentPower(route, seconds, body);
   const share = shareOf(equivalent, values, seconds);
   const unofficial = unofficialOf(state === 'provisional' ? 'provisional' : 'measured', share);

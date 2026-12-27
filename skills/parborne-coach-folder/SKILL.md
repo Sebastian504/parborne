@@ -160,7 +160,7 @@ Long or steep descents are **neutral zones**: where a 75 kg rider on an 8 kg bik
 
 The app's route list shows an estimated ride time for every route when the rider has a threshold power. Use it to judge whether a route fits the time the rider has. `library.json` does not carry the time yet, so compute a rough check yourself from `profile.json` and a route's length and ascent, and tell the rider it is a planning aid.
 
-- **What it is.** The time for one steady power held on the whole route, as moving time. Pauses and skipped distance are not counted. A neutral zone counts with its fixed time, and its road is not ridden. The power is the rider's threshold power times an effort: Easy 60 %, Steady 75 % (the default), Hard 90 %. The app solves `P = v · (m · g · (s · d + crr) + ½ · 1.2 · CdA · (v + w) · |v + w|)` for the speed `v` on every 25 m of the route, with `m` the rider's plus the bike's mass, `s` the gradient, `d` the difficulty (10 to 100 %), `w` the headwind (negative from behind), and the rider's `crr` and `CdA`. Speed is limited to 70 km/h and is never below 3 km/h. The gear does not change the result, and the ride itself uses the same model.
+- **What it is.** The time for one steady power held on the whole route, as moving time. Pauses and skipped distance are not counted. A neutral zone counts with its fixed time, and its road is not ridden. The power is the rider's threshold power times an effort: Easy 60 %, Steady 75 % (the default), Hard 90 %. The app solves `P = v · (m · g · (s · d + crr) + ½ · 1.2 · CdA · (v + w) · |v + w|)` for the speed `v` on every 25 m of the route, with `m` the rider's plus the normal bike's mass of 8 kg, `s` the gradient, `d` the difficulty (10 to 100 %), `w` the headwind (negative from behind), `crr` 0.004, and `CdA` 0.32. Speed is limited to 70 km/h and is never below 3 km/h. The gear does not change the result, and the ride itself uses the same model with the bike the rider chooses before it: `normal` (8 kg, CdA 0.32, crr 0.004), `tt` (10 kg, 0.28, 0.004), `climb` (6 kg, 0.42, 0.004), or `omafiets` (19 kg, 0.55, 0.008, one gear). Which is faster is the rider's judgement. `old-standard` (10 kg, 0.32, 0.004) stands for rides from before the choice. A summary names it in `setup.bike`.
 - **The facts it uses.** For each route the app keeps the length, ascent, descent, the average gradient (ascent divided by length), and the route's length at each gradient in bands of 0.5 %.
 - **By hand, as a rough check.** With only length and ascent, take the average gradient `s = ascent ÷ length`, solve the equation above for `v` at the steady power, and divide the length by `v`. At 225 W and 85 kg of rider and bike, a flat road gives about 36 km/h, 3 % about 23 km/h, 5 % about 16 km/h, 7 % about 13 km/h, and 10 % about 9 km/h. These are calm figures: a route with a `wind` takes longer on a windy loop, and longer or shorter on a one-way route depending on its direction. This is rough: a route that climbs and then descends takes longer than its average gradient says, because the descent cannot make up the time.
 - **Judge it.** A rider whose real sustainable power is below the threshold power in `profile.json` will take longer. A Hard effort is hard to hold for more than an hour, and a long route at Hard will take longer than estimated.
@@ -288,7 +288,8 @@ Read `rides/<name>.json` first. Open the `.csv` only when you need the second-by
     "chainringTeeth": 34,
     "cogTeeth": 14,
     "riderMassKg": 78,
-    "bikeMassKg": 9,
+    "bike": "normal",
+    "bikeMassKg": 8,
     "gearPreset": "default"
   },
   "zones": {
@@ -358,7 +359,6 @@ Do not try to parse the `.fit` file. The summary and the CSV contain everything 
   },
   "heartRateZones": { "upToPctMax": [65, 81, 89, 97], "upToBpm": [119, 148, 163, 178] },
   "riderMassKg": 78,
-  "bikeMassKg": 9,
   "gearing": "virtual",
   "chainringTeeth": 34,
   "cogTeeth": 14,

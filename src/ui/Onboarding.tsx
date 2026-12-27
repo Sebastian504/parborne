@@ -1,7 +1,7 @@
 import { useState } from 'preact/hooks';
 import type { Gearing, Settings } from '../types';
 
-type Key = 'chainring' | 'cog' | 'riderMass' | 'bikeMass';
+type Key = 'chainring' | 'cog' | 'riderMass';
 
 const FIELDS: { key: Key; label: string; hint: string; step: number }[] = [
   {
@@ -17,12 +17,6 @@ const FIELDS: { key: Key; label: string; hint: string; step: number }[] = [
     step: 1,
   },
   { key: 'riderMass', label: 'Your weight (kg)', hint: 'Without the bike.', step: 0.5 },
-  {
-    key: 'bikeMass',
-    label: 'Bike weight (kg)',
-    hint: 'About 8 to 12 kg for most bikes.',
-    step: 0.5,
-  },
 ];
 
 const GEARINGS: { value: Gearing; label: string; text: string }[] = [
@@ -55,7 +49,7 @@ export function Onboarding(props: {
   const [gearing, setGearing] = useState<Gearing | undefined>(
     props.chosen ? props.settings.gearing : undefined,
   );
-  const fields = gearing === 'physical' ? FIELDS.filter((f) => f.key.endsWith('Mass')) : FIELDS;
+  const fields = gearing === 'physical' ? FIELDS.filter((f) => f.key === 'riderMass') : FIELDS;
   const valid = !!gearing && fields.every((f) => Number.isFinite(s[f.key]) && s[f.key] > 0);
 
   return (

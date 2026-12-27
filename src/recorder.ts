@@ -56,7 +56,7 @@ export class Recorder {
     now = Date.now(),
     workout?: RideWorkout,
     route?: RideRoute,
-    extra?: Pick<Ride, 'ability' | 'calibration' | 'scored' | 'gearPreset'>,
+    extra?: Pick<Ride, 'ability' | 'calibration' | 'scored' | 'gearPreset' | 'bike' | 'omaRatio'>,
   ): void {
     if (this.status === 'running' || this.status === 'paused') return;
     this.skewMs = 0;
@@ -72,6 +72,8 @@ export class Recorder {
       ...(extra?.calibration ? { calibration: extra.calibration } : {}),
       ...(extra?.scored ? { scored: extra.scored } : {}),
       ...(extra?.gearPreset ? { gearPreset: extra.gearPreset } : {}),
+      bike: extra?.bike ?? 'normal',
+      ...(extra?.omaRatio !== undefined ? { omaRatio: extra.omaRatio } : {}),
       ...(this.getZones ? { zones: this.getZones() } : {}),
       ...(this.getSettings().gearing === 'physical' ? { gearing: 'physical' as const } : {}),
     };

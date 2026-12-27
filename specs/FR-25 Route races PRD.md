@@ -61,7 +61,7 @@ A table belongs to a **course**: a fingerprint of the route's elevation, coordin
 
 Each entry also carries the version of the speed model. FR-24 did not give the model a version number, so this feature adds one, starting at 1. If the model ever changes in a way that changes times, only entries of the current version are ranked, and the older ones are listed below as earlier times.
 
-Changes of mass, CdA, or crr do **not** start a new table. Each entry shows the values it was ridden with.
+Changes of mass or bike ([FR-34](FR-34%20Bike%20types%20PRD.md)) do **not** start a new table. Each entry shows its bike and the values it was ridden with.
 
 ## The table
 

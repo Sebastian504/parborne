@@ -1,5 +1,6 @@
 /** The times of a course: the table, the best time, and the result of a ride (FR-25.5) */
 import { useEffect, useState } from 'preact/hooks';
+import { bikeName } from '../bikes';
 import type { Controller } from '../controller';
 import {
   courseOf,
@@ -75,13 +76,15 @@ function Row(props: {
   const [open, setOpen] = useState(false);
   const s = c.settings;
   const connected = c.status.trainer === 'connected' ? c.trainer?.deviceName : undefined;
-  const setup =
-    e.riderMass !== s.riderMass || e.bikeMass !== s.bikeMass || e.cda !== s.cda || e.crr !== s.crr;
+  // the bike is a choice for each ride, not a setting
+  const setup = e.riderMass !== s.riderMass;
   const trainer = !!connected && e.trainers.some((n) => n !== connected);
   const power = e.power === undefined ? '—' : `${e.power} W`;
   const wkg = e.power === undefined || !e.riderMass ? '—' : (e.power / e.riderMass).toFixed(2);
   const heart = e.heartRate === undefined ? '—' : String(e.heartRate);
+  // a time from before bike types has figures of its own
   const setupText = `${e.riderMass} + ${e.bikeMass} kg · CdA ${e.cda} · crr ${e.crr}`;
+  const bike = bikeName(e.bike);
   const name = e.trainers.join(', ') || '—';
   const mark = [setup && 'another setup', trainer && 'another trainer'].filter(Boolean).join(', ');
   const date = day(e.date);
@@ -118,6 +121,7 @@ function Row(props: {
           )}
         </td>
         <td>{date}</td>
+        <td>{bike}</td>
         <td class="more">{power}</td>
         <td>{wkg}</td>
         <td class="more">{heart}</td>
@@ -133,7 +137,7 @@ function Row(props: {
       </tr>
       {open && (
         <tr class="details">
-          <td colSpan={4}>
+          <td colSpan={5}>
             <dl>
               <dt>Power</dt>
               <dd>{power}</dd>
@@ -190,6 +194,7 @@ function Table(props: {
           </th>
           <th scope="col">Time</th>
           <th scope="col">Date</th>
+          <th scope="col">Bike</th>
           <th scope="col" class="more">
             Power
           </th>

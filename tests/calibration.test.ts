@@ -36,7 +36,7 @@ describe('calibration maths', () => {
 
   it('predicts power from the simulation the way the trainer applies it', () => {
     // k = 1 (28/14 = gear 12), m = M: power = (M g crr + cw v^2) v at 0 %
-    const settings = { ...DEFAULT_SETTINGS, chainring: 28, cog: 14, riderMass: 65, bikeMass: 10 };
+    const settings = { ...DEFAULT_SETTINGS, chainring: 28, cog: 14, riderMass: 67 };
     const v = 5;
     const expected = (75 * 9.80665 * 0.004 + 0.192 * v * v) * v;
     expect(predictedPower(settings, 12, v, { minPct: -10, maxPct: 20 })).toBeCloseTo(expected, 3);

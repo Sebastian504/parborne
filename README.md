@@ -133,7 +133,7 @@ Choose **Route** on the home screen to ride a real road from a GPX file (or a ro
 F(v) = m · g · (s · d + crr) + ½ · 1.2 · CdA · (v + w) · |v + w|
 ```
 
-where `v` is the speed over the road, `m` your mass plus the bike's, `s` the gradient, `d` the difficulty, `w` the headwind (negative from behind), and `crr` and `CdA` come from the settings. So the time depends on your power, the road, and the wind, and not on the gear or on how much resistance the trainer manages to give. Speed builds up and carries over a crest. It is never below 0 or above 70 km/h, stops when the trainer sends no power, and starts from 0 after a pause or a reload. Free rides and workouts keep the trainer's wheel speed times the gear factor.
+where `v` is the speed over the road, `m` your mass plus the [bike](#bikes)'s, `s` the gradient, `d` the difficulty, `w` the headwind (negative from behind), and `crr` and `CdA` are the bike's. So the time depends on your power, the road, and the wind, and not on the gear or on how much resistance the trainer manages to give. Speed builds up and carries over a crest. It is never below 0 or above 70 km/h, stops when the trainer sends no power, and starts from 0 after a pause or a reload. Free rides and workouts keep the trainer's wheel speed times the gear factor.
 
 **Wind.** A route can have one wind, the same on every ride of it, read from its GPX file. It is an extension on `<trk>` (or `<rte>`): the direction it comes from in degrees (0 to less than 360, clockwise from north) and the speed in metres per second (0 to 25):
 
@@ -197,16 +197,29 @@ The first-run questions ask which one you want, and you can change it in **☰ �
 
 **☰ → Settings** opens the settings, saved in localStorage:
 
-| Setting                    | Meaning                                                          |
-| -------------------------- | ---------------------------------------------------------------- |
-| Gears                      | Virtual gears (default) or physical gears. Locked during a ride. |
-| Chainring, cog             | The real bike, with virtual gears. Defaults 34 × 14.             |
-| Rider, bike mass, CdA, Crr | The virtual road: defaults 75 kg, 10 kg, 0.32 m², 0.004.         |
-| Trainer mass               | Kept per trainer: see [Trainer profiles](#trainer-profiles).     |
-| Graph window               | 1, 3, 5 or 10 minutes for the tile graphs.                       |
-| Auto-pause                 | On by default.                                                   |
-| Reminders before a ride    | Fan, water, towel, food, and power. On by default.               |
-| Ghost                      | Race the fastest time of a route. On by default.                 |
+| Setting                 | Meaning                                                          |
+| ----------------------- | ---------------------------------------------------------------- |
+| Gears                   | Virtual gears (default) or physical gears. Locked during a ride. |
+| Chainring, cog          | The real bike, with virtual gears. Defaults 34 × 14.             |
+| Rider mass              | Default 75 kg. The bike is [chosen for each ride](#bikes).       |
+| Trainer mass            | Kept per trainer: see [Trainer profiles](#trainer-profiles).     |
+| Graph window            | 1, 3, 5 or 10 minutes for the tile graphs.                       |
+| Auto-pause              | On by default.                                                   |
+| Reminders before a ride | Fan, water, towel, food, and power. On by default.               |
+| Ghost                   | Race the fastest time of a route. On by default.                 |
+
+## Bikes
+
+Before a route or a scored race you choose a bike. Which is faster on that road is for you to judge: the app does not say. Times, reminders, and par are always those of the normal bike, so a good choice gives a better score.
+
+| Bike       | Weight | CdA  | Crr   |
+| ---------- | ------ | ---- | ----- |
+| Normal     | 8 kg   | 0.32 | 0.004 |
+| TT         | 10 kg  | 0.28 | 0.004 |
+| Hill-climb | 6 kg   | 0.42 | 0.004 |
+| Omafiets   | 19 kg  | 0.55 | 0.008 |
+
+The omafiets has one gear, chosen for the course: the one that turns at 60 rpm at your average speed there. Free rides, workouts, and calibration races are on the normal bike. Rides from before bike types count as on the **old standard** (10 kg, 0.32, 0.004), which cannot be chosen. The list is in `src/bikes.ts`, which the server uses too.
 
 ## Trainer profiles
 

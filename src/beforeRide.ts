@@ -2,10 +2,12 @@
  * Before you ride (FR-32): what to have ready, and whether the gearing is too hard for the route.
  * Pure: no I/O and no clock.
  */
+import { BIKE_CHOICES, bodyOf, type BikeId } from './bikes';
 import { GEAR_PRESETS, gearTable, type GearPreset } from './gearing';
+import { nearestGear, omaRatio, WHEEL_M, type RealGear } from './omafiets';
 import { steadySpeed, type Body } from './physics';
 import { headwindAt, type Route } from './route';
-import type { Gearing } from './types';
+import type { Gearing, Settings } from './types';
 import type { ResolvedWorkout } from './workout';
 
 /** The ride about to be loaded */
@@ -23,6 +25,8 @@ export interface Outlook {
   difficulty?: number;
   /** The rider's steady power for the ride, W */
   power?: number;
+  /** A route or a scored race: the rider picks a bike (FR-34.2) */
+  choose?: boolean;
 }
 
 export const REMINDERS = [
@@ -47,7 +51,7 @@ export function reminders(seconds: number | undefined, charging: boolean | undef
 
 export const STEEPEST_M = 500;
 export const WARN_RPM = 60;
-export const WHEEL_M = 2.1;
+export { WHEEL_M };
 /** With physical gears the cassette is unknown: warn below this ratio (easier than 34×28) */
 export const PHYSICAL_RATIO = 1.2;
 export const EXAMPLE_CHAINRING = 34;
@@ -119,4 +123,43 @@ export function gearingAdvice(
     ...(easier ? { easier } : {}),
     bailOut: !easier || lowest(easier) > needed,
   };
+}
+
+/** What the gearing means on one bike */
+export interface BikeGearing {
+  /** On the steepest 500 m, m/s; absent when it cannot be told */
+  speed?: number;
+  advice?: GearingAdvice;
+  /** The omafiets (FR-34.6): the cadence when it is low, and with physical gears the gear to keep */
+  one?: { cadence?: number; keep?: RealGear };
+}
+
+type Rider = Pick<Settings, 'riderMass' | 'gearing' | 'gearPreset'>;
+
+export function gearingFor(o: Outlook, rider: Rider, bike: BikeId = 'normal'): BikeGearing {
+  const { route, power } = o;
+  if (!route) return {};
+  const difficulty = o.difficulty ?? 100;
+  const speed =
+    power === undefined
+      ? undefined
+      : climbingSpeed(route, difficulty, power, bodyOf(rider.riderMass, bike));
+  const known = speed === undefined ? {} : { speed };
+  if (bike !== 'omafiets') {
+    const advice =
+      speed === undefined ? undefined : gearingAdvice(speed, rider.gearing, rider.gearPreset);
+    return { ...known, ...(advice ? { advice } : {}) };
+  }
+  const ratio = omaRatio(route, difficulty, power, rider.riderMass);
+  const keep = rider.gearing === 'physical' ? nearestGear(ratio) : undefined;
+  const cadence =
+    speed === undefined ? undefined : cadenceAt(speed, keep ? keep.chainring / keep.cog : ratio);
+  const low = cadence !== undefined && cadence < WARN_RPM;
+  return { ...known, one: { ...(low ? { cadence } : {}), ...(keep ? { keep } : {}) } };
+}
+
+/** The gearing on every bike that can be chosen, or on the normal one */
+export function gearingByBike(o: Outlook, rider: Rider): Partial<Record<BikeId, BikeGearing>> {
+  const bikes: readonly BikeId[] = o.choose ? BIKE_CHOICES : ['normal'];
+  return Object.fromEntries(bikes.map((b) => [b, gearingFor(o, rider, b)]));
 }

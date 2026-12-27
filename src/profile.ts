@@ -55,7 +55,6 @@ export function buildProfile(
       ...(settings.maxHr ? { upToBpm: boundaries(settings.maxHr, settings.zones.hr) } : {}),
     },
     riderMassKg: settings.riderMass,
-    bikeMassKg: settings.bikeMass,
     gearing: settings.gearing,
     ...(settings.gearing === 'physical'
       ? {}

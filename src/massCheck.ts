@@ -1,6 +1,6 @@
+import type { Body } from './physics.ts';
 import { cwOf, G } from './gearing.ts';
 import { airForce } from './physics.ts';
-import type { Settings } from './types.ts';
 
 /** Pure. A plausibility check on the resistance: which mass do the last seconds of riding fit? */
 
@@ -44,9 +44,9 @@ export class MassCheck {
    * height climbed (rolling resistance counts like extra height). Undefined until the window is
    * full and steep enough to tell.
    */
-  estimate(settings: Pick<Settings, 'cda' | 'crr'>): number | undefined {
+  estimate(bike: Pick<Body, 'cda' | 'crr'>): number | undefined {
     if (this.window.length < WINDOW_S) return undefined;
-    const cw = cwOf(settings.cda);
+    const cw = cwOf(bike.cda);
     let work = 0;
     let drag = 0;
     let climbed = 0;
@@ -58,7 +58,7 @@ export class MassCheck {
       distance += speed;
     }
     if (distance <= 0 || climbed / distance < MIN_GRADIENT) return undefined;
-    return (work - drag) / (G * (climbed + settings.crr * distance));
+    return (work - drag) / (G * (climbed + bike.crr * distance));
   }
 }
 

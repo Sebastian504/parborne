@@ -182,7 +182,7 @@ describe('gradient sent to the trainer (FR-24.6)', () => {
   // k = 1 (28/14 is gear 12), m = M = 75 kg, v = 8 m/s, 2 %:
   // road = 75 g 0.024 = 17.652 N; air = 0.192 (8 + w)|8 + w|
   // gradient = (road + air) / (75 g) - 0.004
-  const settings = { ...DEFAULT_SETTINGS, chainring: 28, cog: 14, riderMass: 65, bikeMass: 10 };
+  const settings = { ...DEFAULT_SETTINGS, chainring: 28, cog: 14, riderMass: 67 };
   it.each([
     [0, 3.6706],
     [5, 6.4113],

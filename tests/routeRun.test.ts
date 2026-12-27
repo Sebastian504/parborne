@@ -362,7 +362,7 @@ describe('checks on the resistance during a ride', () => {
 
   it('warns and logs when the trainer is held far below the road', async () => {
     const c = await climb(2.7);
-    expect(c.massWarning?.text).toMatch(/your settings say 85 kg/);
+    expect(c.massWarning?.text).toMatch(/your weight and the bike make 83 kg/);
     expect(c.sessionLog.some((l) => /resistance limited: wanted .* sent 2\.7 %/.test(l))).toBe(
       true,
     );

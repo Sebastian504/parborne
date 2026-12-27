@@ -2,6 +2,13 @@
 
 Each heading is a MINOR version, which comes with a new feature (and its PRD in `specs/`). The version is MAJOR.MINOR.REVISION; the revision rises with every update, starts again at 0 with each new minor version, and is not listed here. See `CLAUDE.md` for the rules. Newest first.
 
+## 0.26: Bike types
+
+- **Choose your bike.** Before a route or a race, take the normal bike, a TT bike, a hill-climb bike, or grandma’s omafiets. Which is faster on that road is for you to judge. Times, reminders, and par stay those of the normal bike, so a good choice gives a better score.
+- The omafiets has one gear, chosen for the course.
+- **Bike weight, CdA, and rolling resistance are no longer settings.** The normal bike is 8 kg, 2 kg lighter than before, so par is faster on climbs.
+- Because of that, scores from before are kept but no longer rank, and the global boards start afresh. Your tables of route times stay.
+
 ## 0.25: Neutralized descents
 
 - **Long and steep descents no longer drag on.** They are now **neutral zones**, grey and hatched on the profile and the map: the trainer goes flat, and they pass in 20 to 90 seconds. Pedal or rest. A warning comes 200 m before.

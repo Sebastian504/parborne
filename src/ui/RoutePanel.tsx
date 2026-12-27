@@ -137,7 +137,7 @@ export function RoutePanel(props: Props) {
   const params = timeParams(settings, ftp, effort, c.difficulty);
   const estimate = useMemo(
     () => (params ? makeEstimator(params) : undefined),
-    [params?.massKg, params?.cda, params?.crr, params?.power, params?.difficulty],
+    [params?.massKg, params?.power, params?.difficulty],
   );
 
   const items = useMemo<RouteItem[]>(() => {

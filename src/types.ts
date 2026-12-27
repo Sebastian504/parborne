@@ -1,3 +1,4 @@
+import type { BikeId } from './bikes';
 import type { FieldSize } from './fieldLayout';
 import { defaultFields, type FieldPref } from './fields';
 import type { GearPreset } from './gearing';
@@ -49,9 +50,6 @@ export interface Settings {
   chainring: number;
   cog: number;
   riderMass: number;
-  bikeMass: number;
-  cda: number;
-  crr: number;
   trainerMass: number;
   gearPreset: GearPreset;
   autoPause: boolean;
@@ -80,9 +78,6 @@ export const DEFAULT_SETTINGS: Settings = {
   chainring: 34,
   cog: 14,
   riderMass: 75,
-  bikeMass: 10,
-  cda: 0.32,
-  crr: 0.004,
   trainerMass: 75,
   gearPreset: 'default',
   autoPause: true,
@@ -161,7 +156,7 @@ export interface RaceProgress {
   /** The entry raced as the ghost: the fastest at Start */
   ghost?: string;
   /** The rider, bike, and road values at the finish */
-  setup?: { riderMass: number; bikeMass: number; cda: number; crr: number };
+  setup?: { riderMass: number; bike?: BikeId; bikeMass: number; cda: number; crr: number };
   /** The rank at the finish, counting this ride */
   rank?: number;
 }
@@ -234,6 +229,10 @@ export interface Ride {
   scored?: RideScored;
   /** The gear preset of this ride only, chosen for an easier gearing (FR-32.4) */
   gearPreset?: GearPreset;
+  /** The bike ridden (FR-34.9); absent in rides from before bike types */
+  bike?: BikeId;
+  /** The ratio of the omafiets' one gear, set at Start (FR-34.6) */
+  omaRatio?: number;
   /** Only set for physical gears; absent means virtual gears */
   gearing?: 'physical';
 }

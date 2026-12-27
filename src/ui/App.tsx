@@ -15,6 +15,7 @@ import { CalibrationPanel } from './CalibrationPanel';
 import { TrainerTestPanel } from './TrainerTestPanel';
 import { Accounts, serverConfig } from '../account';
 import { AboutDialog } from './AboutDialog';
+import { gearName, nearestGear } from '../omafiets';
 import { BeforeRide, beforeRide, type BeforeRideContent } from './BeforeRide';
 import { AccountDialog } from './AccountDialog';
 import { BackupDialog } from './BackupDialog';
@@ -450,6 +451,8 @@ export function App({
   }, [c]);
 
   const physical = c.settings.gearing === 'physical';
+  /** The omafiets' one gear, as the nearest one of a real bike (FR-34.6) */
+  const one = c.state.oneGear && !c.ergActive ? nearestGear(c.state.omaRatio) : undefined;
   // the warm-up is a flat road, not the course
   const course = c.warmingUp ? undefined : c.route;
   const linkNotice = links.notice;
@@ -814,7 +817,13 @@ export function App({
               </button>
               <div class={`gear${live.bailOut && !c.ergActive ? ' bail' : ''}`}>
                 <div class="label">
-                  {c.ergActive ? 'Target W' : live.bailOut || physical ? 'Bail out' : 'Gear'}
+                  {c.ergActive
+                    ? 'Target W'
+                    : one
+                      ? 'One gear'
+                      : live.bailOut || physical
+                        ? 'Bail out'
+                        : 'Gear'}
                 </div>
                 <div
                   class={`gear-num${c.ergActive ? ' erg' : ''}`}
@@ -822,16 +831,20 @@ export function App({
                 >
                   {c.ergActive
                     ? num(c.currentTarget)
-                    : live.bailOut
-                      ? `B${live.bailOut}`
-                      : physical
-                        ? 'Off'
-                        : live.gear}
+                    : one
+                      ? physical
+                        ? gearName(one)
+                        : live.ratio.toFixed(2)
+                      : live.bailOut
+                        ? `B${live.bailOut}`
+                        : physical
+                          ? 'Off'
+                          : live.gear}
                 </div>
                 <span class="sr-only" role="status">
                   {live.bailOut ? `Bail-out gear ${live.bailOut}` : ''}
                 </span>
-                {(c.ergActive || !physical) && (
+                {(c.ergActive || (!physical && !one)) && (
                   <div class="ratio">
                     {c.ergActive
                       ? [
@@ -1004,10 +1017,11 @@ export function App({
                 setBefore(undefined);
                 before.back?.();
               }}
-              onContinue={(preset) => {
+              onContinue={(preset, bike) => {
                 setBefore(undefined);
                 before.go();
                 if (preset) c.useGearPreset(preset);
+                if (bike && bike !== 'normal') c.useBike(bike);
               }}
             />
           )}

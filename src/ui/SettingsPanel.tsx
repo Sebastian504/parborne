@@ -22,14 +22,7 @@ const PHYSICAL: NumField[] = [
   { key: 'chainring', label: 'Chainring teeth', step: 1 },
   { key: 'cog', label: 'Cog teeth', step: 1 },
 ];
-const PHYSICS: NumField[] = [
-  { key: 'riderMass', label: 'Rider mass (kg)', step: 0.5 },
-  { key: 'bikeMass', label: 'Bike mass (kg)', step: 0.5 },
-];
-const ADVANCED: NumField[] = [
-  { key: 'cda', label: 'CdA (m²)', step: 0.01 },
-  { key: 'crr', label: 'Rolling resistance', step: 0.0005 },
-];
+const PHYSICS: NumField[] = [{ key: 'riderMass', label: 'Rider mass (kg)', step: 0.5 }];
 /** Kept in the profile of the connected trainer (FR-26.6) */
 const TRAINER_MASS: NumField = {
   key: 'trainerMass',
@@ -37,12 +30,12 @@ const TRAINER_MASS: NumField = {
   step: 0.5,
   hint: 'The rider mass the trainer assumes when it turns gradient into resistance. Not your weight: that is rider mass. The trainer test measures it.',
 };
-const ALL = [...PHYSICAL, ...PHYSICS, ...ADVANCED, TRAINER_MASS];
+const ALL = [...PHYSICAL, ...PHYSICS, TRAINER_MASS];
 
 /** The settings each section's reset button restores */
 const SECTIONS = {
   physical: ['chainring', 'cog'],
-  virtual: ['gearPreset', 'riderMass', 'bikeMass', 'cda', 'crr'],
+  virtual: ['gearPreset', 'riderMass'],
   app: ['autoPause', 'reminders', 'ghost', 'bestGhost', 'mapBackground', 'historyWindowMin'],
 } as const satisfies Record<string, readonly (keyof Settings)[]>;
 
@@ -290,7 +283,7 @@ export function SettingsPanel(props: {
             <div class="set-col">
               <Section
                 title="Virtual ride"
-                hint="The bike and the road the trainer simulates."
+                hint="You and the road the trainer simulates. The bike is chosen before a route or a race."
                 onReset={() => reset('virtual')}
               >
                 {!physical && (
@@ -315,10 +308,6 @@ export function SettingsPanel(props: {
                 )}
                 <h4>Physics</h4>
                 {PHYSICS.map(number)}
-                <details>
-                  <summary>Advanced</summary>
-                  {ADVANCED.map(number)}
-                </details>
               </Section>
               <section class="set-section">
                 <header>

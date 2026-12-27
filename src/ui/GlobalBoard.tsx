@@ -2,6 +2,7 @@
 import { createContext } from 'preact';
 import { useContext, useRef, useState } from 'preact/hooks';
 import type { Accounts, BoardLine } from '../account';
+import { bikeName } from '../bikes';
 import { formatRaceTime } from '../race';
 import { formatScore } from '../score';
 
@@ -65,6 +66,7 @@ export function GlobalBoard({ courseId, course }: { courseId: string; course: st
                 <th scope="col">Rider</th>
                 <th scope="col">Score</th>
                 <th scope="col">Time</th>
+                <th scope="col">Bike</th>
                 <th scope="col">Threshold</th>
               </tr>
             </thead>
@@ -79,6 +81,7 @@ export function GlobalBoard({ courseId, course }: { courseId: string; course: st
                   <td>{l.name}</td>
                   <td>{formatScore(l.seconds, l.par)}</td>
                   <td>{formatRaceTime(l.seconds)}</td>
+                  <td>{bikeName(l.bike)}</td>
                   <td>
                     {Math.round(l.cp)} W{l.wkg !== undefined && ` · ${l.wkg.toFixed(2)} W/kg`}
                   </td>

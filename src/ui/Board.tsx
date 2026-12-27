@@ -1,5 +1,6 @@
 /** Your efforts on a race course, what a race gave, and race form (FR-29.5, FR-29.7) */
 import { useEffect, useState } from 'preact/hooks';
+import { bikeName } from '../bikes';
 import type { Controller } from '../controller';
 import { formatRaceTime, ordinal } from '../race';
 import {
@@ -61,6 +62,7 @@ export function BoardTable(props: { c: Controller; entries: BoardEntry[]; highli
             <th scope="col">Time</th>
             <th scope="col">Par</th>
             <th scope="col">Date</th>
+            <th scope="col">Bike</th>
             <th scope="col">Threshold</th>
             <th scope="col">
               <span class="sr-only">Delete</span>
@@ -79,6 +81,7 @@ export function BoardTable(props: { c: Controller; entries: BoardEntry[]; highli
               <td>{formatRaceTime(e.seconds)}</td>
               <td>{short(e.par)}</td>
               <td>{day(e.date)}</td>
+              <td>{bikeName(e.bike)}</td>
               <td>{e.cp} W</td>
               <td>
                 <button

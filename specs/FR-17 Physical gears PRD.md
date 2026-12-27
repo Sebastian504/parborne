@@ -50,7 +50,7 @@ The virtual gear factor is `k = 1`. With the existing formulas, where `m` is rid
 - Mode A: slope = `(m/M)·(s + crr) − crr`, `cw' = cw`, `crr' = crr`
 - Mode B: slope = `(m/M)·(s + crr) − crr + cw·v²/(M·g)`, `cw' = 0`, with `v` the real speed
 
-So the mass correction and the choice between modes A and B stay as they are (they describe the trainer, not the gearing), and `trainerMass`, `riderMass`, `bikeMass`, `cda`, and `crr` stay in Settings. Clamping to the trainer's inclination range works as before, and the "limited" indicator still shows when it applies.
+So the mass correction and the choice between modes A and B stay as they are (they describe the trainer, not the gearing), and `trainerMass` and `riderMass` stay in Settings. Bike mass, CdA, and crr are those of the bike ([FR-34](FR-34%20Bike%20types%20PRD.md)). Clamping to the trainer's inclination range works as before, and the "limited" indicator still shows when it applies.
 
 Virtual speed equals the trainer's reported speed, and distance is its integral, as with `k = 1` today. The app does not model speed from power.
 
@@ -73,7 +73,7 @@ In physical mode:
 ## Functional requirements
 
 1. **FR-17.1** Onboarding asks which gearing the rider uses: **Virtual gears** (the app shifts 24 gears, the bike stays in one gear) or **Physical gears** (you shift your bike, the app only simulates the road). There is no default selection, and the rider cannot finish onboarding without choosing. Each option has one plain sentence explaining it.
-2. **FR-17.2** In virtual mode, onboarding continues as today (chainring, cog, masses). In physical mode, it skips the chainring and cog steps and the "pick one gear and leave it there" text, and asks only for what physical mode needs (rider and bike mass).
+2. **FR-17.2** In virtual mode, onboarding continues as today (chainring, cog, rider mass). In physical mode, it skips the chainring and cog steps and the "pick one gear and leave it there" text, and asks only for what physical mode needs (rider mass).
 3. **FR-17.3** Settings has a **Gearing** selector (Virtual gears, Physical gears) at the top of the gearing section. Saved settings without the field read as virtual.
 4. **FR-17.4** In physical mode, the simulation sent to the trainer uses `k = 1` as described in "Simulation in physical mode". The mass correction, modes A and B, and the clamping are unchanged.
 5. **FR-17.5** In physical mode, no gear tile is present, and the Easier and Harder buttons and the arrow keys do not shift. During an ERG step they nudge the target power (FR-10). Changed by FR-32.6: outside ERG, the buttons, the arrow keys, and the handlebar shifter step between the bike's gear and the bail-out gears, in a small box, and the Shifter button is offered.

@@ -10,7 +10,8 @@ import {
 import { MockTrainer } from '../src/ble/mock';
 import { Controller } from '../src/controller';
 import { gearTable, simulationParams } from '../src/gearing';
-import { bodyOf, steadySpeed } from '../src/physics';
+import { bodyOf } from '../src/bikes';
+import { steadySpeed } from '../src/physics';
 import { samplesCsv, summarizeRide } from '../src/rideSummary';
 import { routeFromFile, type Route } from '../src/route';
 import { MemoryStore } from '../src/storage';
@@ -92,7 +93,7 @@ describe('reminders', () => {
 
 describe('gearing warning', () => {
   const route = makeRoute([...flat(1000, 0.02), ...flat(500, 0.1), ...flat(500, 0.01)]);
-  const body = bodyOf(DEFAULT_SETTINGS);
+  const body = bodyOf(DEFAULT_SETTINGS.riderMass);
 
   it('takes the steepest 500 m, eased by the difficulty', () => {
     expect(steepest(route, 100).slope).toBeCloseTo(0.1, 3);
@@ -147,7 +148,10 @@ describe('gearing warning', () => {
     c.profile.enter(200, 'tested');
     const outlook = c.rideOutlook(short);
     expect(outlook.seconds).toBeLessThan(300);
-    expect(beforeRide(outlook, c.settings, false)).toBeUndefined();
+    // a route always asks for the bike, a workout with nothing to say does not (FR-34.2)
+    expect(beforeRide(outlook, c.settings, false)).toMatchObject({ choose: true, list: [] });
+    const workout = { name: 'Short', seconds: 120 };
+    expect(beforeRide(workout, c.settings, true)).toBeUndefined();
     // without a threshold power the time is unknown, and there is no warning
     const unknown = (await rig()).c;
     localStorage.clear();
@@ -159,7 +163,7 @@ describe('gearing warning', () => {
     c.profile.enter(120, 'tested');
     const content = beforeRide(c.rideOutlook({ kind: 'route', route }), c.settings, false);
     expect(content?.list).toEqual([]);
-    expect(content?.advice).toBeDefined();
+    expect(content?.gearing.normal?.advice).toBeDefined();
   });
 });
 

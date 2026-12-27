@@ -10,7 +10,7 @@ import { airForce, roadForce, TOP_SPEED_MPS, type Body } from './physics.ts';
 import { gradientAt, headwindAt, type Route } from './route.ts';
 
 /** Raised when a change of the formula changes par: earlier scores then no longer rank */
-export const PAR_VERSION = 2;
+export const PAR_VERSION = 3;
 const TOLERANCE_S = 0.1;
 
 export interface Ability {
@@ -93,8 +93,8 @@ function speedAfter(body: Body, v0: number, power: number, s: Segment, ds: numbe
   return v1;
 }
 
-/** The course ridden from rest at a steady power, at 100 % difficulty */
-export function steadyRide(route: Route, power: number, body: Body): Timeline {
+/** The course ridden from rest at a steady power. `difficulty` is in percent. */
+export function steadyRide(route: Route, power: number, body: Body, difficulty = 100): Timeline {
   const times = [0];
   let v = 0;
   let t = 0;
@@ -103,7 +103,8 @@ export function steadyRide(route: Route, power: number, body: Body): Timeline {
   for (const s of segmentsOf(route)) {
     const ds = s.end - x;
     if (!s.neutral) {
-      const v1 = speedAfter(body, v, power, s, ds);
+      const at = difficulty === 100 ? s : { ...s, slope: (s.slope * difficulty) / 100 };
+      const v1 = speedAfter(body, v, power, at, ds);
       t += ds / Math.max(0.05, (v + v1) / 2);
       v = v1;
     }

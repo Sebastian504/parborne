@@ -1,3 +1,4 @@
+import { BIKES, LEGACY_BIKE } from './bikes';
 import { boundaries, timeInZone, type RideZones } from './zones';
 import { climbOf, fileBase, jumpsOf, totals } from './fit';
 
@@ -220,7 +221,9 @@ export function summarizeRide(ride: Ride, settings: Settings, opts: SummaryOptio
             gearPreset: ride.gearPreset ?? settings.gearPreset,
           }),
       riderMassKg: settings.riderMass,
-      bikeMassKg: settings.bikeMass,
+      // rides from before bike types were on the old standard (FR-34.9)
+      bike: ride.bike ?? LEGACY_BIKE,
+      bikeMassKg: BIKES[ride.bike ?? LEGACY_BIKE].massKg,
     },
     bailOutSeconds: ride.samples.filter((s) => s.bailOut).length,
     files: { fit: opts.fitFile, samplesCsv: opts.csvFile },

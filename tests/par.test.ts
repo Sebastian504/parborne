@@ -4,6 +4,7 @@ import { RACE_COURSES } from '../src/courses';
 import {
   convert,
   equivalentPower,
+  PAR_VERSION,
   parOf,
   parPower,
   positionAt,
@@ -11,7 +12,7 @@ import {
   timeAt,
   totalOf,
 } from '../src/par';
-import { bodyOf } from '../src/physics';
+import { bodyOf } from '../src/bikes';
 import { parseRouteText, type Route } from '../src/route';
 import {
   beyondBoard,
@@ -32,7 +33,7 @@ const route = (file: string): Route => {
   if (!r.ok) throw new Error(r.error);
   return r.value.route;
 };
-const body = bodyOf(DEFAULT_SETTINGS);
+const body = bodyOf(DEFAULT_SETTINGS.riderMass);
 const rider = { cp: 200, wprime: 15 };
 
 describe('par (FR-29.1)', () => {
@@ -121,7 +122,7 @@ const entry = (over: Partial<BoardEntry> = {}): BoardEntry => {
     equivalent: 200,
     share: 1,
     model: 1,
-    parVersion: 1,
+    parVersion: PAR_VERSION,
     cp: 200,
     wprimeKj: 15,
     riderMass: 75,
@@ -168,11 +169,11 @@ describe('scores and boards (FR-29.3, FR-29.5, FR-29.7)', () => {
     expect(boardOf([old]).ranked).toEqual([]);
   });
 
-  it('still ranks a score of the first formula where its par has not changed', () => {
-    const short = entry({ parVersion: 1, par: 1200 });
-    const long = entry({ parVersion: 1, par: 1201 });
-    expect(boardOf([short, long]).ranked).toEqual([short]);
-    expect(boardOf([short, long]).earlier).toEqual([long]);
+  it('no longer ranks a score of an earlier par formula (FR-34.5)', () => {
+    const before = [entry({ parVersion: 1, par: 600 }), entry({ parVersion: 2 })];
+    expect(boardOf(before).ranked).toEqual([]);
+    expect(boardOf(before).earlier).toHaveLength(2);
+    expect(raceForm([...before, ...before])).toBeUndefined();
   });
 
   it('takes form from the best 5 of the last 10 ranked races, and needs 3', () => {

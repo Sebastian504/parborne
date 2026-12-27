@@ -120,6 +120,21 @@ The expected time is par in a race, the predicted time in a calibration race, th
 
 The dialog also warns when a route or race has a climb that is hard to turn: under 60 rpm on its steepest 500 m at your power for the ride. With virtual gears, **Easier gearing** may offer an easier gear table for this ride only; your setting stays. With physical gears, it says which cassette you would need. A free ride has no dialog.
 
+### Bikes
+
+**Load ride** on a route or a scored race also asks which bike you take. The **normal** bike is chosen every time; the **ⓘ** beside each shows what it is like, with its weight, drag (CdA), and rolling resistance (crr):
+
+- **Normal** (8 kg): a good all-round road bike.
+- **TT** (10 kg): slips through the air well, but is heavy.
+- **Hill-climb** (6 kg): very light, and catches the wind.
+- **Omafiets** (19 kg): grandma’s bike, heavy, upright, soft tyres, and one gear. A joke, mostly.
+
+Which is faster on a given road is for you to judge. The app does not say: the expected time, the reminders, the times of the route list, and par are always those of the normal bike. In a race a good choice therefore gives a better score. All bikes share one table and one board for each course, and each entry shows its bike.
+
+**The omafiets** has one gear, chosen for the course, so that it turns at 60 rpm at your average speed there (about 2.0 without a threshold power). With virtual gears, **Easier** and **Harder** do nothing. With physical gears, the dialog names the gear to take on your bike (“above 34×36” where it would take a cog larger than 36), and asks you not to shift. It has no bail-out gears.
+
+Free rides, workouts, and calibration races are ridden on the normal bike. Times and scores from before bike types are on the **old standard** bike (10 kg, CdA 0.32, crr 0.004). Old scores are kept, but no longer rank.
+
 ### Bail-out gears
 
 You cannot stand well on a trainer, so there are three extra easy steps below your lowest gear, for the climb where on the road you would stand for a few metres. Press **Easier** (or ←) below gear 1, or, with physical gears, at any time. **B1**, **B2**, and **B3** need about 87, 76, and 66 % of the force of gear 1, or of the gear you are in on your bike. **Harder** (or →) comes back. The box turns amber and says **Bail out**, so that you know it is a favour and not part of the bike.
@@ -172,7 +187,7 @@ Choose **Route…** to ride a real road from a GPX file. The app sets the gradie
 - The route list has search, filters for length, climb, and time, sorting, favorites, and your recent routes. Each row shows a profile, the length, the ascent, and the average gradient.
 - **Map** (on a screen of at least 700 × 500 px) shows the same routes on a world map, at their starts. Drag to move, and zoom with **+** and **−**, the wheel, a pinch, or a double-click. A number stands for several routes close together. Pick a marker to zoom in on the route, with its line and **Load ride**, and close its card to go back; **Details** takes you to its row in the list. Search and filters work on the map too.
 - With a threshold power in your power profile, each route shows an **estimated time** at an easy, steady, or hard effort. It is a planning aid, not a promise.
-- On a route your **speed comes from your power**, not from how fast the wheel turns: your weight, drag, rolling resistance, the road, and the wind decide it, as outside. The gear makes no difference to your time. Speed builds up, carries over a crest, and starts from 0 after a pause. The top speed is 70 km/h.
+- On a route your **speed comes from your power**, not from how fast the wheel turns: your weight, the [bike](#bikes), the road, and the wind decide it, as outside. The gear makes no difference to your time. Speed builds up, carries over a crest, and starts from 0 after a pause. The top speed is 70 km/h.
 - A route can have a **wind**, which you feel in the legs: a headwind or a tailwind as the road turns. An arrow on the map shows where it blows, and the figures beside it show the headwind or tailwind right now. It comes with the GPX file and cannot be changed in the app.
 - Several routes are built in. Add your own with **Add a route**, in the list.
 - The route is drawn on a topographic map, north up. In the climb view the map follows you, about 5 km across, with most of it showing the road ahead; **Whole route** and **Follow** switch between the two. Without a connection you see the line, and the map where your browser still has it.
@@ -198,11 +213,11 @@ Every route has a table of your 10 fastest times, and the fastest one rides with
 
 **The clock** starts when you press **Start** and stops when you cross the end of the route. It is a real clock: pauses, auto-pauses, a dropped trainer, and a reload all count, so a rest halfway up a climb is not free. Only the fixed time of a neutral zone is left out.
 
-**The table** is in the expanded row of the route list, before the ride, and in the **Route complete** message and the ride dialog after it, with your new time highlighted. It shows rank, time, date, average power while moving, W/kg, heart rate, trainer, and setup (rider and bike weight, CdA, and rolling resistance). On a narrow screen, tap a row for the rest. **≠** marks a time ridden with another setup than your settings now, or on another trainer than the connected one. **×** deletes a time, after asking.
+**The table** is in the expanded row of the route list, before the ride, and in the **Route complete** message and the ride dialog after it, with your new time highlighted. It shows rank, time, date, average power while moving, W/kg, heart rate, trainer, bike, and setup (rider and bike weight, CdA, and rolling resistance). On a narrow screen, tap a row for the rest. **≠** marks a time ridden with another rider weight than in your settings now, or on another trainer than the connected one. **×** deletes a time, after asking.
 
 **The ghost** replays your fastest time, pauses included, on the elevation profile and the map. The figure beside the gradient is the gap: **−8 s** in green means you are 8 seconds ahead of it, **+12 s** in red that you are behind. The ghost leaves when the ride no longer counts, and says why. To ride without it, switch off **Ghost** in **☰ → Settings**.
 
-**A new table** starts when the road or the wind of a route is different, or when it gets neutral zones. The name does not matter: delete a route and import the same file again, and its times are back. Changes of your weight, CdA, or rolling resistance keep the table. The times are kept on this device only, and clearing the browser's data removes them.
+**A new table** starts when the road or the wind of a route is different, or when it gets neutral zones. The name does not matter: delete a route and import the same file again, and its times are back. Changes of your weight or bike keep the table. The times are kept on this device only, and clearing the browser's data removes them.
 
 ### Races and your threshold power (beta)
 
@@ -274,7 +289,7 @@ Strava's help describes the [file upload](https://support.strava.com/hc/en-us/ar
 
 ### Settings and other tools
 
-- **☰ → Settings:** gearing, masses, the trainer’s profile and test, aerodynamics, the graph window, auto-pause, the map background, the ghost, the ride fields, the zones, and the two entries below.
+- **☰ → Settings:** gearing, your weight, the trainer’s profile and test, the graph window, auto-pause, the map background, the ghost, the ride fields, the zones, and the two entries below.
 - **☰ → About:** the version, the user guide, the privacy notice, the source code, and the licences.
 - **☰ → Power profile:** your threshold power, measured in two races, from a test, entered by hand, or a rough estimate.
 - **☰ → Settings → Calibration ride** (virtual gears only): steps through all 24 gears so you can check that each one changes the power sensibly.
@@ -308,7 +323,7 @@ An account is optional. It is for the global boards: upload your races, and comp
 
 - **Sign up:** **☰ → Account**, enter your e-mail address, and type the code that is mailed to you. Then pick a display name.
 - **Passkey:** while signed in, **Add a passkey** lets you sign in later with your fingerprint, face, screen lock, or password manager. An e-mail code always works too.
-- **Upload:** nothing goes to the server until you say so. While signed in, the result of a course or calibration race, or of a 3 or 12 minute test, has an **Upload** button, and so does that ride in **History**. Calibration efforts not yet uploaded are sent along with a race, as the server scores it from them. Or tick **Upload my races and test efforts automatically** (in **☰ → Settings**, under **Uploads**, or in a result): from then on they go up by themselves in this browser, and after a lost connection at the next start. An upload sends the power of every second, your and your bike’s mass, and the date. Heart rate only goes if you tick **Upload my heart rate too** there. You cannot take an upload back yourself.
+- **Upload:** nothing goes to the server until you say so. While signed in, the result of a course or calibration race, or of a 3 or 12 minute test, has an **Upload** button, and so does that ride in **History**. Calibration efforts not yet uploaded are sent along with a race, as the server scores it from them. Or tick **Upload my races and test efforts automatically** (in **☰ → Settings**, under **Uploads**, or in a result): from then on they go up by themselves in this browser, and after a lost connection at the next start. An upload sends the power of every second, your weight, the bike, and the date. Heart rate only goes if you tick **Upload my heart rate too** there. You cannot take an upload back yourself.
 - **Global boards:** each course has one, under its row in **Race** and in the result after a race. It lists one best race per rider with name, score, time, and threshold power, for the last 24 months (**Current**) or **All time**. Only signed-in riders see it. A race places once you upload it, if your threshold power was then measured and you were not far under par.
 - **Sign out** forgets the account in this browser. Your rides stay.
 - To have your account deleted, see the [privacy notice](privacy.html).
@@ -322,5 +337,5 @@ The app stores your settings, library, and history on your device. The coach fol
 - **The trainer does not appear in the browser's list.** Wake it by pedalling, and make sure no other app (a phone app, a head unit) is connected: a trainer accepts only one connection.
 - **ERG does nothing.** If the trainer does not support target power, the app tells you before the start and runs ERG steps as free steps with the target shown.
 - **A dialog is stuck behind another.** Result cards and the threshold power suggestion come first, then the ride dialog.
-- **“Resistance looks wrong” appears on a climb.** The app compares your power with the speed and gradient of the last minute. If that fits a much lighter or heavier rider and bike than your settings say, check the masses in **☰ → Settings**. If they are right, run the **trainer test** (see [Your trainer](#your-trainer)). If the warning stays, the trainer is not giving the resistance the app asks for: the debug drawer (D) shows what was sent. On a route your time is not affected, because it comes from your power.
+- **“Resistance looks wrong” appears on a climb.** The app compares your power with the speed and gradient of the last minute. If that fits a much lighter or heavier rider and bike than yours, check your weight in **☰ → Settings**. If it is right, run the **trainer test** (see [Your trainer](#your-trainer)). If the warning stays, the trainer is not giving the resistance the app asks for: the debug drawer (D) shows what was sent. On a route your time is not affected, because it comes from your power.
 - **A new version does not show up.** Close the app completely and open it again, or look at **☰ → About** to see which version you have.

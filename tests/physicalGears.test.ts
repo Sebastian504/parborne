@@ -1,3 +1,4 @@
+import { BIKES } from '../src/bikes';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MockTrainer } from '../src/ble/mock';
 import { Controller } from '../src/controller';
@@ -35,7 +36,7 @@ async function rig(settings: Settings = physical) {
 
 describe('physical gears: simulation', () => {
   it('sends the road with k = 1, whatever the gear and the chainring', () => {
-    const settings: Settings = { ...physical, riderMass: 65, bikeMass: 10, trainerMass: 75 };
+    const settings: Settings = { ...physical, riderMass: 67, trainerMass: 75 };
     for (const gear of [1, 12, 24]) {
       const r = simulationParams({
         settings: { ...settings, chainring: 53, cog: 11 },
@@ -50,16 +51,16 @@ describe('physical gears: simulation', () => {
   });
 
   it('keeps the mass correction', () => {
-    const settings: Settings = { ...physical, riderMass: 90, bikeMass: 10, trainerMass: 75 };
+    const settings: Settings = { ...physical, riderMass: 92, trainerMass: 75 };
     const r = simulationParams({ settings, gear: 12, baseGradient: 0.05, range });
-    const expected = ((100 / 75) * (0.05 + settings.crr) - settings.crr) * 100;
+    const expected = ((100 / 75) * (0.05 + BIKES.normal.crr) - BIKES.normal.crr) * 100;
     expect(r.params.gradientPct).toBeCloseTo(expected, 6);
   });
 
   it('folds the drag into the gradient with k = 1', () => {
-    const settings: Settings = { ...physical, riderMass: 65, bikeMass: 10 };
+    const settings: Settings = { ...physical, riderMass: 67 };
     const r = simulationParams({ settings, gear: 3, baseGradient: 0, realSpeedMps: 10, range });
-    const cw = 0.5 * 1.2 * settings.cda;
+    const cw = 0.5 * 1.2 * BIKES.normal.cda;
     expect(r.params.cw).toBe(0);
     expect(r.params.gradientPct).toBeCloseTo(((cw * 100) / (75 * 9.80665)) * 100, 6);
   });
@@ -97,7 +98,7 @@ describe('physical gears: controller', () => {
   });
 
   it('sends k = 1 to the trainer', async () => {
-    const { c, trainer } = await rig({ ...physical, riderMass: 65, bikeMass: 10 });
+    const { c, trainer } = await rig({ ...physical, riderMass: 67 });
     c.changeGradient(5);
     await vi.advanceTimersByTimeAsync(500);
     expect(trainer.lastSim?.gradient).toBe(Math.round(c.state.gradient * 100 * 100));

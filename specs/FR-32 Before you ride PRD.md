@@ -6,6 +6,8 @@ Extends the [MVP PRD](FR-01%20MVP%20PRD.md) (gearing), the [physical gears PRD](
 
 **Status: implemented in version 0.24.** Not yet ridden on a trainer.
 
+Since [FR-34](FR-34%20Bike%20types%20PRD.md) the dialog also holds the choice of bike, and is always shown for a route or a scored race.
+
 ## Overview
 
 Two things make a ride on a trainer harder than it has to be.

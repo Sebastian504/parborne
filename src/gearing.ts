@@ -1,4 +1,5 @@
-import { bodyOf, roadForce } from './physics.ts';
+import { BIKES, bodyOf, type BikeId } from './bikes.ts';
+import { roadForce } from './physics.ts';
 import type { Settings } from './types.ts';
 
 /** Pure functions only. See PRD "Virtual gearing model". */
@@ -140,6 +141,8 @@ export function simulationParams(opts: {
   gear: number;
   /** Bail-out step, 1 to 3; 0 or absent is none */
   bailOut?: number;
+  /** The bike of the ride; the normal one where there is no choice */
+  bike?: BikeId;
   baseGradient: number;
   realSpeedMps?: number;
   /** Headwind, m/s, negative from behind; 0 off a route */
@@ -151,9 +154,10 @@ export function simulationParams(opts: {
   const rv = table[clampGear(gear) - 1] as number;
   const geared = settings.gearing === 'physical' ? 1 : gearFactor(rv, realRatio(settings));
   const k = geared * bailOutFactor(opts.bailOut ?? 0);
-  const crr = settings.crr;
+  // always the same figure: a trainer may ignore it, so the bike's own goes into the gradient
+  const crr = BIKES.normal.crr;
   const v = k * (opts.realSpeedMps ?? 0);
-  const force = k * roadForce(bodyOf(settings), s, v, opts.headwindMps ?? 0);
+  const force = k * roadForce(bodyOf(settings.riderMass, opts.bike), s, v, opts.headwindMps ?? 0);
   const slope = force / (settings.trainerMass * G) - crr;
 
   const slopePct = Math.min(

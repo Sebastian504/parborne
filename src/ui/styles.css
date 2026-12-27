@@ -3761,7 +3761,8 @@ h2 .badge.beta {
   position: relative;
   display: inline-flex;
 }
-.ride-upload .info-tip > button {
+.ride-upload .info-tip > button,
+.before-bikes .info-tip > button {
   width: 28px;
   height: 28px;
   min-height: 0;
@@ -3977,6 +3978,33 @@ button.connect-big {
 }
 .before-list {
   margin: 0;
+}
+.before-bikes {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.before-bikes legend {
+  padding: 0;
+  margin-bottom: 4px;
+  font-weight: 700;
+}
+.before-bikes > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+}
+.before-bikes label {
+  flex: 1;
+  min-height: 44px;
+}
+/* at the end of the row: the text opens to the left, or it would leave the dialog */
+.before-bikes .info-tip > [role='tooltip'] {
+  left: auto;
+  right: 0;
+  translate: none;
 }
 .before-list div {
   display: flex;

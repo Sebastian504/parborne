@@ -21,7 +21,7 @@ import {
 import type { Upcoming } from '../beforeRide';
 import { RACE_COURSES } from '../courses';
 import type { Controller } from '../controller';
-import { bodyOf } from '../physics';
+import { bodyOf } from '../bikes';
 import { loadRaceView, saveRaceView, type PickerView } from '../overviewMap';
 import { courseOf, formatRaceTime } from '../race';
 import {
@@ -149,7 +149,7 @@ export function RacePanel(props: {
   // before the very first race, say what this is (FR-28.6)
   const [intro, setIntro] = useState(state !== 'measured' && !done.short && !done.long);
 
-  const body = bodyOf(c.settings);
+  const body = bodyOf(c.settings.riderMass);
   const tokyo = courses?.get(COURSES.tokyo);
   const tokyoSeconds = tokyo && values ? predictSeconds(tokyo, values, body) : undefined;
   const zurich = !!done.useZurich || (tokyoSeconds !== undefined && tokyoSeconds < MIN_SHORT_S);
@@ -491,7 +491,7 @@ export function ScoredReady({ c }: { c: Controller }) {
   const entries = useBoards(c);
   const now = useMemo(
     () => c.parNow(route),
-    [route, c.settings.riderMass, c.settings.bikeMass, c.profile.profile.ability],
+    [route, c.settings.riderMass, c.profile.profile.ability],
   );
   const best = bestOf(entries?.filter((e) => e.course === courseOf(route)) ?? []);
   return (

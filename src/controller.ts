@@ -13,6 +13,8 @@ import {
 } from './abilityRace';
 import { makeBackup, restoreBackup, type Backup } from './backup';
 import type { Outlook, Upcoming } from './beforeRide';
+import { BIKES, bodyOf, LEGACY_BIKE, setupOf, type BikeId } from './bikes';
+import { omaRatio } from './omafiets';
 import { MemoryBoardStore, type BoardStore } from './boardStore';
 import {
   convert,
@@ -25,7 +27,7 @@ import {
   type Timeline,
 } from './par';
 import { finishOf, jumpFrom, neutralZones, WARN_M, zoneAt } from './neutral';
-import { bodyOf, SPEED_MODEL_VERSION } from './physics';
+import { SPEED_MODEL_VERSION } from './physics';
 import {
   bestOf,
   placeOf,
@@ -490,10 +492,12 @@ export class Controller {
   }
 
   get canShiftEasier(): boolean {
-    return this.state.bailOut < BAIL_OUT_STEPS;
+    // the omafiets has one gear, and no bail-out gears (FR-34.6)
+    return !this.state.oneGear && this.state.bailOut < BAIL_OUT_STEPS;
   }
 
   get canShiftHarder(): boolean {
+    if (this.state.oneGear) return false;
     if (this.state.bailOut) return true;
     return this.settings.gearing !== 'physical' && this.state.gear < GEAR_COUNT;
   }
@@ -503,6 +507,23 @@ export class Controller {
     this.state.preset = preset;
     this.requestSend();
     this.emit();
+  }
+
+  /** The bike for the chosen route or scored race, until Stop or another choice (FR-34.2) */
+  useBike(bike: BikeId): void {
+    if (this.recorder.status === 'running' || this.recorder.status === 'paused') return;
+    this.state.bike = bike;
+    if (this.state.oneGear && this.route) this.setOneGear(this.route, this.race?.kind === 'scored');
+    this.requestSend();
+    this.emit();
+  }
+
+  /** The omafiets' one gear for this course, at the power expected on it (FR-34.6) */
+  private setOneGear(route: Route, scored: boolean): void {
+    const o = this.rideOutlook({ kind: scored ? 'scored' : 'route', route });
+    this.state.omaRatio = omaRatio(route, o.difficulty!, o.power, this.settings.riderMass);
+    this.state.gear = 1;
+    this.state.bailOut = 0;
   }
 
   /** What is known about a ride before it is loaded, for the reminders and the warning (FR-32) */
@@ -515,19 +536,20 @@ export class Controller {
     // races are ridden at 100 %
     if (u.kind === 'scored') {
       const now = this.parNow(route);
-      return { name, route, difficulty: 100, seconds: now?.par.seconds, power: now?.par.power };
+      const { seconds, power } = now?.par ?? {};
+      return { name, route, difficulty: 100, seconds, power, choose: true };
     }
     if (u.kind === 'calibration') {
       const a = this.profile.profile.ability;
       if (!a) return { name, route, difficulty: 100 };
       const values = valuesAt(a, Date.now());
-      const seconds = predictSeconds(route, values, bodyOf(this.settings));
+      const seconds = predictSeconds(route, values, bodyOf(this.settings.riderMass));
       return { name, route, difficulty: 100, seconds, power: powerAt(values, seconds) };
     }
     const difficulty = this.difficulty;
     const p = timeParams(this.settings, this.profile.threshold, loadEffort(), difficulty);
     const seconds = p && makeEstimator(p)(routeFacts(route)).seconds;
-    return { name, route, difficulty, seconds, power: p?.power };
+    return { name, route, difficulty, seconds, power: p?.power, choose: true };
   }
 
   changeGradient(steps: number): void {
@@ -554,10 +576,11 @@ export class Controller {
       return;
     }
     if (this.calibration?.running || this.trainerTest?.running) return;
-    const { gear, gradient: was, bailOut } = this.state;
+    const { gear, gradient: was, bailOut, bike } = this.state;
     const saved = { gear, gradient: was, bailOut };
     const state = this.state;
     state.bailOut = 0;
+    state.bike = 'normal';
     const table = (gear: number) => {
       const was = state.gear;
       state.gear = gear;
@@ -591,6 +614,7 @@ export class Controller {
           state.gear = saved.gear;
           state.gradient = saved.gradient;
           state.bailOut = saved.bailOut;
+          state.bike = bike;
           this.requestSend();
         }
         this.emit();
@@ -686,7 +710,7 @@ export class Controller {
         const enc = encodeSimulation({
           windSpeed: 0,
           gradientPct,
-          crr: this.settings.crr,
+          crr: BIKES.normal.crr,
           cw: 0,
         });
         this.lastSim = enc;
@@ -776,6 +800,7 @@ export class Controller {
     if (this.recorder.status === 'running' || this.recorder.status === 'paused') return;
     this.dropRace();
     this.state.preset = undefined;
+    this.state.bike = 'normal';
     if (this.workout) {
       this.clearWorkout();
       this.requestSend();
@@ -988,8 +1013,7 @@ export class Controller {
     const inZone = pass ? Math.min(pass.seconds, Math.max(0, (now - pass.t) / 1000)) : 0;
     this.raceSeconds = sinceStart(race, now) - (race.seconds === undefined ? inZone : 0);
     if (!finished) return;
-    const { riderMass, bikeMass, cda, crr } = this.settings;
-    race.setup = { riderMass, bikeMass, cda, crr };
+    race.setup = setupOf(this.settings.riderMass, this.state.bike);
     if (!ruledOut(rr)) this.saveTime(ride, entryOf(race, ride));
     // after this tick, so that the sample of the finish is in
     if (ride.calibration) queueMicrotask(() => this.judgeRace(ride));
@@ -998,11 +1022,11 @@ export class Controller {
 
   // ---- scored races (FR-29) ----
 
-  /** The par ride for the ability the ride started with, and its setup */
+  /** The par ride for the ability the ride started with, on the normal bike (FR-34.3) */
   private parFor(ride: Ride, route: Route): Par | undefined {
     const a = ride.ability;
     if (!a) return undefined;
-    const body = bodyOf(ride.route?.race?.setup ?? this.settings);
+    const body = bodyOf(ride.route?.race?.setup?.riderMass ?? this.settings.riderMass);
     return parOf(route, { cp: a.cp, wprime: a.wprimeKj }, body);
   }
 
@@ -1010,7 +1034,8 @@ export class Controller {
   parNow(route: Route): { par: Par; state: RideAbility['state'] } | undefined {
     const a = this.rideAbility(Date.now());
     if (!a) return undefined;
-    const par = parOf(route, { cp: a.cp, wprime: a.wprimeKj }, bodyOf(this.settings));
+    const body = bodyOf(this.settings.riderMass);
+    const par = parOf(route, { cp: a.cp, wprime: a.wprimeKj }, body);
     return { par, state: a.state };
   }
 
@@ -1037,7 +1062,8 @@ export class Controller {
     const a = ride.ability;
     if (!par || !a || !setup) return this.scoreSettled(ride);
     result.par = par.seconds;
-    const equivalent = equivalentPower(route, seconds, bodyOf(setup));
+    // of the bike ridden, or a well-chosen bike would look like a stronger rider (FR-34.5)
+    const equivalent = equivalentPower(route, seconds, bodyOf(setup.riderMass, setup.bike));
     const share = shareOf(equivalent, { cp: a.cp, wprime: a.wprimeKj }, seconds);
     const unofficial = unofficialOf(a.state, share);
     if (unofficial) result.unofficial = unofficial;
@@ -1413,6 +1439,7 @@ export class Controller {
     if (this.recorder.status === 'running' || this.recorder.status === 'paused') return;
     this.dropRace();
     this.state.preset = undefined;
+    this.state.bike = 'normal';
     this.route = undefined;
     this.routeId = undefined;
     this.routeComplete = false;
@@ -1651,14 +1678,15 @@ export class Controller {
       gradient: live.gradient,
       headwind: this.headwind,
     });
-    const estimate = this.massCheck.estimate(this.settings);
-    const set = this.settings.riderMass + this.settings.bikeMass;
+    const bike = BIKES[this.state.bike];
+    const estimate = this.massCheck.estimate(bike);
+    const set = this.settings.riderMass + bike.massKg;
     const now = Date.now();
     if (estimate === undefined || !massWayOff(estimate, set)) return;
     if (now - this.massWarnedAt < MASS_WARN_EVERY_MS) return;
     this.massWarnedAt = now;
     const kg = Math.max(0, Math.round(estimate));
-    const text = `Resistance looks wrong: your last ${WINDOW_S} s fit a rider and bike of ${kg} kg, but your settings say ${set} kg.${this.routeRunning ? ' Your route time is not affected.' : ''}`;
+    const text = `Resistance looks wrong: your last ${WINDOW_S} s fit a rider and bike of ${kg} kg, but your weight and the bike make ${set} kg.${this.routeRunning ? ' Your route time is not affected.' : ''}`;
     this.massWarning = { id: now, text };
     this.record(text);
     this.emit();
@@ -1694,6 +1722,8 @@ export class Controller {
         this.difficulty = 100;
       }
       this.dropRace();
+      // the gear is set at Start and stays (FR-34.6)
+      if (this.state.oneGear && this.route) this.setOneGear(this.route, race?.kind === 'scored');
       const w = this.workout;
       if (w?.id) this.opts.library?.markRidden(w.id);
       if (this.route && this.routeId) this.opts.routes?.markRidden(this.routeId);
@@ -1712,7 +1742,12 @@ export class Controller {
         ...(this.difficulty < 100 ? { eased: true } : {}),
         race: newRace(courseOf(this.route), now),
       };
-      const extra: Pick<Ride, 'ability' | 'calibration' | 'scored' | 'gearPreset'> = {
+      const extra: Pick<
+        Ride,
+        'ability' | 'calibration' | 'scored' | 'gearPreset' | 'bike' | 'omaRatio'
+      > = {
+        bike: this.state.bike,
+        ...(this.state.oneGear ? { omaRatio: this.state.omaRatio } : {}),
         ability: this.rideAbility(now),
         gearPreset: this.state.preset,
         ...(race?.kind === 'scored' && { scored: { course: race.course } }),
@@ -1752,6 +1787,7 @@ export class Controller {
     this.state.endModel();
     this.state.bailOut = 0;
     this.state.preset = undefined;
+    this.state.bike = 'normal';
     keepScreenOn(false);
     if (this.workout) {
       this.clearWorkout();
@@ -1892,6 +1928,8 @@ export class Controller {
         this.routeComplete = !rr.passing && last >= this.route.length;
         this.routeMessage = false;
         this.state.startModel(() => this.headwind);
+        this.state.bike = this.recovered.bike ?? LEGACY_BIKE;
+        this.state.omaRatio = this.recovered.omaRatio ?? this.state.omaRatio;
         this.ghost = undefined;
         this.par = undefined;
         this.best = undefined;
@@ -2103,6 +2141,7 @@ export class Controller {
       settings: this.settings,
       gear: this.state.gear,
       table: this.state.table,
+      bike: this.state.bike,
       bailOut: this.state.bailOut,
       baseGradient: this.state.gradient,
       realSpeedMps: this.state.realSpeed(),

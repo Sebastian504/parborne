@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { parOf, steadyRide, totalOf } from '../src/par';
-import { bodyOf } from '../src/physics';
+import { PAR_VERSION, parOf, steadyRide, totalOf } from '../src/par';
+import { bodyOf } from '../src/bikes';
 import { courseOf } from '../src/race';
 import { parseRouteText, type Route } from '../src/route';
 import { testsOf } from '../src/raceUpload';
@@ -15,13 +15,13 @@ const course = (file: string): Route => {
   return r.value.route;
 };
 
-const setup = { riderMass: 75, bikeMass: 10, cda: 0.32, crr: 0.004 };
+const setup = { riderMass: 75, bike: 'normal' as const, parVersion: PAR_VERSION };
 const DAY = 86_400_000;
 const T0 = Date.UTC(2026, 9, 1);
 
 /** A race at a steady power, as the app would upload it */
 function race(route: Route, watts: number, over: Partial<Upload> = {}): Upload {
-  const seconds = totalOf(steadyRide(route, watts, bodyOf(setup)));
+  const seconds = totalOf(steadyRide(route, watts, bodyOf(setup.riderMass)));
   return {
     kind: 'race',
     rideId: 'r1',
@@ -63,7 +63,7 @@ describe('server check (FR-30.6)', () => {
     const u = race(tokyo, 250);
     const v = judge(u, tokyo, past);
     if (!v.ok || !v.scored) throw new Error('not scored');
-    const par = parOf(tokyo, abilityFrom(past, u.date)!, bodyOf(setup)).seconds;
+    const par = parOf(tokyo, abilityFrom(past, u.date)!, bodyOf(setup.riderMass)).seconds;
     expect(v.scored.par).toBeCloseTo(par, 0);
     expect(v.scored.score).toBeCloseTo((v.seconds - v.scored.par) / v.scored.par, 6);
     const none = judge(u, tokyo, []);

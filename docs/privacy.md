@@ -21,13 +21,13 @@ The owner of the app, [on GitHub](https://github.com/Sebastian504/parborne). To 
 
 Nothing about a ride is sent unless you press **Upload** on it, or tick **Upload my races and test efforts automatically**. That setting is off until you tick it, applies to one browser, and can be unticked at any time. Turning it off or signing out stops further uploads, but removes nothing already uploaded. You can upload races and test efforts. Of a race the server stores:
 
-- the power of every second, your and your bike's mass, the drag and rolling values, the course, and the date;
+- the power of every second, your mass, the bike you chose (with its mass, drag, and rolling values from the app's own list), the course, and the date;
 - the time, par, and score that the server computes from them;
 - your **heart rate** of every second, only if you tick **Upload my heart rate too**. It counts as health data, and is kept to check for cheating. You can leave it off and still upload.
 
 Of a test effort it receives the power of every second (and your heart rate, if ticked), and keeps only the best efforts, the date, and the length.
 
-**Global boards.** A course race that ranks places you on the course's board, which every signed-in rider can see. For your best race on each course it shows your display name, place, score, time, date, threshold power, and watts per kilogram, from which your weight can be worked out. Nothing else of your uploads is seen by anyone but you and the owner. To be taken off a board, ask the owner.
+**Global boards.** A course race that ranks places you on the course's board, which every signed-in rider can see. For your best race on each course it shows your display name, place, score, time, date, bike, threshold power, and watts per kilogram, from which your weight can be worked out. Nothing else of your uploads is seen by anyone but you and the owner. To be taken off a board, ask the owner.
 
 Your fingerprint or face never leaves your device: a passkey only proves that the device checked them.
 

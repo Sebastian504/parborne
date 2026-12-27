@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MockTrainer } from '../src/ble/mock';
 import { Controller } from '../src/controller';
-import { bodyOf, ride } from '../src/physics';
+import { bodyOf } from '../src/bikes';
+import { ride } from '../src/physics';
 import { courseOf } from '../src/race';
 import { MemoryRaceStore } from '../src/raceStore';
 import { summarizeRide } from '../src/rideSummary';
@@ -67,7 +68,7 @@ function modelTime(watts: number): number {
   let v = 0;
   let d = 0;
   for (let s = 0; ; s++) {
-    const m = ride(bodyOf(DEFAULT_SETTINGS), v, watts, 0.02, 0, 1);
+    const m = ride(bodyOf(DEFAULT_SETTINGS.riderMass), v, watts, 0.02, 0, 1);
     if (d + m.distance >= 1500) return s + (1500 - d) / m.distance;
     v = m.speed;
     d += m.distance;

@@ -4,7 +4,7 @@ Dec 27, 2026 · @You
 
 Extends the [wind and route speed PRD](FR-24%20Wind%20and%20route%20speed%20PRD.md) (FR-24), the [par, scores, and ghosts PRD](FR-29%20Par,%20scores,%20and%20ghosts%20PRD.md) (FR-29), the [accounts and global boards PRD](longterm-v2/FR-30%20Accounts%20and%20global%20boards%20PRD.md) (FR-30), and the [before you ride PRD](FR-32%20Before%20you%20ride%20PRD.md) (FR-32). Requirement IDs continue the numbering (FR-34, after FR-33).
 
-**Status: not implemented.**
+**Status: implemented in 0.26.** Not yet tried on the trainer.
 
 ## Overview
 
@@ -40,7 +40,9 @@ Out of scope:
 
 The ⓘ shows the text and the figures, on hover and on a tap.
 
-With these figures, at a threshold of 220 W and 75 kg, the fastest of the first three over the 29 built-in routes is TT on 13, hill-climb on 10, and normal on 6. The normal bike's wins are narrow, as an all-rounder's are. These counts are from before neutralized descents (FR-33), which take away road where the TT bike gains, so they are to be checked again.
+A fifth entry, **old standard** (10 kg, 0.32, 0.004), holds the values the bike settings had by default. It stands for rides from before bike types, and cannot be chosen.
+
+With these figures, at a threshold of 220 W and 75 kg, the fastest of the first three over the 29 built-in routes is TT on 13, hill-climb on 10, and normal on 6. The normal bike's wins are narrow, as an all-rounder's are. With neutralized descents (FR-33) the counts are: hill-climb 11, TT 11, normal 7.
 
 ## Choosing
 
@@ -85,7 +87,7 @@ The omafiets has **one gear, chosen for the course**. A fixed ratio cannot serve
 - **The gear:** the ratio that gives 60 rpm (wheel circumference 2.1 m) at the rider's average speed on this course: the speed model's ride of the omafiets at the expected power of FR-32 (par power, predicted power, or the power of the estimate). Neutralized sections (FR-33) do not count. The ratio is held between 0.6 and 3.5. Without a power it is 2.0.
 - It is set at **Start** and does not change during the ride. Climbs and gusts are still hard, as they should be.
 - **Virtual gears:** **Easier** and **Harder** do nothing, and there are no bail-out gears (FR-32). The gear box names the one gear.
-- **Physical gears:** the app cannot hold the rider's gear, so the dialog names the nearest one, with a 34-tooth ring below a ratio of 2 and a 50-tooth ring from there, and asks to keep it: "Omafiets: take about 34×28 and don't shift." There are no bail-out gears.
+- **Physical gears:** the app cannot hold the rider's gear, so the dialog names the nearest one, with a 34-tooth ring below a ratio of 2 and a 50-tooth ring from there, and asks to keep it: "Omafiets: take about 34×28 and don't shift." Where the cog would be over 36, the gear is named "above 34×36". There are no bail-out gears.
 - The gearing warning of FR-32 names the cadence in this gear on the steepest 500 m, and offers nothing.
 
 It can be chosen for every route and race. The gear is the same whatever the other bikes would do, so it tells nothing about them.
@@ -99,6 +101,8 @@ One board per course, for all bikes, and each entry shows its bike: on the perso
 An upload names the bike. The server takes mass, CdA, and crr from its own list, which it shares with the app, and ignores any figures sent. Today a made-up CdA gains nothing, as par uses it too. With par on the normal bike it would be an easy cheat. Rider mass is still what the rider says.
 
 The races table gets the bike, and the board function returns it. Uploads of an older par version are refused with a note to update.
+
+A calibration race from before bike types is uploaded as on the old standard, so that it still counts for the ability. It is refused if it was ridden with other bike settings, as its time then does not fit. Scored races from before are not offered for upload.
 
 ## Functional requirements
 
@@ -124,13 +128,13 @@ The races table gets the bike, and the board function returns it. Uploads of an 
 
 ## Acceptance criteria and test plan
 
-- [ ] On the built-in routes, each of the normal, TT, and hill-climb bikes is the fastest of the three on at least three.
-- [ ] Changing the bike in the dialog changes no time and no reminder.
-- [ ] The same power on TT and on normal gives different times against the same par.
-- [ ] A ride on a well-chosen bike at the expected power is not "far under par".
-- [ ] The omafiets gets a low gear on the Dutch Headwind courses and a high one on a flat calm course, within 0.6 to 3.5, and 2.0 without a power.
-- [ ] The omafiets cannot be shifted with virtual gears, and has no bail-out gears.
-- [ ] An upload with made-up bike figures is judged with the list's figures.
+- [x] On the built-in routes, each of the normal, TT, and hill-climb bikes is the fastest of the three on at least three.
+- [x] Changing the bike in the dialog changes no time and no reminder.
+- [x] The same power on TT and on normal gives different times against the same par.
+- [x] A ride on a well-chosen bike at the expected power is not "far under par".
+- [x] The omafiets gets a low gear on the Dutch Headwind courses and a high one on a flat calm course, within 0.6 to 3.5, and 2.0 without a power.
+- [x] The omafiets cannot be shifted with virtual gears, and has no bail-out gears.
+- [x] An upload with made-up bike figures is judged with the list's figures.
 - [ ] Old scores are marked and do not rank, in the app and on the global board.
 - [ ] On the trainer: the omafiets on a climb is as absurd as intended.
 
@@ -142,4 +146,4 @@ When the feature lands: the MVP PRD (settings), the physical gears PRD, the rout
 
 - [ ] Should free rides and workouts keep a bike of the rider's own? This PRD says no, so that there is one setting less.
 - [ ] Is 60 rpm at the average speed the right aim for the omafiets gear?
-- [ ] Do the figures still give each bike its roads once descents are neutralized?
+- [x] Do the figures still give each bike its roads once descents are neutralized? Yes, see [The bikes](#the-bikes).

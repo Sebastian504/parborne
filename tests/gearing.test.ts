@@ -21,7 +21,7 @@ describe('gearing', () => {
     expect(clampGear(99)).toBe(24);
   });
   it('k=1, m=M reduces to the base gradient at rest', () => {
-    const settings = { ...DEFAULT_SETTINGS, chainring: 28, cog: 14, riderMass: 65, bikeMass: 10 };
+    const settings = { ...DEFAULT_SETTINGS, chainring: 28, cog: 14, riderMass: 67 };
     // gear 12 ratio 2.00 == real ratio 2.00 -> k = 1, m = M = 75
     const r = simulationParams({ settings, gear: 12, baseGradient: 0.05, range });
     expect(r.params.gradientPct).toBeCloseTo(5, 6);

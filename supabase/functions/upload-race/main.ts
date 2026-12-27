@@ -5,6 +5,7 @@
  * The secret key is read from the variables Supabase provides to its functions.
  */
 import { createClient } from 'npm:@supabase/supabase-js@2.121.0';
+import { setupOf } from '../../../src/bikes';
 import { routeFromFile } from '../../../src/route';
 import {
   invalid,
@@ -89,6 +90,7 @@ async function upload(req: Request): Promise<Response> {
   const verdict = test ? judgeTest(u) : judge(u, await courseRoute(u.route), past);
   if (!verdict.ok) return refuse(verdict.error);
   const s = verdict.scored;
+  const setup = test ? undefined : setupOf(u.riderMass!, u.bike);
   const row = {
     rider,
     ride_id: u.rideId,
@@ -108,10 +110,12 @@ async function upload(req: Request): Promise<Response> {
     par_version: s?.parVersion,
     unofficial: s?.unofficial,
     model: u.model,
-    rider_mass: u.riderMass,
-    bike_mass: u.bikeMass,
-    cda: u.cda,
-    crr: u.crr,
+    rider_mass: setup?.riderMass,
+    bike: setup?.bike,
+    // the figures of the server's own list, never those sent (FR-34.8)
+    bike_mass: setup?.bikeMass,
+    cda: setup?.cda,
+    crr: setup?.crr,
     // only a race's seconds are kept: of any other ride just the best efforts
     recording: test ? null : await packed({ power: u.power, heartRate: u.heartRate }),
   };

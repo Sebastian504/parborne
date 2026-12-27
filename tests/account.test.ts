@@ -156,7 +156,7 @@ describe('global board (FR-30.7)', () => {
       course_id: 'tokyo',
       course_hash: 'abc',
       speed_model: 1,
-      formula: 2,
+      formula: 3,
       since: null,
     });
     expect(line).toMatchObject({ place: 1, name: 'Seb' });

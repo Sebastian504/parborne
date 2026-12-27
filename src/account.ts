@@ -2,6 +2,7 @@
  * The rider's account on the server (FR-30.2). The server is only spoken to after a click: the
  * client is made when first needed, and does not renew the session by itself.
  */
+import type { BikeId } from './bikes';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { PAR_VERSION } from './par';
 import { SPEED_MODEL_VERSION } from './physics';
@@ -49,6 +50,7 @@ export interface BoardLine {
   cp: number;
   wkg?: number;
   mine: boolean;
+  bike?: BikeId;
 }
 
 export const passkeysSupported = (): boolean =>

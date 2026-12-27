@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MockTrainer } from '../src/ble/mock';
 import { Controller } from '../src/controller';
-import { bodyOf, ride } from '../src/physics';
+import { bodyOf } from '../src/bikes';
+import { ride } from '../src/physics';
 import { headwindAt, routeFromFile, type Route, type Wind } from '../src/route';
 import { makeEstimator, routeFacts, timeParams } from '../src/routeFacts';
 import { MemoryStore } from '../src/storage';
@@ -73,7 +74,7 @@ async function timeOf(c: Controller, route: Route, gear = 12): Promise<number> {
 
 /** The model alone, in one-second updates */
 function modelSeconds(route: Route, watts: number): number {
-  const body = bodyOf(DEFAULT_SETTINGS);
+  const body = bodyOf(DEFAULT_SETTINGS.riderMass);
   let v = 0;
   let d = 0;
   let s = 0;
@@ -191,7 +192,7 @@ describe('resistance check on a route', () => {
 
   it('warns when the trainer holds back, from the gear speed', async () => {
     const c = await climbFor(2.7);
-    expect(c.massWarning?.text).toMatch(/85 kg\. Your route time is not affected\./);
+    expect(c.massWarning?.text).toMatch(/83 kg\. Your route time is not affected\./);
     c.dispose();
   });
 
