@@ -80,11 +80,15 @@ The normal bike is 2 kg lighter than the old default of 10 kg, so par gets faste
 
 ## Omafiets
 
-- **Virtual gears:** one fixed gear of ratio 2.0. **Easier** and **Harder** do nothing, and there are no bail-out gears (FR-32).
-- **Physical gears:** the app cannot hold the rider's gear, so the dialog says "Omafiets: one gear, no shifting." There are no bail-out gears.
-- The gearing warning names the cadence in the one gear, and offers nothing.
+The omafiets has **one gear, chosen for the course**. A fixed ratio cannot serve every road: in the wind of the Dutch Headwind Championships a ratio of 2.0 needs about 600 W for 60 rpm, and a ratio low enough for that wind spins out on a calm flat road.
 
-It can be chosen for every route and race.
+- **The gear:** the ratio that gives 60 rpm (wheel circumference 2.1 m) at the rider's average speed on this course: the speed model's ride of the omafiets at the expected power of FR-32 (par power, predicted power, or the power of the estimate). Neutralized sections (FR-33) do not count. The ratio is held between 0.6 and 3.5. Without a power it is 2.0.
+- It is set at **Start** and does not change during the ride. Climbs and gusts are still hard, as they should be.
+- **Virtual gears:** **Easier** and **Harder** do nothing, and there are no bail-out gears (FR-32). The gear box names the one gear.
+- **Physical gears:** the app cannot hold the rider's gear, so the dialog names the nearest one with a 34-tooth ring and asks to keep it: "Omafiets: take about 34×28 and don't shift." There are no bail-out gears.
+- The gearing warning of FR-32 names the cadence in this gear on the steepest 500 m, and offers nothing.
+
+It can be chosen for every route and race. The gear is the same whatever the other bikes would do, so it tells nothing about them.
 
 ## Boards
 
@@ -104,7 +108,7 @@ The races table gets the bike, and the board function returns it. Uploads of an 
    3. **FR-34.3 Speed model.** The chosen bike in the ride, and the normal bike in par, estimates, and expected time.
    4. **FR-34.4 Settings.** Bike mass, CdA, and crr are removed.
    5. **FR-34.5 Scores.** Equivalent power, the new par version, and old entries.
-   6. **FR-34.6 Omafiets.** One gear.
+   6. **FR-34.6 Omafiets.** A pure function for the one gear of a course, and no shifting.
    7. **FR-34.7 Boards.** The bike on all three.
    8. **FR-34.8 Server.** Migration, check, and board function.
    9. **FR-34.9 Recording.** The bike in the ride, the CSV header, and the ride summary.
@@ -124,6 +128,7 @@ The races table gets the bike, and the board function returns it. Uploads of an 
 - [ ] Changing the bike in the dialog changes no time and no reminder.
 - [ ] The same power on TT and on normal gives different times against the same par.
 - [ ] A ride on a well-chosen bike at the expected power is not "far under par".
+- [ ] The omafiets gets a low gear on the Dutch Headwind courses and a high one on a flat calm course, within 0.6 to 3.5, and 2.0 without a power.
 - [ ] The omafiets cannot be shifted with virtual gears, and has no bail-out gears.
 - [ ] An upload with made-up bike figures is judged with the list's figures.
 - [ ] Old scores are marked and do not rank, in the app and on the global board.
@@ -136,5 +141,5 @@ When the feature lands: the MVP PRD (settings), the physical gears PRD, the rout
 ## Open questions
 
 - [ ] Should free rides and workouts keep a bike of the rider's own? This PRD says no, so that there is one setting less.
-- [ ] Which gear is right for the omafiets? 2.0 is a guess.
+- [ ] Is 60 rpm at the average speed the right aim for the omafiets gear?
 - [ ] Do the figures still give each bike its roads once descents are neutralized?
