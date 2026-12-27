@@ -4,6 +4,7 @@ Each heading is a MINOR version, which comes with a new feature (and its PRD in 
 
 ## 0.22: Par and scores
 
+- **New built-in route:** Tuscany.
 - **Global boards.** Each race course has a board for all riders, scored against par. Open it under the course in **Race**, or after a race. Signed-in riders only; a course race places once you upload it, and shows your name, score, time, and threshold power to other riders.
 - **Upload races and test efforts.** Signed in, press **Upload** in a ride’s result or in **History**, or tick **Upload my races and test efforts automatically**. The server computes your time, par, and score itself. Nothing is sent otherwise.
 - **About** now has its own item at the end of the menu, instead of a button in Settings.

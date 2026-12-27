@@ -87,6 +87,7 @@ This is a snapshot of the app when this skill was written, so a newer version ma
 | `builtin:porto` | Porto |
 | `builtin:puerto-de-la-ragua-from-la-calahorra` | Puerto de la Ragua (from La Calahorra) |
 | `builtin:tokyo` | Tokyo |
+| `builtin:tuscany` | Tuscany |
 | `builtin:worthy-toll-road` | Worthy Toll Road |
 | `builtin:wuling-pass-taiwan` | Wuling Pass (Taiwan) |
 | `builtin:zurich-short` | Zurich-short |
