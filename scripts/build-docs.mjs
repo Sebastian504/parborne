@@ -1,7 +1,6 @@
 // Turns docs/*.md into self-contained HTML pages in public/, which the app links to.
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { marked } from 'marked';
-import { builtInTables, injectTables } from './skillTable.mjs';
 
 const CSS = `
 :root{color-scheme:dark;--bg:#0c1512;--panel:#14211c;--line:#2a3c33;--fg:#eef5f0;--dim:#93aa9e;--accent:#4ade80}
@@ -45,13 +44,6 @@ for (const file of readdirSync('docs').filter((f) => f.endsWith('.md'))) {
   writeFileSync(out, page(readFileSync(`docs/${file}`, 'utf8'), toPages));
   console.log(`docs/${file} → ${out}`);
 }
-
-// The tables of built-in workouts and routes in the coach links skill follow the files (FR-16.11)
-const skillPath = 'skills/parborne-coach-links/SKILL.md';
-const skill = readFileSync(skillPath, 'utf8');
-const updated = injectTables(skill, builtInTables());
-if (updated !== skill) writeFileSync(skillPath, updated);
-console.log(`${skillPath} → built-in tables ${updated !== skill ? 'updated' : 'unchanged'}`);
 
 // Each skill as a page to read, and as the file itself to give to an assistant
 for (const { dir, page: name } of SKILLS) {

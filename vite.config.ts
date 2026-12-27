@@ -2,6 +2,7 @@
 import { defineConfig } from 'vite';
 import preact from '@preact/preset-vite';
 import { VitePWA } from 'vite-plugin-pwa';
+import { builtInsPlugin } from './build/builtInsPlugin.ts';
 import { routesPlugin } from './build/routesPlugin.ts';
 import { appVersion, versionPlugin } from './build/version.ts';
 
@@ -14,6 +15,7 @@ export default defineConfig({
   plugins: [
     preact(),
     routesPlugin(),
+    builtInsPlugin(version),
     versionPlugin(version),
     VitePWA({
       // 'prompt': the new worker waits until src/main.tsx applies it, which it only does between rides
@@ -21,7 +23,7 @@ export default defineConfig({
       // The documentation pages and the notices are separate files, not routes of the app
       // Built-in routes are cached with the page, so they work offline (FR-11.12)
       workbox: {
-        navigateFallbackDenylist: [/\.html$/, /\.txt$/],
+        navigateFallbackDenylist: [/\.html$/, /\.txt$/, /\.md$/],
         globPatterns: ['**/*.{js,css,html,svg,json,txt,woff2}'],
         // version.json is how a running app learns the number of a new version: never from the cache
         globIgnores: ['version.json'],

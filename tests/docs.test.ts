@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { buildRoutes } from '../build/routesPlugin';
-import { builtInRows, builtInTables, injectTables } from '../scripts/skillTable.mjs';
+import { builtInsPage, readWorkouts } from '../build/builtInsPlugin';
 import { parseWorkout } from '../src/workout';
 import { BUILT_INS } from '../src/workoutLibrary';
 
@@ -48,27 +48,28 @@ describe('documentation examples', () => {
       expect(skill.length).toBeLessThan(folder.length);
     });
 
-    it('has a table of built-ins that matches the built-in files', () => {
-      expect(injectTables(skill, builtInTables())).toBe(skill);
+    it('holds no list of built-ins, but says where to fetch it', () => {
+      expect(skill).toContain('https://app.parborne.com/built-ins.md');
+      expect(skill).not.toContain('| `builtin:');
     });
 
-    it('lists every built-in workout and route with the id and parameters the app has', () => {
-      const rows = builtInRows();
-      expect(rows.workouts.map((w) => w.id)).toEqual(BUILT_INS.map((e) => e.id));
-      for (const e of BUILT_INS) {
-        const row = rows.workouts.find((w) => w.id === e.id)!;
-        expect(row.name).toBe(e.def.name);
-        expect(row.parameters).toHaveLength(e.def.parameters.length);
-        e.def.parameters.forEach((p, i) => {
-          expect(row.parameters[i]).toContain(`${p.id} (`);
-          expect(row.parameters[i]).toContain(`${p.min} to ${p.max}`);
-        });
-        expect(skill).toContain(`\`${e.id}\``);
-      }
+    it('can fetch every built-in workout and route with the id and parameters the app has', () => {
+      const workouts = readWorkouts();
+      expect(workouts.map((w) => w.id)).toEqual(BUILT_INS.map((e) => e.id));
       const routes = buildRoutes('routes');
-      expect(rows.routes).toEqual(
-        routes.map((r) => ({ id: `builtin:${r.id}`, name: r.route.name })),
-      );
+      const list = builtInsPage(workouts, routes, '1.2.3');
+      expect(list).toContain('As of version 1.2.3.');
+      for (const e of BUILT_INS) {
+        const row = list.split('\n').find((l) => l.startsWith(`| \`${e.id}\` |`))!;
+        expect(row).toContain(e.def.name);
+        for (const p of e.def.parameters) {
+          expect(row).toContain(`${p.id} (`);
+          expect(row).toContain(`${p.min} to ${p.max}`);
+        }
+      }
+      for (const r of routes) {
+        expect(list).toContain(`| \`builtin:${r.id}\` | ${r.route.name} |`);
+      }
     });
 
     it('describes the link format and needs nothing from the coach folder', () => {

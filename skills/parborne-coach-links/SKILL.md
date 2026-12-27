@@ -20,8 +20,8 @@ The base address is `https://app.parborne.com/`, unless the rider tells you they
 
 | key       | value                                                                                                    |
 | --------- | -------------------------------------------------------------------------------------------------------- |
-| `workout` | The id of a built-in workout (table below).                                                              |
-| `route`   | The id of a built-in route (table below).                                                                |
+| `workout` | The id of a built-in workout (see the list below).                                                       |
+| `route`   | The id of a built-in route (see the list below).                                                         |
 | `custom`  | A workout you write yourself (format below), as JSON, percent-encoded. No tools needed.                  |
 | `customz` | The same JSON, compressed with raw deflate (RFC 1951) and encoded as base64url. Shorter, but needs code. |
 | `p.<id>`  | A number for the workout's parameter `<id>`. Works with `workout`, `custom`, and `customz`, not `route`. |
@@ -35,65 +35,9 @@ The base address is `https://app.parborne.com/`, unless the rider tells you they
 
 ## The built-in workouts and routes
 
-This is a snapshot of the app when this skill was written, so a newer version may have more. Parameters are written `id (unit, min to max, default)`. A route's wind belongs to the route, so a link cannot set it. Workouts or routes the rider added themselves have other ids, and you cannot see them: use `custom`, or ask the rider.
+**Fetch `<base>built-ins.md` before you name one**, for example `https://app.parborne.com/built-ins.md`. It lists every built-in workout with its parameters, and every route with its length, ascent, gradient, and wind. It changes with the app, so read it again in a new conversation instead of relying on memory.
 
-<!-- prettier-ignore-start -->
-<!-- built-ins:start (written by scripts/build-docs.mjs) -->
-
-| id | name | what it is | parameters: `id (unit, min to max, default)` |
-| --- | --- | --- | --- |
-| `builtin:ftp-test` | Threshold test 20 min | 10 min warm-up, 3 short openers, 5 min easy, then a 20 min maximum effort. | `ftp (W, 40 to 600, 150)` |
-| `builtin:ramp-test` | Ramp test | The lowest-effort threshold test, about 15 to 20 minutes. | `start (W, 30 to 400, 100)`, `rate (W per min, 5 to 60, 20)`, `minutes (min, 5 to 40, 25)` |
-| `builtin:critical-power-test` | Threshold test series | One all-out effort between a warm-up and a cool-down. | `ftp (W, 40 to 600, 150)`, `effort (min, 2 to 20, 3)` |
-| `builtin:easy-spin` | Easy spin | Light spinning at 45 % of threshold power to loosen the legs and recover. | `ftp (W, 40 to 600, 150)`, `minutes (min, 5 to 120, 30)` |
-| `builtin:endurance-ride` | Endurance ride | A ramped warm-up, then one steady block at 65 % of threshold power, then a cool-down. | `ftp (W, 40 to 600, 150)`, `minutes (min, 10 to 240, 60)` |
-| `builtin:endurance-by-feel` | Endurance by feel | Free riding at a conversational effort, with no power numbers: no numbers needed. | `minutes (min, 10 to 240, 60)` |
-| `builtin:tempo-ride` | Tempo ride | Warm-up, one block at 80 % of threshold power, cool-down. | `ftp (W, 40 to 600, 150)`, `minutes (min, 10 to 120, 30)` |
-| `builtin:sweet-spot-blocks` | Sweet spot blocks | Warm-up, blocks at 90 % of threshold power with 5 min at 50 % after each, cool-down. | `ftp (W, 40 to 600, 150)`, `blocks (1 to 6, 3)`, `minutes (min, 5 to 30, 12)` |
-| `builtin:threshold-blocks` | Threshold blocks | Warm-up, blocks at 98 % of threshold power with 5 min of recovery after each, cool-down. | `ftp (W, 40 to 600, 150)`, `blocks (1 to 5, 2)`, `minutes (min, 5 to 40, 20)` |
-| `builtin:over-unders` | Over-unders | Warm-up, then 2 min just under threshold power (92 %) and 1 min just over (105 %), repeated, then cool-down. | `ftp (W, 40 to 600, 150)`, `repeats (2 to 20, 8)` |
-| `builtin:vo2max-intervals` | VO2max intervals | Warm-up, hard intervals at 120 % of threshold power with easy rest at 50 %, cool-down. | `ftp (W, 40 to 600, 150)`, `repeats (1 to 12, 5)`, `minutes (min, 1 to 8, 3)`, `rest (min, 1 to 10, 3)` |
-| `builtin:30-30-intervals` | 30/30 intervals | Warm-up, then 30 s at 130 % of threshold power and 30 s at 50 %, repeated, then cool-down. | `ftp (W, 40 to 600, 150)`, `repeats (4 to 40, 15)` |
-| `builtin:cp-intervals` | Intervals above threshold | Intervals at 108 % of your threshold power, with easy rest at 50 %. | `cp (W, 40 to 600, 150)`, `repeats (1 to 10, 5)`, `minutes (min, 1 to 8, 4)` |
-| `builtin:intervals-by-feel` | Intervals by feel | Hard and easy repeats with no power numbers, by effort: no numbers needed. | `repeats (1 to 12, 5)`, `minutes (min, 1 to 8, 3)` |
-| `builtin:sprints` | Sprints | Warm-up, then 10 s all-out sprints with 4 min easy between, cool-down. | `ftp (W, 40 to 600, 150)`, `repeats (2 to 15, 8)` |
-| `builtin:big-gear-strength` | Big-gear strength | Warm-up, then 5 min blocks in simulation at a 4 % gradient, in a hard gear at 50 to 60 rpm, with the target of 85 % of threshold power shown. | `ftp (W, 40 to 600, 150)`, `repeats (2 to 8, 5)` |
-| `builtin:climb-repeats` | Climb repeats | Warm-up, then climbs at a 6 % gradient with the target of 88 % of threshold power shown, easy descent at 0 % between, cool-down. | `ftp (W, 40 to 600, 150)`, `repeats (2 to 8, 4)`, `minutes (min, 3 to 20, 8)` |
-
-| id | name |
-| --- | --- |
-| `builtin:albispass-from-z-rich` | Albispass from Zürich |
-| `builtin:auckland` | Auckland |
-| `builtin:camino-de-st-jacques-from-st-jean` | Camino de St Jacques (from St Jean) |
-| `builtin:col-de-la-madone` | Col de la Madone |
-| `builtin:col-des-borderes` | Col des Borderes |
-| `builtin:cottonwood-canyon` | Cottonwood Canyon |
-| `builtin:cully-chatel-stdenis` | Cully-Chatel-StDenis |
-| `builtin:dutch-headwind-championships-short` | Dutch Headwind Championships-short |
-| `builtin:dutch-headwind-championships` | Dutch Headwind Championships |
-| `builtin:etna` | Etna |
-| `builtin:gotthard-tremola` | Gotthard (Tremola) |
-| `builtin:kotor` | Kotor |
-| `builtin:lanzarote` | Lanzarote |
-| `builtin:lima` | Lima |
-| `builtin:marburg` | Marburg |
-| `builtin:montreal` | Montreal |
-| `builtin:mt-blue-sky` | Mt Blue Sky |
-| `builtin:mt-ventoux` | Mt Ventoux |
-| `builtin:ny-central-park` | NY Central Park |
-| `builtin:nufenen-pass-north` | Nufenen Pass (North) |
-| `builtin:petersberg` | Petersberg |
-| `builtin:porlock-toll-road-british-national-hillclimb-championships-2026` | Porlock Toll Road (British National Hillclimb Championships 2026) |
-| `builtin:porto` | Porto |
-| `builtin:puerto-de-la-ragua-from-la-calahorra` | Puerto de la Ragua (from La Calahorra) |
-| `builtin:tokyo` | Tokyo |
-| `builtin:tuscany` | Tuscany |
-| `builtin:worthy-toll-road` | Worthy Toll Road |
-| `builtin:wuling-pass-taiwan` | Wuling Pass (Taiwan) |
-| `builtin:zurich-short` | Zurich-short |
-
-<!-- built-ins:end -->
-<!-- prettier-ignore-end -->
+Use only ids from that list, and do not guess one. If you cannot fetch it, tell the rider, and send a `custom` workout or ask them for the id. Workouts or routes the rider added themselves have other ids, and you cannot see them.
 
 ## Writing a `custom` workout
 

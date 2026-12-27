@@ -9,6 +9,7 @@ Each heading is a MINOR version, which comes with a new feature (and its PRD in 
 - **Bike weight, CdA, and rolling resistance are no longer settings.** The normal bike is 8 kg, 2 kg lighter than before, so par is faster on climbs.
 - Because of that, scores from before are kept but no longer rank, and the global boards start afresh. Your tables of route times stay.
 - A new version of the app is now also noticed when you click back into its window, not only after it was minimized.
+- A coach now gets the list of built-in workouts and routes from [built-ins.md](https://app.parborne.com/built-ins.md), which is always up to date. Give your coach the new coach links skill.
 
 ## 0.25: Neutralized descents
 

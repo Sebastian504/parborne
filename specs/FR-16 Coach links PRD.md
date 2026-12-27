@@ -151,7 +151,7 @@ Link problems are also written to the session log (FR-14.11), so a coach that re
 A coach cannot press a button in the app, so the app has no link generator. The `SKILL.md` has what a coach needs to build the link without the app:
 
 - The format above, with the base address (`appUrl` from `profile.json`, or the published address if the coach has no folder).
-- The built-in items, as a table: id, name, one line on what it is, and the signature of its parameters, as `id (unit, min to max, default)`. The table is a snapshot of the built-ins when the skill was written, and the skill says so. Items the rider added are in `library.json`, which has their ids too. Routes get an `id` there (FR-16.10).
+- Where to fetch the built-in items: `built-ins.md` beside the app, made with every build. It has for a workout the id, name, one line on what it is, and the signature of its parameters, as `id (unit, min to max, default)`, and for a route the id, name, length, ascent, average gradient, and wind. The skill holds no copy, which would age. Items the rider added are in `library.json`, which has their ids too. Routes get an `id` there (FR-16.10).
 - For a custom workout, how to make `custom` (percent-encode the JSON) and, for coaches that can run code, `customz` (a short Python and a short Node snippet).
 - A rule of thumb on length: keep a link under 2000 characters, because chat programs shorten or break long ones. A workout that does not fit is better dropped into the folder.
 
@@ -168,7 +168,7 @@ A coach cannot press a button in the app, so the app has no link generator. The 
    8. **FR-16.8 One tab.** A tab opened with a link asks other app tabs through a `BroadcastChannel`, waits at most 400 ms, and hands the link over if one answers. The receiving tab applies it under FR-16.7. The new tab then shows the hand-over message and never connects to Bluetooth.
    9. **FR-16.9 Messages.** Every outcome has the banner or the dialog from What the rider sees. A dialog has a plain message and Details for the coach with a Copy button. The text of both lives with the error codes in one place, and a code is written to the session log.
    10. **FR-16.10 Ids for coaches.** `library.json` carries an `id` on every route (the workouts have one already), and `profile.json` carries `appUrl`, the address the app is served from, so that a coach builds links for the copy the rider uses. The new fields are additive and do not change the `version` of either file.
-   11. **FR-16.11 Skill.** A separate skill, `skills/trainer-coach-links/SKILL.md` (written by the app to `coach-links/SKILL.md` in the folder), describes links as in Link building, including the table of built-ins, and tells the coach when to use a link and when to use the folder. The table is generated from the built-in workout and route files by `scripts/build-docs.mjs`, so it cannot differ from them in the repository.
+   11. **FR-16.11 Skill.** A separate skill, `skills/trainer-coach-links/SKILL.md` (written by the app to `coach-links/SKILL.md` in the folder), describes links as in Link building, tells the coach to fetch the list of built-ins from `<base>built-ins.md`, and when to use a link and when to use the folder. The list is generated from the built-in workout and route files by `build/builtInsPlugin.ts`, so it cannot differ from those of the deployed app.
    12. **FR-16.12 Safety.** Nothing in a link is executed or inserted as HTML. Names and notes are shown as text and are subject to the same length limits as in files. A link never writes to the library, to the folder, to the stored settings, or to the profile.
 
 ## Non-functional requirements
@@ -198,10 +198,10 @@ A coach cannot press a button in the app, so the app has no link generator. The 
 - [ ] A ride of a custom workout writes `"origin": "link"` in the summary and the history. A ride of a library workout does not.
 - [ ] The session log in the coach folder holds the code of a failed link.
 - [ ] `library.json` has an id on every route, and `profile.json` has `appUrl`.
-- [ ] The table of built-ins in `SKILL.md` matches the built-in workout and route files.
+- [ ] `built-ins.md` matches the built-in workout and route files.
 - [ ] No link, valid or not, changes `localStorage`, the library, or the folder.
 
-Test plan: unit tests in `tests/coachLink.test.ts` for parsing (order, repeats, encodings), decoding (`custom`, `customz`, truncation, the size limit), parameter handling, and the apply rules (ride on, unknown ids, library not loaded, nothing written to storage), against a fake tab channel. The skill table gets a case in `tests/docs.test.ts`. A real run in Chrome with a link from a chat client, once per release, covers the new-tab hand-over, which unit tests cannot.
+Test plan: unit tests in `tests/coachLink.test.ts` for parsing (order, repeats, encodings), decoding (`custom`, `customz`, truncation, the size limit), parameter handling, and the apply rules (ride on, unknown ids, library not loaded, nothing written to storage), against a fake tab channel. The list of built-ins gets a case in `tests/docs.test.ts`. A real run in Chrome with a link from a chat client, once per release, covers the new-tab hand-over, which unit tests cannot.
 
 ## Relationship to other features
 
@@ -215,7 +215,7 @@ Test plan: unit tests in `tests/coachLink.test.ts` for parsing (order, repeats, 
 
 - The rider has to switch to the old tab after a hand-over. A page cannot focus another tab.
 - A custom workout is lost on reload. That follows from "not saved", and the coach can use the folder when that is not wanted.
-- The ids in the skill's table are a snapshot. A built-in added in a later version is missing from a skill that an older app wrote (the app rewrites `SKILL.md` when its copy changes, FR-14.12).
+- A coach that cannot fetch web pages does not learn the ids of the built-ins.
 - A coach in a chat window without the folder does not have `profile.json`, so the base address in the skill must be right for the published app. A self-hosted copy needs the rider to say where it is.
 
 ## Open questions and future work
