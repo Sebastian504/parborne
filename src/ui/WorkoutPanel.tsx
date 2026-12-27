@@ -44,6 +44,8 @@ interface Props {
   onLoad: (ride: Upcoming, go: () => void) => void;
   /** Open straight at this workout's parameters (the CP series' "ride the next test") */
   openId?: string;
+  /** Parameter values to start with there, over the pre-filled ones */
+  openValues?: ParamValues;
 }
 
 /** The filters stay while the picker is closed and reopened, and start empty after a reload (FR-13.15) */
@@ -54,7 +56,7 @@ const mins = (s: number | undefined) => (s === undefined ? '' : `${Math.round(s 
 
 /** Pick a workout, filter and search the library, import your own and confirm parameters (FR-10.2, FR-13.15) */
 export function WorkoutPanel(props: Props) {
-  const { controller: c, library, onClose, onSelected, onLoad, openId } = props;
+  const { controller: c, library, onClose, onSelected, onLoad, openId, openValues } = props;
   const [entries, setEntries] = useState(() => library.list());
   const [filters, setFiltersState] = useState<Filters>(sessionFilters);
   const setFilters = (f: Filters) => {
@@ -162,7 +164,10 @@ export function WorkoutPanel(props: Props) {
         key={`${chosen.id}:${profileRev}`}
         c={c}
         entry={chosen}
-        initial={library.prefilled(chosen, profile)}
+        initial={{
+          ...library.prefilled(chosen, profile),
+          ...(chosen.id === openId ? openValues : {}),
+        }}
         onBack={() => setChosen(undefined)}
         onUse={(v) => use(chosen, v)}
         onProfile={() => setProfileOpen({})}

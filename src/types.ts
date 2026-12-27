@@ -1,3 +1,4 @@
+import type { Standing } from './progress';
 import type { BikeId } from './bikes';
 import type { FieldSize } from './fieldLayout';
 import { defaultFields, type FieldPref } from './fields';
@@ -71,6 +72,8 @@ export interface Settings {
   /** Entered by the rider; without it there are no heart rate zones (FR-22.2) */
   maxHr?: number;
   zones: ZoneBounds;
+  /** The next target on the home screen (FR-35.4) */
+  nextTarget: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -90,6 +93,7 @@ export const DEFAULT_SETTINGS: Settings = {
   fieldSize: 'medium',
   hideEmptyFields: true,
   zones: DEFAULT_ZONES,
+  nextTarget: true,
 };
 
 export interface TimerEvent {
@@ -223,6 +227,8 @@ export interface Ride {
   zones?: RideZones;
   /** The ability the ride was started with, which par needs later (FR-28.10) */
   ability?: RideAbility;
+  /** Where the rider stood at Start, to tell what the ride changed (FR-35.2) */
+  standing?: Standing;
   /** Set for a calibration race (FR-28.6) */
   calibration?: RideCalibration;
   /** Set for a scored race (FR-29) */

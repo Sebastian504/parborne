@@ -3,7 +3,15 @@ import { LEGACY_BIKE } from './bikes';
 import { PAR_VERSION } from './par';
 import { bandOf, type CpEffort } from './powerProfile';
 import type { BoardEntry, CalibrationRecord, Recording } from './score';
-import { TEST_ROUTE, type Upload, type UploadKind } from './serverCheck';
+import { rideName } from './rideName';
+import {
+  MAX_SECONDS,
+  MIN_RIDE_S,
+  RIDE_ROUTE,
+  TEST_ROUTE,
+  type Upload,
+  type UploadKind,
+} from './serverCheck';
 import type { Ride } from './types';
 
 export interface LocalRace {
@@ -98,6 +106,29 @@ export function localRaces(
     };
   });
   return [...tests, ...measured, ...races].sort((a, b) => a.upload.date - b.upload.date);
+}
+
+/**
+ * The uploads, with every other ride of the history added (FR-35.7): a ride that already goes up
+ * as a race or as test efforts is not sent again. Oldest first. No heart rate is taken.
+ */
+export function withRides(races: readonly LocalRace[], history: readonly Ride[]): LocalRace[] {
+  const taken = new Set(races.map((r) => r.id.split(':')[0]!));
+  const rides = history.flatMap((ride) => {
+    const power = ride.samples.slice(0, MAX_SECONDS).map((s) => s.power ?? null);
+    if (taken.has(ride.id) || power.length < MIN_RIDE_S || power.every((p) => p === null))
+      return [];
+    const upload: Upload = {
+      kind: 'ride',
+      rideId: ride.id,
+      route: RIDE_ROUTE,
+      date: ride.startedAt,
+      seconds: power.length,
+      power,
+    };
+    return [{ id: ride.id, name: rideName(ride), upload }];
+  });
+  return [...races, ...rides].sort((a, b) => a.upload.date - b.upload.date);
 }
 
 /** Without the rider's consent the heart rate stays here */

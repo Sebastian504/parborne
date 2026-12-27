@@ -4,7 +4,7 @@ Dec 27, 2026 · @You
 
 Extends the [MVP PRD](FR-01%20MVP%20PRD.md) (FR-6 and FR-8.3), the [route library PRD](FR-15%20Route%20library%20PRD.md) (FR-15), the [rider ability PRD](FR-28%20Rider%20ability%20PRD.md) (FR-28), and the [accounts and global boards PRD](longterm-v2/FR-30%20Accounts%20and%20global%20boards%20PRD.md) (FR-30). Requirement IDs continue the numbering (FR-31, after FR-30).
 
-**Status: implemented in 0.23.** Not yet tried on a real trainer.
+**Status: implemented in 0.23.** Not yet tried on a real trainer. Since 0.27 it also shows the next target ([threshold progress PRD](FR-35%20Threshold%20progress%20PRD.md), FR-35.4 and FR-35.5).
 
 ## Overview
 

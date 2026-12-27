@@ -56,7 +56,10 @@ export class Recorder {
     now = Date.now(),
     workout?: RideWorkout,
     route?: RideRoute,
-    extra?: Pick<Ride, 'ability' | 'calibration' | 'scored' | 'gearPreset' | 'bike' | 'omaRatio'>,
+    extra?: Pick<
+      Ride,
+      'ability' | 'standing' | 'calibration' | 'scored' | 'gearPreset' | 'bike' | 'omaRatio'
+    >,
   ): void {
     if (this.status === 'running' || this.status === 'paused') return;
     this.skewMs = 0;
@@ -69,6 +72,7 @@ export class Recorder {
       ...(workout ? { workout } : {}),
       ...(route ? { route } : {}),
       ...(extra?.ability ? { ability: extra.ability } : {}),
+      ...(extra?.standing ? { standing: extra.standing } : {}),
       ...(extra?.calibration ? { calibration: extra.calibration } : {}),
       ...(extra?.scored ? { scored: extra.scored } : {}),
       ...(extra?.gearPreset ? { gearPreset: extra.gearPreset } : {}),

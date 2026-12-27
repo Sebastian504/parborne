@@ -23,7 +23,7 @@ export function buildProfile(
   const used = currentCalibration(profile, now.getTime());
   return {
     format: 'trainer-app-profile',
-    version: 4,
+    version: 5,
     updatedAt: now.toISOString(),
     ...(appUrl ? { appUrl } : {}),
     // threshold power: critical power, the one number for training and racing (FR-28)
@@ -34,6 +34,9 @@ export function buildProfile(
       source: a.source,
       date: a.date,
     },
+    // every change of the threshold power and W′, oldest first, and the highest measured (FR-35.1)
+    peakThresholdWatts: profile.peak,
+    thresholdHistory: profile.log,
     cpEfforts: profile.efforts.map((e) => ({
       minutes: Math.round((e.seconds / 60) * 10) / 10,
       watts: e.watts,

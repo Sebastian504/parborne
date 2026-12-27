@@ -2,6 +2,15 @@
 
 Each heading is a MINOR version, which comes with a new feature (and its PRD in `specs/`). The version is MAJOR.MINOR.REVISION; the revision rises with every update, starts again at 0 with each new minor version, and is not listed here. See `CLAUDE.md` for the rules. Newest first.
 
+## 0.27: Threshold progress
+
+- **Getting stronger is celebrated.** After a ride that measures or raises your threshold power, a full screen shows the new number: **New best**, or **Welcome back** when you win back what had declined. **Share** makes a picture of a rise.
+- **What to ride next.** The home screen shows the effort that would raise your threshold power by 5 W. Two weeks before it would decline, it says what to ride to keep it.
+- **History.** The power profile shows your threshold power over time, your peak, and every change.
+- **Upload any ride.** A hard effort in a workout, a route, or a free ride now counts on the server too. Such a ride goes on no board, and no heart rate is sent. If you had automatic upload on, it now covers these rides as well.
+- **▲ on the global boards** marks a rider who raised their threshold power in the last 30 days.
+- Test efforts that complete your measurement now do so as soon as you stop the ride.
+
 ## 0.26: Bike types
 
 - **Choose your bike.** Before a route or a race, take the normal bike, a TT bike, a hill-climb bike, or grandma’s omafiets. Which is faster on that road is for you to judge. Times, reminders, and par stay those of the normal bike, so a good choice gives a better score.

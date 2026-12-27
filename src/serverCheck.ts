@@ -25,10 +25,15 @@ import { courseOf } from './race';
 import { gradientAt, headwindAt, type Route } from './route';
 import { scoreOf, shareOf, unofficialOf } from './score';
 
-export type UploadKind = 'race' | 'short' | 'long';
+/** 'ride' is any other recorded ride: it raises the ability and goes on no board (FR-35.7) */
+export type UploadKind = 'race' | 'short' | 'long' | 'ride';
 
 /** The `route` of an effort of the test workout, which has no course */
 export const TEST_ROUTE = 'test';
+/** The `route` of an upload of the kind 'ride' */
+export const RIDE_ROUTE = 'ride';
+/** A shorter ride has no effort that could raise anything */
+export const MIN_RIDE_S = 180;
 
 export interface Upload {
   /** 'short' and 'long' are the calibration races, and the test efforts that stand in for them */
@@ -55,7 +60,7 @@ export interface Upload {
 
 /** How far the server's time may be from the app's */
 export const TIME_TOLERANCE = 0.01;
-const MAX_SECONDS = 6 * 3600;
+export const MAX_SECONDS = 6 * 3600;
 const DAY = 86_400_000;
 
 const within = (v: unknown, min: number, max: number) =>
@@ -71,10 +76,21 @@ const series = (v: unknown, max: number) =>
 export function invalid(u: Partial<Upload> | null, now: number): string | undefined {
   const bad = 'This upload is not as expected. Update the app.';
   if (!u || typeof u !== 'object') return bad;
-  if (u.kind !== 'race' && u.kind !== 'short' && u.kind !== 'long') return bad;
+  if (u.kind !== 'race' && u.kind !== 'short' && u.kind !== 'long' && u.kind !== 'ride') return bad;
   if (typeof u.rideId !== 'string' || !u.rideId || u.rideId.length > 100) return bad;
   const day = within(u.date, Date.UTC(2026, 0, 1), now + DAY);
   const heart = u.heartRate === undefined || series(u.heartRate, 250);
+  if (u.kind === 'ride') {
+    // no heart rate: the server keeps no seconds of these rides
+    const ride =
+      u.route === RIDE_ROUTE &&
+      day &&
+      u.heartRate === undefined &&
+      within(u.seconds, MIN_RIDE_S, MAX_SECONDS) &&
+      series(u.power, 2500) &&
+      Math.abs(u.power!.length - u.seconds!) <= 2;
+    return ride ? undefined : bad;
+  }
   if (u.route === TEST_ROUTE) {
     const effort =
       day &&
@@ -196,7 +212,8 @@ export function abilityFrom(past: readonly Past[], at: number): Ability | undefi
     }
     const whole = p.efforts[p.efforts.length - 1];
     if (a) a = { ...withEfforts(a, p.efforts, p.date), lastRideAt: new Date(p.date).toISOString() };
-    if (p.kind === 'race' || !whole) continue;
+    // neither a race nor any other ride stands in for a calibration
+    if (p.kind === 'race' || p.kind === 'ride' || !whole) continue;
     for (const kind of ['short', 'long'] as const) {
       const s = slots[kind];
       if (s && p.date - s.date > PROVISIONAL_AFTER_DAYS * DAY) delete slots[kind];
@@ -212,6 +229,24 @@ export function abilityFrom(past: readonly Past[], at: number): Ability | undefi
     if (fit.ok) a = measuredAbility(fit, p.date);
   }
   return a;
+}
+
+/**
+ * Did this upload raise the server's threshold power of a measured rider, in whole watts
+ * (FR-35.8)? A measurement itself is no rise.
+ */
+export function raisedBy(past: readonly Past[], added: Past): boolean {
+  const at = Math.max(added.date, ...past.map((p) => p.date)) + 1;
+  const before = abilityFrom(past, at);
+  if (!before?.measured) return false;
+  const after = abilityFrom([...past, added], at)!;
+  return Math.round(valuesAt(after, at).cp) > Math.round(valuesAt(before, at).cp);
+}
+
+/** Any other ride: only its best efforts count (FR-35.7) */
+export function judgeRide(u: Upload): Verdict {
+  const efforts = rideEfforts(u.power.map((p) => p ?? undefined));
+  return { ok: true, seconds: u.seconds, efforts };
 }
 
 export type Verdict =

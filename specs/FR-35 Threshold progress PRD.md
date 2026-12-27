@@ -4,7 +4,7 @@ Dec 27, 2026 · @You
 
 Extends the [rider ability PRD](FR-28%20Rider%20ability%20PRD.md) (FR-28), the [par, scores, and ghosts PRD](FR-29%20Par,%20scores,%20and%20ghosts%20PRD.md) (FR-29), and the [accounts and global boards PRD](longterm-v2/FR-30%20Accounts%20and%20global%20boards%20PRD.md) (FR-30). Requirement IDs continue the numbering (FR-35, after FR-34).
 
-**Status: draft.**
+**Status: implemented in 0.27. The celebration is not yet tried on the trainer.**
 
 ## Overview
 

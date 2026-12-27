@@ -121,6 +121,22 @@ describe('scored races against the mock trainer', () => {
     c.dispose();
   });
 
+  it('celebrates the rise after the ride, not during it (FR-35.2)', async () => {
+    const { c, trainer } = await rig();
+    trainer.watts = PAR_W + 60;
+    start(c);
+    while (!c.routeComplete) await run(1);
+    // ridden on after the finish: 12 min raise the threshold power, not only W′
+    await run(720);
+    expect(c.celebration).toBeUndefined();
+    const ride = (await c.stop())!;
+    expect(c.celebration).toMatchObject({ kind: 'best', rideId: ride.id, was: 200 });
+    c.closeCelebration();
+    expect(c.celebration).toBeUndefined();
+    expect(c.postRide?.id).toBe(ride.id);
+    c.dispose();
+  });
+
   it('does not rank a ride far under par, and raises the ability', async () => {
     const { c, trainer, profile, boards } = await rig();
     trainer.watts = PAR_W + 40;

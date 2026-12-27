@@ -19,7 +19,7 @@ export type UploadStatus = { state: 'sending' | 'sent' } | { state: 'failed'; wh
 export const ofRide = (races: readonly LocalRace[], rideId: string): LocalRace[] =>
   races.filter((r) => r.id === rideId || r.id.startsWith(`${rideId}:`));
 
-const isCalibration = (r: LocalRace) => r.upload.kind !== 'race';
+const isCalibration = (r: LocalRace) => r.upload.kind === 'short' || r.upload.kind === 'long';
 
 export class Uploader {
   private listeners = new Set<() => void>();
@@ -191,9 +191,18 @@ export class Uploader {
     wanted = wanted.filter((r) => !there.has(r.id));
     // the server scores a race from the calibrations it has by then, for good: they go first
     const last = Math.max(...wanted.map((r) => r.upload.date));
-    const queue = all.filter(
-      (r) => !there.has(r.id) && (wanted.includes(r) || (isCalibration(r) && r.upload.date < last)),
+    // and with automatic upload, so do the other rides ridden before it (FR-35.7)
+    const auto = this.autoSince();
+    const lastRace = Math.max(
+      ...wanted.filter((r) => r.upload.kind === 'race').map((r) => r.upload.date),
     );
+    const goesFirst = (r: LocalRace) =>
+      (isCalibration(r) && r.upload.date < last) ||
+      (r.upload.kind === 'ride' &&
+        auto !== undefined &&
+        r.upload.date >= auto &&
+        r.upload.date < lastRace);
+    const queue = all.filter((r) => !there.has(r.id) && (wanted.includes(r) || goesFirst(r)));
     for (const [i, race] of queue.entries()) {
       try {
         await this.accounts.upload(this.heart() ? race.upload : withoutHeartRate(race.upload));

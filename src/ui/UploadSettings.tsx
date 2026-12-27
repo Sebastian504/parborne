@@ -22,7 +22,7 @@ export function UploadSettings() {
               checked={uploader.autoSince() !== undefined}
               onChange={(e) => uploader.setAuto(e.currentTarget.checked)}
             />
-            Upload my races and test efforts automatically
+            Upload my rides automatically
           </label>
           <p class="hint">
             From now on, in this browser. {PUBLIC_NOTE} Without it, use Upload in a ride’s result or
@@ -37,9 +37,10 @@ export function UploadSettings() {
             Upload my heart rate too
           </label>
           <p class="hint">
-            An upload sends the power of every second, your and your bike’s mass, and the date.
-            Heart rate is health data: it is only sent if you tick the box. These two boxes take
-            effect at once.
+            An upload sends the power of every second and the date, and for a race also your and
+            your bike’s mass. Of a ride that is not a race the server keeps only your best efforts.
+            Heart rate is health data: it is only sent with races and test efforts, and only if you
+            tick the box. These two boxes take effect at once.
           </p>
         </>
       ) : (

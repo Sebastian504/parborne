@@ -23,6 +23,7 @@ import { wasOnboarded } from '../settings';
 import type { ConnectionStatus } from '../types';
 import type { Uploader } from '../uploader';
 import { PUBLIC_NOTE } from './RideUpload';
+import { NextTargetLine } from './NextTargetLine';
 import { Tiles } from './Tiles';
 import { MAP_SCREEN, useMedia } from './useMedia';
 
@@ -44,6 +45,8 @@ interface Props {
   onSetup: () => void;
   onAccount: () => void;
   onTile: (kind: 'free' | 'workout' | 'route' | 'race', map?: boolean) => void;
+  /** Open the threshold test with its 12 minute effort */
+  onTest: () => void;
 }
 
 /** A state is told by its symbol and words, not by colour alone */
@@ -66,7 +69,8 @@ export function Home(props: Props) {
     if (!wantsRaces || props.picking) return;
     let live = true;
     c.localRaces().then(
-      (all) => live && setRaces(all.filter((r) => r.upload.kind !== 'race')),
+      (all) =>
+        live && setRaces(all.filter((r) => r.upload.kind === 'short' || r.upload.kind === 'long')),
       () => undefined,
     );
     return () => {
@@ -255,6 +259,7 @@ export function Home(props: Props) {
               ))}
           </div>
         )}
+        <NextTargetLine c={c} onTest={props.onTest} />
         <Tiles
           measured={c.profile.state === 'measured'}
           onFree={() => props.onTile('free')}

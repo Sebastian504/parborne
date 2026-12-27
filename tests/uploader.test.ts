@@ -151,3 +151,43 @@ describe('the upload step of the home screen (FR-31.5)', () => {
     expect(accounts.upload).not.toHaveBeenCalled();
   });
 });
+
+describe('automatic upload of other rides (FR-35.7)', () => {
+  const ride = (id: string, date: number): LocalRace => ({
+    id,
+    name: id,
+    upload: { kind: 'ride', rideId: id, route: 'ride', date, seconds: 300, power: [200] },
+  });
+  const all = [ride('before', 5), ride('workout', 25), item('race', 30), ride('free', 40)];
+
+  function rides() {
+    const sent: string[] = [];
+    const accounts = {
+      remembered: () => ({ email: 'a@example.org', name: 'Seb' }),
+      uploads: async (): Promise<Uploaded[]> => [],
+      upload: async (u: { rideId: string }) => void sent.push(u.rideId),
+    };
+    return { sent, uploader: new Uploader(accounts, async () => all, memory()) };
+  }
+
+  it('sends the rides since it was turned on by themselves', async () => {
+    const { sent, uploader } = rides();
+    uploader.setAuto(true, 20);
+    await uploader.sync();
+    expect(sent).toEqual(['workout', 'race', 'free']);
+  });
+
+  it('sends the rides ridden before a race ahead of it', async () => {
+    const { sent, uploader } = rides();
+    uploader.setAuto(true, 20);
+    await uploader.sendRide('race');
+    expect(sent.indexOf('workout')).toBeLessThan(sent.indexOf('race'));
+    expect(sent).not.toContain('before');
+  });
+
+  it('sends a single ride on a click, and no other', async () => {
+    const { sent, uploader } = rides();
+    await uploader.sendRide('free');
+    expect(sent).toEqual(['free']);
+  });
+});

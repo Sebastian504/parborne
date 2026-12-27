@@ -229,13 +229,24 @@ Your **threshold power** is the one number for training and racing: roughly the 
 - A prompt in large type paces you, and in the first half a target power says how hard to start.
 - A race counts only in one piece: from start to finish at 100 % difficulty, without a skip, a pause, a reload, or a gap of more than 5 seconds in the power readings. One that does not count says why, and you can ride it again at once.
 
-**After that, every ride can raise it.** When your best 3, 7, 12, or 20 minutes are above what your threshold power predicts, it goes up, and the app tells you. It cannot be edited once measured.
+**After that, every ride can raise it.** When your best 3, 7, 12, or 20 minutes are above what your threshold power predicts, it goes up. It cannot be edited once measured.
 
-**It declines** if nothing confirms it: after 90 days without an effort close to your limit, by 1 % for every further 30 days. After 180 days without a ride it is **provisional**, and both races measure it afresh.
+**It is celebrated.** After the ride in which your threshold power is measured or goes up, a full screen shows the new number before the ride’s result:
+
+- **Your threshold power** after a measurement, with W/kg and your par on a short, a middle, and a long course.
+- **New best** when you are above the highest you have measured, your **peak**.
+- **Welcome back** when you win back some of what had declined, with how far it is to your peak.
+- When only **W′** grows, your sprint reserve, the ride’s result says so.
+
+**Share** makes a picture of a rise, with the old and new number and the date, and without your weight or W/kg. A screen you did not see is not shown again; the history has the change. A value you typed in is not celebrated.
+
+**What to ride next.** The home screen shows the effort that would raise your measured threshold power by 5 W, or back to your peak, for example “Hold 270 W for 12 min”, and **Ride the test** opens that test. **Hide** puts it away; **☰ → Settings** brings it back. The power profile shows it for 7, 12, and 20 minutes.
+
+**It declines** if nothing confirms it: after 90 days without an effort close to your limit, by 1 % for every further 30 days, so first on day 120. In the two weeks before that, the home screen says by when to ride one hard effort, and which efforts count. After 180 days without a ride it is **provisional**, and both races measure it afresh.
 
 **Tests instead of races.** An effort of the **Threshold test series** ridden in the last 180 days counts: one of 2 to 5 minutes replaces the short race, one of 10 to 20 minutes the long one. With both you are measured without racing.
 
-**☰ → Power profile** shows your threshold power and W′, a curve of what they predict from 2 minutes to 3 hours with your best efforts as dots, and, until you are measured, which of the two efforts are done. If one came out wrong, press **Measure again**.
+**☰ → Power profile** shows your threshold power and W′, a curve of what they predict from 2 minutes to 3 hours with your best efforts as dots, and, until you are measured, which of the two efforts are done. Below, **History** shows your threshold power over time, with the peak, and every change with its ride. If a number came out wrong, press **Measure again**, which also forgets the peak.
 
 Once your value is measured, **Race** lists the race courses instead.
 
@@ -323,8 +334,8 @@ An account is optional. It is for the global boards: upload your races, and comp
 
 - **Sign up:** **☰ → Account**, enter your e-mail address, and type the code that is mailed to you. Then pick a display name.
 - **Passkey:** while signed in, **Add a passkey** lets you sign in later with your fingerprint, face, screen lock, or password manager. An e-mail code always works too.
-- **Upload:** nothing goes to the server until you say so. While signed in, the result of a course or calibration race, or of a 3 or 12 minute test, has an **Upload** button, and so does that ride in **History**. Calibration efforts not yet uploaded are sent along with a race, as the server scores it from them. Or tick **Upload my races and test efforts automatically** (in **☰ → Settings**, under **Uploads**, or in a result): from then on they go up by themselves in this browser, and after a lost connection at the next start. An upload sends the power of every second, your weight, the bike, and the date. Heart rate only goes if you tick **Upload my heart rate too** there. You cannot take an upload back yourself.
-- **Global boards:** each course has one, under its row in **Race** and in the result after a race. It lists one best race per rider with name, score, time, and threshold power, for the last 24 months (**Current**) or **All time**. Only signed-in riders see it. A race places once you upload it, if your threshold power was then measured and you were not far under par.
+- **Upload:** nothing goes to the server until you say so. While signed in, the result of every ride of at least 3 minutes has an **Upload** button, and so does that ride in **History**. Races go on the boards. Any other ride only counts toward your threshold power on the server: of it the server keeps your best 3, 7, 12, and 20 minutes, the date, and the length. Calibration efforts not yet uploaded are sent along with a race, as the server scores it from them. Or tick **Upload my rides automatically** (in **☰ → Settings**, under **Uploads**, or in a result): from then on they go up by themselves in this browser, and after a lost connection at the next start. An upload sends the power of every second, your weight, the bike, and the date. Heart rate only goes with races and test efforts, and only if you tick **Upload my heart rate too** there. You cannot take an upload back yourself.
+- **Global boards:** each course has one, under its row in **Race** and in the result after a race. It lists one best race per rider with name, score, time, and threshold power, for the last 24 months (**Current**) or **All time**. Only signed-in riders see it. A race places once you upload it, if your threshold power was then measured and you were not far under par. A **▲** after a name means that the rider raised their threshold power in the last 30 days.
 - **Sign out** forgets the account in this browser. Your rides stay.
 - To have your account deleted, see the [privacy notice](privacy.html).
 

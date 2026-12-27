@@ -1,5 +1,7 @@
 import { powerAt, stateOf, valuesAt } from './ability';
-import { localRaces, testsOf, type LocalRace } from './raceUpload';
+import { occasionOf, type Occasion } from './progress';
+import { localRaces, testsOf, withRides, type LocalRace } from './raceUpload';
+import { rideName } from './rideName';
 import {
   brokenEffort,
   MIN_SHORT_S,
@@ -213,6 +215,17 @@ export interface FtpResult {
   cp?: { effort?: CpEffort; problem?: string; sameDay: boolean };
 }
 
+/** A full screen before the result of a ride (FR-35.2) */
+export type Celebration = Exclude<Occasion, { kind: 'sprint' }> & {
+  rideId: string;
+  /** Unix ms of the Start */
+  date: number;
+  /** The ability the ride started with, for par as it was */
+  before?: { cp: number; wprime: number };
+  /** The race that was far under par raised this (FR-29.4) */
+  far: boolean;
+};
+
 /**
  * Glue between the UI, the gearing model, the trainer and the recorder.
  * The only module that sends commands to the trainer.
@@ -339,6 +352,10 @@ export class Controller {
   private warmupTimer?: ReturnType<typeof setTimeout>;
   /** The threshold power that the ride just stopped raised (FR-28.3) */
   rise?: { rideId: string; was: number; now: number };
+  /** What the ride just stopped is celebrated for, shown before its result (FR-35.2) */
+  celebration?: Celebration;
+  /** The W′ that the ride just stopped raised, and nothing else (FR-35.2) */
+  sprint?: { rideId: string; was: number; now: number };
   /** The ride just stopped, shown in the post-ride dialog once any result is decided (FR-18.8) */
   postRide?: Ride;
   readonly profile: ProfileStore;
@@ -1030,6 +1047,11 @@ export class Controller {
     return parOf(route, { cp: a.cp, wprime: a.wprimeKj }, body);
   }
 
+  /** Par on a course for an ability, on the normal bike */
+  parOn(route: Route, ability: { cp: number; wprime: number }): Par {
+    return parOf(route, ability, bodyOf(this.settings.riderMass));
+  }
+
   /** Par on a course as a Start now would set it, and the ability it is for */
   parNow(route: Route): { par: Par; state: RideAbility['state'] } | undefined {
     const a = this.rideAbility(Date.now());
@@ -1204,16 +1226,18 @@ export class Controller {
     if (!why && effort) {
       Object.assign(
         result,
-        this.profile.addCalibration(cal.kind, {
-          ...effort,
-          at: new Date(ride.startedAt).toISOString(),
-          course: cal.course,
-        }),
+        this.profile.addCalibration(
+          cal.kind,
+          { ...effort, at: new Date(ride.startedAt).toISOString(), course: cal.course },
+          rideName(ride),
+        ),
       );
       // a race is a ride: its efforts raise the ability at once, so the result is the final one
       this.profile.recordRide(
         ride.samples.map((s) => s.power),
         ride.startedAt,
+        [],
+        rideName(ride),
       );
       if (result.now !== undefined) result.now = this.profile.threshold;
     } else if (effort && effort.seconds < 120 && cal.kind === 'short') {
@@ -1714,6 +1738,8 @@ export class Controller {
       this.thresholdOffer = undefined;
       this.postRide = undefined;
       this.rise = undefined;
+      this.celebration = undefined;
+      this.sprint = undefined;
       const now = Date.now();
       const race = this.race;
       // the gear found in the warm-up stays for the race
@@ -1744,11 +1770,12 @@ export class Controller {
       };
       const extra: Pick<
         Ride,
-        'ability' | 'calibration' | 'scored' | 'gearPreset' | 'bike' | 'omaRatio'
+        'ability' | 'standing' | 'calibration' | 'scored' | 'gearPreset' | 'bike' | 'omaRatio'
       > = {
         bike: this.state.bike,
         ...(this.state.oneGear ? { omaRatio: this.state.omaRatio } : {}),
         ability: this.rideAbility(now),
+        standing: this.profile.standing(now),
         gearPreset: this.state.preset,
         ...(race?.kind === 'scored' && { scored: { course: race.course } }),
         ...(race &&
@@ -1783,6 +1810,8 @@ export class Controller {
       this.judgeScore(this.recorder.ride);
       await this.raceSaving;
     }
+    // test efforts of this ride may complete a measurement; still "riding" for the UI
+    if (on) this.profile.measureFromTests();
     const ride = await this.recorder.stop();
     this.state.endModel();
     this.state.bailOut = 0;
@@ -1799,6 +1828,7 @@ export class Controller {
     if (isRace(ride)) this.difficulty = loadDifficulty();
     if (ride) {
       this.raiseAbility(ride);
+      this.celebrate(ride);
       this.postRide = ride;
       void Promise.resolve(this.opts.onRideSaved?.(ride)).catch(() => undefined);
     }
@@ -1819,6 +1849,7 @@ export class Controller {
       power,
       ride.startedAt,
       effort ? [{ ...effort, raises: effort.seconds < 300 ? 'wprime' : 'cp' }] : [],
+      rideName(ride),
     );
     const now = this.profile.threshold;
     if (was !== undefined && now !== undefined && now > was) {
@@ -1827,6 +1858,32 @@ export class Controller {
     if (now === undefined && !ride.ftpResults?.some((f) => f.kind !== 'cp')) {
       this.thresholdOffer = thresholdOfferFromRide(power);
     }
+  }
+
+  /** What the ride changed, from where the rider stood at Start to where they stand now */
+  private celebrate(ride: Ride): void {
+    if (!ride.standing) return;
+    const after = this.profile.standing();
+    const occasion = occasionOf(ride.standing, after);
+    if (!occasion) return;
+    if (occasion.kind === 'sprint') {
+      this.sprint = { rideId: ride.id, was: occasion.was, now: occasion.now };
+      return;
+    }
+    const a = ride.ability;
+    this.celebration = {
+      ...occasion,
+      rideId: ride.id,
+      date: ride.startedAt,
+      ...(a && { before: { cp: a.cp, wprime: a.wprimeKj } }),
+      far: ride.scored?.result?.unofficial === 'far' && after.state === 'measured',
+    };
+  }
+
+  /** **Continue**: on to the result of the ride */
+  closeCelebration(): void {
+    this.celebration = undefined;
+    this.emit();
   }
 
   closePostRide(): void {
@@ -1875,11 +1932,13 @@ export class Controller {
     this.emit();
   }
 
-  /** The races and test efforts that can be uploaded to the server (FR-30.5) */
+  /** The races, test efforts, and other rides that can be uploaded to the server (FR-30.5) */
   async localRaces(): Promise<LocalRace[]> {
     await this.raceSaving;
-    const tests = testsOf(this.profile.profile.efforts, await this.history());
-    return localRaces(await this.boards.all(), await this.boards.calibrations(), tests);
+    const history = await this.history();
+    const tests = testsOf(this.profile.profile.efforts, history);
+    const races = localRaces(await this.boards.all(), await this.boards.calibrations(), tests);
+    return withRides(races, history);
   }
 
   /** Adds the recordings of races from before they were kept, while their rides are still there */

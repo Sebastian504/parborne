@@ -36,7 +36,15 @@ const ALL = [...PHYSICAL, ...PHYSICS, TRAINER_MASS];
 const SECTIONS = {
   physical: ['chainring', 'cog'],
   virtual: ['gearPreset', 'riderMass'],
-  app: ['autoPause', 'reminders', 'ghost', 'bestGhost', 'mapBackground', 'historyWindowMin'],
+  app: [
+    'autoPause',
+    'reminders',
+    'ghost',
+    'bestGhost',
+    'mapBackground',
+    'historyWindowMin',
+    'nextTarget',
+  ],
 } as const satisfies Record<string, readonly (keyof Settings)[]>;
 
 /** e.g. `50/34 · 11-34 (1.00 – 4.55)` */
@@ -244,6 +252,16 @@ export function SettingsPanel(props: {
                   Best score ghost
                 </label>
                 <p class="hint">In a race, your best score rides beside the par ghost.</p>
+                <label class="check">
+                  <input
+                    type="checkbox"
+                    role="switch"
+                    checked={s.nextTarget}
+                    onChange={(e) => setS({ ...s, nextTarget: e.currentTarget.checked })}
+                  />
+                  Next target on the home screen
+                </label>
+                <p class="hint">The effort that would raise your measured threshold power next.</p>
                 <label class="check">
                   <input
                     type="checkbox"

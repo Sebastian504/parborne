@@ -78,7 +78,16 @@ export function GlobalBoard({ courseId, course }: { courseId: string; course: st
                   aria-current={l.mine ? 'true' : undefined}
                 >
                   <td>{l.place}</td>
-                  <td>{l.name}</td>
+                  <td>
+                    {l.name}
+                    {l.raised && (
+                      <span title="Raised threshold power in the last 30 days">
+                        {' '}
+                        <span aria-hidden="true">▲</span>
+                        <span class="sr-only">raised threshold power in the last 30 days</span>
+                      </span>
+                    )}
+                  </td>
                   <td>{formatScore(l.seconds, l.par)}</td>
                   <td>{formatRaceTime(l.seconds)}</td>
                   <td>{bikeName(l.bike)}</td>
@@ -90,6 +99,9 @@ export function GlobalBoard({ courseId, course }: { courseId: string; course: st
             </tbody>
           </table>
         </div>
+      )}
+      {lines?.some((l) => l.raised) && (
+        <p class="hint">▲ Raised threshold power in the last 30 days.</p>
       )}
       <p class="hint">To place on it, upload a race from its result or from History.</p>
     </details>

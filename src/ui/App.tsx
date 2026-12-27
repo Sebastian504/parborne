@@ -59,6 +59,8 @@ import type { WorkoutLibrary } from '../workoutLibrary';
 import { PowerProfileDialog } from './PowerProfileDialog';
 import { ResultCard } from './ResultCard';
 import { PostRideDialog } from './PostRideDialog';
+import { Celebration } from './Celebration';
+import { HOME_TARGET_MINUTES } from '../progress';
 import { BestTime, RaceResult } from './RaceTimes';
 import type { CoachLinks } from '../coachLink';
 import { LinkBanner, LinkDialog } from './CoachLinkNotice';
@@ -187,6 +189,7 @@ export function App({
   const [fit, setFit] = useFit();
   /** Start the picker at this workout's parameters */
   const [pickId, setPickId] = useState<string>();
+  const [pickValues, setPickValues] = useState<{ effort: number }>();
   const coachMessage = sync.message;
   useEffect(() => {
     if (!coachMessage) return;
@@ -353,7 +356,7 @@ export function App({
       const d = c.profile.takeDecline();
       if (d) {
         setSnack(
-          `Your threshold power is now ${d.now} W (was ${d.was} W): no recent effort confirmed it. Workout targets and zones follow.`,
+          `Your threshold power is now ${d.now} W (was ${d.was} W): no recent effort confirmed it. Workout targets and zones follow. Win it back with one hard effort.`,
         );
       }
     };
@@ -730,6 +733,11 @@ export function App({
               onSetup={() => setShowOnboarding(true)}
               onAccount={() => setShowAccount(true)}
               onTile={pick}
+              onTest={() => {
+                setPickId('builtin:critical-power-test');
+                setPickValues({ effort: HOME_TARGET_MINUTES });
+                pick('workout');
+              }}
             />
           ) : (
             <section class={`centre${course && climbFocus ? ' climb' : ''}`}>
@@ -926,7 +934,9 @@ export function App({
             </div>
           )}
 
-          {c.postRide && !c.ftpResult && c.thresholdOffer === undefined && (
+          {c.celebration && !rideOn && !c.ftpResult && <Celebration c={c} library={routeLibrary} />}
+
+          {c.postRide && !c.celebration && !c.ftpResult && c.thresholdOffer === undefined && (
             <PostRideDialog
               c={c}
               ride={c.postRide}
@@ -998,13 +1008,16 @@ export function App({
               controller={c}
               library={library}
               openId={pickId}
+              openValues={pickValues}
               onLoad={load}
               onClose={() => {
                 setPickId(undefined);
+                setPickValues(undefined);
                 setPicker(undefined);
               }}
               onSelected={() => {
                 setPickId(undefined);
+                setPickValues(undefined);
                 prepare();
               }}
             />

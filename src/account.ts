@@ -51,6 +51,8 @@ export interface BoardLine {
   wkg?: number;
   mine: boolean;
   bike?: BikeId;
+  /** Raised their threshold power in the last 30 days (FR-35.8) */
+  raised?: boolean;
 }
 
 export const passkeysSupported = (): boolean =>

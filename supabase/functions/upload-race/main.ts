@@ -1,5 +1,5 @@
 /**
- * The upload of one race (FR-30.5, FR-30.6). Bundled with the app's code into `index.js` by
+ * The upload of one race or ride (FR-30.5, FR-30.6). Bundled with the app's code into `index.js` by
  * `npm run server`, as the server scores a race with the same code as the app.
  *
  * The secret key is read from the variables Supabase provides to its functions.
@@ -10,7 +10,9 @@ import { routeFromFile } from '../../../src/route';
 import {
   invalid,
   judge,
+  judgeRide,
   judgeTest,
+  raisedBy,
   TEST_ROUTE,
   type Past,
   type Upload,
@@ -54,6 +56,23 @@ async function packed(value: unknown): Promise<string> {
   return btoa(Array.from(bytes, (b) => String.fromCharCode(b)).join(''));
 }
 
+/** Everything the rider has uploaded, read in pages: the server gives 1000 rows at most */
+async function uploadsOf(server: ReturnType<typeof createClient>, rider: string) {
+  const PAGE = 1000;
+  const all = [];
+  for (let from = 0; ; from += PAGE) {
+    const page = await server
+      .from('races')
+      .select('ride_id, kind, ridden_at, seconds, efforts')
+      .eq('rider', rider)
+      .order('ride_id')
+      .range(from, from + PAGE - 1);
+    if (page.error) throw new Error(page.error.message);
+    all.push(...page.data);
+    if (page.data.length < PAGE) return all;
+  }
+}
+
 async function upload(req: Request): Promise<Response> {
   const server = createClient(Deno.env.get('SUPABASE_URL')!, secretKey(), {
     auth: { persistSession: false, autoRefreshToken: false },
@@ -71,15 +90,11 @@ async function upload(req: Request): Promise<Response> {
   if (profile.error) throw new Error(profile.error.message);
   if (!profile.data) return refuse('Choose a display name first.');
 
-  const earlier = await server
-    .from('races')
-    .select('ride_id, kind, ridden_at, seconds, efforts')
-    .eq('rider', rider);
-  if (earlier.error) throw new Error(earlier.error.message);
-  if (earlier.data.some((r) => r.ride_id === u.rideId)) {
-    return refuse('This race has been uploaded already.', 409);
+  const earlier = await uploadsOf(server, rider);
+  if (earlier.some((r) => r.ride_id === u.rideId)) {
+    return refuse('This has been uploaded already.', 409);
   }
-  const past: Past[] = earlier.data.map((r) => ({
+  const past: Past[] = earlier.map((r) => ({
     kind: r.kind,
     date: Date.parse(r.ridden_at),
     seconds: r.seconds,
@@ -87,10 +102,16 @@ async function upload(req: Request): Promise<Response> {
   }));
 
   const test = u.route === TEST_ROUTE;
-  const verdict = test ? judgeTest(u) : judge(u, await courseRoute(u.route), past);
+  // only these are ridden over a course, and keep their seconds
+  const onCourse = !test && u.kind !== 'ride';
+  const verdict = test
+    ? judgeTest(u)
+    : onCourse
+      ? judge(u, await courseRoute(u.route), past)
+      : judgeRide(u);
   if (!verdict.ok) return refuse(verdict.error);
   const s = verdict.scored;
-  const setup = test ? undefined : setupOf(u.riderMass!, u.bike);
+  const setup = onCourse ? setupOf(u.riderMass!, u.bike) : undefined;
   const row = {
     rider,
     ride_id: u.rideId,
@@ -117,7 +138,13 @@ async function upload(req: Request): Promise<Response> {
     cda: setup?.cda,
     crr: setup?.crr,
     // only a race's seconds are kept: of any other ride just the best efforts
-    recording: test ? null : await packed({ power: u.power, heartRate: u.heartRate }),
+    recording: onCourse ? await packed({ power: u.power, heartRate: u.heartRate }) : null,
+    raised: raisedBy(past, {
+      kind: u.kind,
+      date: u.date,
+      seconds: verdict.seconds,
+      efforts: verdict.efforts,
+    }),
   };
   const saved = await server.from('races').insert(row);
   if (saved.error) throw new Error(saved.error.message);

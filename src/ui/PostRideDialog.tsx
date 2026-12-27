@@ -39,6 +39,7 @@ export function PostRideDialog(props: {
   const [blocked, setBlocked] = useState(false);
   const ftp = c.profile.threshold;
   const rise = c.rise?.rideId === ride.id ? c.rise : undefined;
+  const sprint = c.sprint?.rideId === ride.id ? c.sprint : undefined;
   const filename = cardFilename(ride);
 
   useEffect(() => {
@@ -90,8 +91,15 @@ export function PostRideDialog(props: {
         </p>
         {rise && (
           <p class="race-outcome" role="status">
-            Your threshold power is now <strong>{rise.now} W</strong> (was {rise.was} W). You're
-            stronger than we thought. Workout targets and zones follow.
+            Your threshold power is now <strong>{rise.now} W</strong> (was {rise.was} W).
+            {c.profile.state === 'entered' && ' You’re stronger than we thought.'} Workout targets
+            and zones follow.
+          </p>
+        )}
+        {sprint && (
+          <p class="race-outcome" role="status">
+            Your sprint reserve grew: W′ {sprint.was} kJ before, <strong>{sprint.now} kJ</strong>{' '}
+            now.
           </p>
         )}
         {/* above the results, so that a race on no board is not overlooked */}

@@ -292,12 +292,11 @@ describe('the threshold test over three days (FR-13.13)', () => {
       if (day === 0) expect(res.cp?.sameDay).toBe(false);
       c.dismissFtpResult();
       await c.stop();
+      // the second effort completes the measurement, which its ride celebrates (FR-35.2)
+      expect(c.celebration?.kind).toBe(day === 1 ? 'measured' : undefined);
       c.dispose();
     }
     expect(seen).toEqual([3, 12, 3]);
-    expect(profile.threshold).toBeUndefined();
-    // the app measures once no ride is on (FR-28.2)
-    expect(profile.measureFromTests()?.now).toBe(profile.threshold);
     expect(profile.state).toBe('measured');
   });
 

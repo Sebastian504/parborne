@@ -642,3 +642,42 @@ export function buildRideCard(ride: Ride, opts: CardOptions = {}): string | unde
     '</svg>'
   );
 }
+
+/**
+ * The picture of a rise (FR-35.3), in the style of the ride card: a milestone, the old and new
+ * threshold power, the title, and the date. It holds no W/kg and no weight.
+ */
+export function buildRiseCard(rise: {
+  title: string;
+  was: number;
+  now: number;
+  date: number;
+}): string {
+  const date = new Date(rise.date).toLocaleDateString(undefined, {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  });
+  const scale = 2.4;
+  const x = (CARD_W - STONE_W * scale) / 2;
+  const stone = { head: 'Threshold', value: String(rise.now), unit: 'W' };
+  return (
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${CARD_W}" height="${CARD_H}" viewBox="0 0 ${CARD_W} ${CARD_H}" font-family="${FONT}">` +
+    `<rect width="${CARD_W}" height="${CARD_H}" fill="${BG}"/>` +
+    text(CARD_W / 2, MARGIN_Y + 52, 64, FG, rise.title, 'middle', 700) +
+    `<g transform="translate(${n1(x)},${n1(MARGIN_Y + 92)}) scale(${scale})">` +
+    stoneShape(0, 0, stone, ACCENT) +
+    '</g>' +
+    text(
+      CARD_W / 2,
+      CARD_H - MARGIN_Y - 48,
+      48,
+      FG,
+      `${rise.was} W → ${rise.now} W`,
+      'middle',
+      700,
+    ) +
+    text(CARD_W / 2, CARD_H - MARGIN_Y, NOTE_PX, DIM, date, 'middle') +
+    '</svg>'
+  );
+}

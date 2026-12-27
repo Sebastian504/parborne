@@ -19,7 +19,7 @@ export interface Uploading {
 export const UploadContext = createContext<Uploading | undefined>(undefined);
 
 export const PUBLIC_NOTE =
-  'Others see your name, score, time, date, threshold power, and W/kg. You cannot take an upload back yourself.';
+  'Others see your name, score, time, date, threshold power, and W/kg, and ▲ if you raised your threshold power lately. You cannot take an upload back yourself.';
 
 export function RideUpload({ c, ride }: { c: Controller; ride: Ride }) {
   const uploading = useContext(UploadContext);
@@ -45,9 +45,10 @@ export function RideUpload({ c, ride }: { c: Controller; ride: Ride }) {
   const failed = states.find((s) => s?.state === 'failed');
   const result = ride.scored?.result;
   const ranks = !!result && result.par !== undefined && !result.why && !result.unofficial;
-  const calibration = races.every((r) => r.upload.kind !== 'race');
+  const other = races.every((r) => r.upload.kind === 'ride');
+  const calibration = races.every((r) => r.upload.kind === 'short' || r.upload.kind === 'long');
   const test = races.every((r) => r.upload.route === TEST_ROUTE);
-  const what = test ? 'test effort' : calibration ? 'calibration race' : 'race';
+  const what = other ? 'ride' : test ? 'test effort' : calibration ? 'calibration race' : 'race';
 
   const upload = () => uploading.signedIn(() => void uploader.sendRide(ride.id));
   // from this ride on: earlier ones do not go by themselves
@@ -94,12 +95,14 @@ export function RideUpload({ c, ride }: { c: Controller; ride: Ride }) {
       </button>
       <InfoTip label="What an upload shows to others">
         {calibration && 'Your later races need it for a score on the server. '}
+        {other &&
+          'It only counts toward your threshold power on the server, and goes on no board. No heart rate is sent. '}
         {PUBLIC_NOTE}
       </InfoTip>
       {!uploader.autoWanted() && (
         <label class="check">
           <input type="checkbox" checked={false} onChange={always} />
-          Always upload my races and test efforts
+          Upload my rides automatically
         </label>
       )}
       {offer && (

@@ -4053,3 +4053,178 @@ button.connect-big {
 .bailbox .gear-num {
   font-size: 32px;
 }
+
+/* ---- threshold progress (FR-35) ---- */
+.target-line {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: baseline;
+  gap: 4px 12px;
+  text-align: center;
+}
+.target-line.warn strong {
+  color: var(--warn);
+}
+
+.overlay.celebrate {
+  background: var(--bg);
+}
+.celebrate-lines {
+  position: absolute;
+  inset: 0;
+  /* the lines draw themselves behind the stone, from the middle outwards */
+  animation: celebrate-draw 2s ease-out both;
+}
+@keyframes celebrate-draw {
+  from {
+    clip-path: circle(0% at 50% 45%);
+  }
+  to {
+    clip-path: circle(100% at 50% 45%);
+  }
+}
+.celebrate-body {
+  position: relative;
+  margin: auto;
+  width: min(520px, 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.5vh;
+  text-align: center;
+}
+.celebrate-body h2,
+.celebrate-body p,
+.celebrate-body dl {
+  margin: 0;
+}
+.celebrate-body h2 {
+  font-size: clamp(28px, 6vh, 48px);
+}
+/* the one stone that stays a stone on a small screen, where those of a ride turn flat */
+.celebrate-body .stones {
+  justify-content: center;
+}
+.celebrate-body .stone.big {
+  --cap: var(--accent);
+  flex: none;
+  width: clamp(150px, 32vh, 260px);
+  padding: 0;
+  background: var(--fg);
+  color: var(--bg);
+  text-align: center;
+  border-radius: 999px 999px 10px 10px;
+}
+.celebrate-body .stone.big dt {
+  background: var(--cap);
+  color: var(--bg);
+  border-bottom: 3px solid var(--bg);
+  padding: clamp(14px, 5vh, 44px) 6px 1vh;
+  font-size: clamp(16px, 3vh, 24px);
+  font-weight: 700;
+}
+.celebrate-body .stone.big dd {
+  padding: 1vh 4px 2vh;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+}
+.celebrate-body .stone.big b {
+  font-size: clamp(56px, 14vh, 112px);
+  font-variant-numeric: tabular-nums;
+}
+.celebrate-body .stone.big span {
+  color: var(--bg);
+  font-size: clamp(15px, 2.6vh, 20px);
+}
+.celebrate-line {
+  font-size: clamp(17px, 3vh, 24px);
+  font-weight: 600;
+}
+.celebrate-pars {
+  border-collapse: collapse;
+}
+.celebrate-pars caption {
+  color: var(--dim);
+}
+.celebrate-pars th {
+  text-align: left;
+  font-weight: 500;
+}
+.celebrate-pars td {
+  padding-left: 16px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+/* a phone on its side: the stone beside the words, so that nothing scrolls */
+@media (max-height: 500px) and (orientation: landscape) {
+  .celebrate-body {
+    display: grid;
+    width: min(720px, 100%);
+    grid-template-columns: auto 1fr;
+    align-content: center;
+    column-gap: 24px;
+  }
+  .celebrate-body > * {
+    grid-column: 2;
+    justify-self: center;
+  }
+  .celebrate-body > .stones {
+    grid-column: 1;
+    grid-row: 1 / span 6;
+    align-self: center;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .celebrate-lines {
+    animation: none;
+  }
+}
+
+.pp-history h3 {
+  margin: 0;
+}
+.ph-plot {
+  position: relative;
+  height: 110px;
+  margin: 8px 0;
+}
+.ph-plot svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+.ph-plot path {
+  vector-effect: non-scaling-stroke;
+}
+.ph-plot path.peak {
+  stroke: var(--dim);
+  stroke-width: 1;
+  stroke-dasharray: 4 4;
+}
+.ph-peak {
+  position: absolute;
+  right: 0;
+  transform: translateY(-100%);
+  font-size: 13px;
+  color: var(--dim);
+}
+.ph-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 180px;
+  overflow: auto;
+}
+.ph-list li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  padding: 3px 0;
+  border-bottom: 1px solid var(--line);
+  font-variant-numeric: tabular-nums;
+}

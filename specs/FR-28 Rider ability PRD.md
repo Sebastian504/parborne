@@ -82,7 +82,7 @@ After every recorded ride, of any kind, the app takes the best average power ove
 
 Beyond 20 minutes (a long race) the curve is `(CP + W′ / T) · (20 min / T)^0.11` (FR-29), so `P` is divided by that last factor before the formulas above, in the first fit too.
 
-So neither number ever falls because of a good effort. The rider is told after the ride: "Your threshold power is now 238 W (was 232 W). You're stronger than we thought." A rise applies at once and is kept if the ride is deleted from the history.
+So neither number ever falls because of a good effort. The rider is told after the ride: "Your threshold power is now 238 W (was 232 W). You're stronger than we thought." A rise applies at once and is kept if the ride is deleted from the history. A measured ability that rises is celebrated after the ride ([threshold progress PRD](FR-35%20Threshold%20progress%20PRD.md), FR-35).
 
 ### Decline
 
@@ -165,7 +165,7 @@ The Power profile dialog shows the rider's numbers, the curve they make, and how
 - **Value.** **Enter a value** (or **Change**) while nothing is measured, with **Clear** and "I don't know my threshold power" inside it.
 - **Measure again.** Empties both efforts, for one that came out wrong. A measured value stays as an entered one until it is measured again. It asks first.
 
-Race form (FR-29.7) is shown in the Race dialog. A rise or a decline changes workout targets and zones too, and the app says so when it happens. Workout files keep the parameter sources `ftp` and `cp`; both give the threshold power.
+Race form (FR-29.7) is shown in the Race dialog. A rise or a decline changes workout targets and zones too, and the app says so when it happens. The dialog also shows the next target and the history of the values (FR-35). Workout files keep the parameter sources `ftp` and `cp`; both give the threshold power.
 
 ## Functional requirements
 

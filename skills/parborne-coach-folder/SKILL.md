@@ -332,7 +332,7 @@ Do not try to parse the `.fit` file. The summary and the CSV contain everything 
 ```json
 {
   "format": "trainer-app-profile",
-  "version": 2,
+  "version": 5,
   "updatedAt": "2026-12-19T16:32:00.000Z",
   "appUrl": "https://app.parborne.com/",
   "ability": {
@@ -342,6 +342,16 @@ Do not try to parse the `.fit` file. The summary and the CSV contain everything 
     "source": "tested",
     "date": "2026-12-15"
   },
+  "peakThresholdWatts": 236,
+  "thresholdHistory": [
+    {
+      "at": "2026-12-15T16:40:00.000Z",
+      "watts": 232,
+      "wprime": 18.4,
+      "cause": "measured",
+      "ride": "Montreal"
+    }
+  ],
   "cpEfforts": [
     {
       "minutes": 3,
@@ -370,6 +380,7 @@ Do not try to parse the `.fit` file. The summary and the CSV contain everything 
 - `powerZones` and `heartRateZones` are the rider’s zone boundaries (upper limit of every zone but the last). `maxHeartRate` is entered by the rider and is missing until they do, and so is `upToBpm`; `upToW` needs a threshold power. Use these zones when you talk about intensity.
 - `appUrl` is the address the rider's app is served from: the base of coach links.
 - `ability` is missing until the rider has a value. `thresholdWatts` is the one number for training and racing (critical power; it is usually a few percent above an FTP). `state` is `entered` (not measured; `source` then says where it came from: `tested` in the app, `entered` by the rider, or `estimated`, a rough guess you should treat as approximate), `measured` (by the two races), or `provisional` (measured, but no ride for 180 days). `date` is when it was set or last raised.
+- `thresholdHistory` lists every change of the threshold power and W′ (`wprime`, kJ), oldest first: `cause` is `measured`, `raised`, `declined`, or `entered`, and `ride` names the ride where there is one. `peakThresholdWatts` is the highest measured value, missing until there is one. A rider below it is winning it back: say so kindly, a decline after a break or an illness is normal.
 - `cpEfforts` are the efforts of the threshold test series: `minutes`, average `watts`, when (`at`), `source` (`ride`, or `entered` in older files), the `band` (`short` or `long`, absent for other lengths), and whether it currently `counts` toward the measurement. The `ability` stays when efforts no longer count, so it can be older than the efforts.
 - An entered threshold power is often a rough estimate. If it is, or if `ability` is missing, prefer by-feel workouts or the ramp test over precise power prescriptions.
 

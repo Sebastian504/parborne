@@ -20,6 +20,7 @@ import {
   type Effort,
   type ValueSource,
 } from './ability';
+import { isLogEntry, trimLog, type Cause, type LogEntry, type Standing } from './progress';
 import type { ParamDef, ParamValues } from './workout';
 
 export { bestAverage, type ValueSource };
@@ -71,6 +72,12 @@ export interface PowerProfile {
   /** The threshold power the rider last saw, to say when it declines */
   told?: number;
   efforts: CpEffort[];
+  /** Every change of the threshold power and W′, oldest first (FR-35.1) */
+  log?: LogEntry[];
+  /** The highest measured threshold power, W; forgotten on **Measure again** */
+  peak?: number;
+  /** The measured threshold power as it was last */
+  last?: number;
 }
 
 /** Threshold power in whole watts, as it is now */
@@ -459,6 +466,9 @@ export function readProfile(storage: Store): PowerProfile {
     }
     if (typeof raw.told === 'number') out.told = raw.told;
     if (Array.isArray(raw.efforts)) out.efforts = raw.efforts.filter(isEffort);
+    if (Array.isArray(raw.log)) out.log = raw.log.filter(isLogEntry);
+    if (Number.isFinite(raw.peak)) out.peak = raw.peak;
+    if (Number.isFinite(raw.last)) out.last = raw.last;
     return out;
   }
   try {
@@ -492,6 +502,12 @@ export class ProfileStore {
     private now: () => Date = () => new Date(),
   ) {
     this.data = readProfile(storage);
+    // the log starts with this version, with the value of that day (FR-35.1)
+    const a = this.data.ability;
+    if (a && !this.data.log) {
+      this.note(a.measured ? 'measured' : 'entered', this.now().getTime());
+      this.save();
+    }
   }
 
   get profile(): PowerProfile {
@@ -512,19 +528,65 @@ export class ProfileStore {
     return () => this.listeners.delete(fn);
   }
 
-  private commit(): void {
-    this.data = { ...this.data };
+  private save(): void {
     try {
       this.storage.setItem(KEY, JSON.stringify(this.data));
     } catch {
       // storage full or blocked: the values stay for this session
     }
+  }
+
+  private commit(): void {
+    this.data = { ...this.data };
+    this.save();
     this.listeners.forEach((f) => f());
   }
 
-  private setAbility(a: Ability | undefined): void {
+  /** Add the values as they are at `at` to the log, if they changed; keep the peak up */
+  private note(cause: Cause, at: number, ride?: string): boolean {
+    const a = this.data.ability;
+    if (!a) return false;
+    const v = valuesAt(a, at);
+    const watts = Math.round(v.cp);
+    const wprime = Math.round(v.wprime * 10) / 10;
+    if (a.measured) {
+      this.data.peak = Math.max(this.data.peak ?? 0, watts);
+      this.data.last = watts;
+    }
+    const before = this.data.log?.at(-1);
+    // a measurement is logged even when it confirms the number
+    if (cause !== 'measured' && before?.watts === watts && before.wprime === wprime) return false;
+    const entry = { at: new Date(at).toISOString(), watts, wprime, cause, ...(ride && { ride }) };
+    this.data.log = trimLog([...(this.data.log ?? []), entry]);
+    return true;
+  }
+
+  /** A measured ability that fell since it was last logged */
+  private noteDecline(at: number): boolean {
+    const a = this.data.ability;
+    const before = this.data.log?.at(-1);
+    if (!a?.measured || !before) return false;
+    const v = valuesAt(a, at);
+    const fell = Math.round(v.cp) < before.watts || Math.round(v.wprime * 10) / 10 < before.wprime;
+    return fell && this.note('declined', at);
+  }
+
+  /** Where the rider stands now, to tell later what a ride changed (FR-35.2) */
+  standing(at = this.now().getTime()): Standing {
+    const { peak, last } = this.data;
+    return {
+      state: stateOf(this.data.ability, at),
+      watts: threshold(this.data, at),
+      wprime: wprimeKj(this.data, at),
+      ...(peak !== undefined && { peak }),
+      ...(last !== undefined && { last }),
+    };
+  }
+
+  private setAbility(a: Ability | undefined, cause?: Cause, at?: number, ride?: string): void {
     if (a) this.data.ability = a;
     else delete this.data.ability;
+    if (cause) this.note(cause, at ?? this.now().getTime(), ride);
     const w = this.threshold;
     if (w === undefined) delete this.data.told;
     else this.data.told = w;
@@ -541,14 +603,17 @@ export class ProfileStore {
     if (err) return err;
     if (this.data.ability?.measured) return 'A measured threshold power cannot be edited.';
     const now = this.now();
-    this.setAbility({
-      cp: watts,
-      wprime: wprime ?? this.data.ability?.wprime ?? DEFAULT_WPRIME_KJ,
-      measured: false,
-      source,
-      date: isoDate(now),
-      confirmedAt: now.toISOString(),
-    });
+    this.setAbility(
+      {
+        cp: watts,
+        wprime: wprime ?? this.data.ability?.wprime ?? DEFAULT_WPRIME_KJ,
+        measured: false,
+        source,
+        date: isoDate(now),
+        confirmedAt: now.toISOString(),
+      },
+      'entered',
+    );
     this.commit();
     return undefined;
   }
@@ -573,18 +638,21 @@ export class ProfileStore {
     power: readonly (number | undefined)[],
     at: number,
     extra: readonly Effort[] = [],
+    ride?: string,
   ): void {
     this.settleProvisional(at);
+    this.noteDecline(at);
     const a = this.data.ability;
     if (!a || !power.length) return;
-    this.setAbility(withRide(a, power, at, extra));
+    this.setAbility(withRide(a, power, at, extra), 'raised', at, ride);
     this.commit();
   }
 
   /** A calibration race that counted: measure, or raise what is measured (FR-28.2) */
-  addCalibration(kind: RaceKind, effort: CalibrationEffort): CalibrationOutcome {
+  addCalibration(kind: RaceKind, effort: CalibrationEffort, ride?: string): CalibrationOutcome {
     const at = Date.parse(effort.at);
     this.settleProvisional(at);
+    this.noteDecline(at);
     const before = threshold(this.data, at);
     const was = before === undefined ? {} : { was: before };
     const calibration = currentCalibration(this.data, at);
@@ -594,7 +662,7 @@ export class ProfileStore {
     this.data.calibration = calibration;
     const a = this.data.ability;
     if (a && stateOf(a, at) === 'measured') {
-      this.setAbility(withEfforts(a, [effort], at));
+      this.setAbility(withEfforts(a, [effort], at), 'raised', at, ride);
       this.commit();
       return { ...was, now: threshold(this.data, at), ...kept };
     }
@@ -615,7 +683,7 @@ export class ProfileStore {
       this.commit();
       return { ...was, ...kept, problem: fit.message };
     }
-    this.setAbility(measuredAbility(fit, at));
+    this.setAbility(measuredAbility(fit, at), 'measured', at, ride);
     this.commit();
     return { ...was, now: threshold(this.data, at), measured: true, ...kept };
   }
@@ -638,7 +706,7 @@ export class ProfileStore {
     this.data.calibration = { ...currentCalibration(this.data, at), short, long };
     // the decline counts from the day of the efforts, not from today
     const ridden = Math.max(Date.parse(short.at), Date.parse(long.at));
-    this.setAbility(measuredAbility(fit, ridden));
+    this.setAbility(measuredAbility(fit, ridden), 'measured', at);
     this.commit();
     return { now: this.threshold! };
   }
@@ -652,7 +720,11 @@ export class ProfileStore {
   takeDecline(): { was: number; now: number } | undefined {
     const was = this.data.told;
     const now = this.threshold;
-    if (was === undefined || now === undefined || now >= was) return undefined;
+    const logged = this.noteDecline(this.now().getTime());
+    if (was === undefined || now === undefined || now >= was) {
+      if (logged) this.commit();
+      return undefined;
+    }
     this.data.told = now;
     this.commit();
     return { was, now };
@@ -672,6 +744,7 @@ export class ProfileStore {
    */
   measureAgain(): void {
     const now = this.now();
+    this.noteDecline(now.getTime());
     const a = this.data.ability;
     if (a?.measured) {
       const v = valuesAt(a, now.getTime());
@@ -688,6 +761,8 @@ export class ProfileStore {
       ...(this.data.calibration?.useZurich ? { useZurich: true } : {}),
       testsAfter: now.toISOString(),
     };
+    // the number came out wrong, so it is no peak either; the log keeps it (FR-35.2)
+    delete this.data.peak;
     this.commit();
   }
 }

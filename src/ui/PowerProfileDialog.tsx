@@ -17,7 +17,10 @@ import { ConfirmDialog } from './ConfirmDialog';
 import { backdrop, noFieldsOpen } from './backdrop';
 import { useBoards } from './Board';
 import { Measurement, shortDate } from './Measurement';
+import { nextTarget } from '../progress';
+import { goalText, orList } from './NextTargetLine';
 import { PowerCurve } from './PowerCurve';
+import { ThresholdHistory } from './ThresholdHistory';
 
 /** The best efforts of the rides in the history, the races, and the tests */
 function useBestEfforts(c: Controller): Effort[] {
@@ -119,6 +122,20 @@ function ThresholdGuess({
   );
 }
 
+/** The efforts that would raise the threshold power next (FR-35.4) */
+function NextTarget(props: { values: { cp: number; wprime: number }; peak?: number }) {
+  const next = nextTarget(props.values, props.peak);
+  return (
+    <p>
+      <strong>
+        {next.best === undefined ? 'Next' : `Your best is ${next.best} W. Next step back`}:{' '}
+        {next.watts} W.
+      </strong>{' '}
+      Hold {orList(next.efforts.map(goalText))}.
+    </p>
+  );
+}
+
 /** The Power profile dialog (FR-13.9): your numbers, your curve, and how they are measured */
 export function PowerProfileDialog(props: {
   c: Controller;
@@ -184,6 +201,8 @@ export function PowerProfileDialog(props: {
             `Threshold power, measured, last confirmed or raised ${shortDate(a!.confirmedAt)}`}
           {state === 'provisional' && 'Provisional: no ride for a long time. Measure it again.'}
         </p>
+
+        {state === 'measured' && <NextTarget values={valuesAt(a!, Date.now())} peak={p.peak} />}
 
         <PowerCurve values={a && valuesAt(a, Date.now())} efforts={efforts} />
 
@@ -253,6 +272,8 @@ export function PowerProfileDialog(props: {
               </button>
             </p>
           ))}
+
+        <ThresholdHistory log={p.log ?? []} peak={p.peak} />
 
         <div class="row">
           {!editing && !a?.measured && (
