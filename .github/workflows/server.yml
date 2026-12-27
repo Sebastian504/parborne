@@ -1,5 +1,5 @@
 # Applies new SQL files and deploys the server functions to one of the two Supabase projects.
-# Run by hand, or by pages.yml before it deploys the app. The secrets are those of the chosen
+# Run by hand, or by pages.yml on a push to main. The secrets are those of the chosen
 # GitHub environment (supabase/README.md).
 name: Deploy the server
 

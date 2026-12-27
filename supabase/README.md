@@ -26,7 +26,10 @@ Set up each project by hand in its dashboard. Secrets are typed there, and nowhe
 
 `.github/workflows/server.yml` applies new SQL files and deploys the functions.
 
-- **parborne-dev:** on GitHub, **Actions → Deploy the server → Run workflow**.
+- **parborne-dev:** on a push to `main`, when something the server is made of changed since the last
+  deploy to `parborne`. It needs no approval, and the app does not wait for it. To try server code
+  that is not on `main`, use **Actions → Deploy the server → Run workflow** and choose the branch.
+  The next such push replaces it.
 - **parborne:** on a push to `main`, when something the server is made of changed. It waits for the
   owner's approval, and the app is deployed only after it. A rejected or failed deploy holds the
   app back.

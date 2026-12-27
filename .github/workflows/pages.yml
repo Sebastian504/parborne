@@ -68,6 +68,15 @@ jobs:
           echo "last server deploy: ${last:-none}"
           node scripts/server-changed.mjs "$last" | tee -a "$GITHUB_OUTPUT"
 
+  # dev follows main without approval. The app does not wait for it.
+  server-dev:
+    needs: [build, changes]
+    if: needs.changes.outputs.server == 'true' && github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/server.yml
+    with:
+      environment: development
+    secrets: inherit
+
   # before the app, which must never be ahead of its server
   server:
     needs: [build, changes]
