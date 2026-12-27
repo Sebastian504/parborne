@@ -15,15 +15,19 @@ import { DifficultyControl } from './GradientControl';
 import { km } from './format';
 import { Milestones } from './Milestones';
 import { bandColor, mapGeometry, RouteMap, RouteProfile } from './RouteViews';
-import { useMedia } from './useMedia';
+import { PHONE_SCREEN, useMedia } from './useMedia';
 import { useSize } from './useSize';
 import { WindMark } from './WindMark';
 
 const signed = (v: number) => `${v > 0 ? '+' : ''}${v.toFixed(1)}`;
 
 const WIDE_ASPECT = 2.6;
-/** The climb view's last choice between the follow view and the whole route (FR-20.4) */
+/** The climb view's last choice of map view (FR-20.4) */
 const MAP_VIEW_KEY = 'trainer-app.map-view';
+/** In the order the button goes through them, each with its words on the button */
+const MAP_VIEWS = { whole: 'Whole route', follow: 'Follow', action: 'Action' } as const;
+type MapView = keyof typeof MAP_VIEWS;
+const NEXT_VIEW: Record<MapView, MapView> = { whole: 'follow', follow: 'action', action: 'whole' };
 
 type Corner = 'tl' | 'tr' | 'bl' | 'br';
 const CORNERS: Corner[] = ['tl', 'tr', 'bl', 'br'];
@@ -100,12 +104,17 @@ export function RouteCard({
 }) {
   const r = c.route;
   const [boxRef, box] = useSize();
-  const [follow, setFollow] = useState(() => localStorage.getItem(MAP_VIEW_KEY) !== 'whole');
+  const [view, setView] = useState<MapView>(() => {
+    const kept = localStorage.getItem(MAP_VIEW_KEY);
+    return kept === 'whole' || kept === 'action' ? kept : 'follow';
+  });
+  const follow = view !== 'whole';
   const tiles = c.settings.mapBackground;
+  const phone = useMedia(PHONE_SCREEN);
   const still = useMedia('(prefers-reduced-motion: reduce)');
   const toggleMapView = () => {
-    localStorage.setItem(MAP_VIEW_KEY, follow ? 'whole' : 'follow');
-    setFollow(!follow);
+    localStorage.setItem(MAP_VIEW_KEY, NEXT_VIEW[view]);
+    setView(NEXT_VIEW[view]);
   };
   const side = useMemo(() => (r ? emptierSide(r) : 'left'), [r]);
   const corners = useMemo(() => (r ? freeCorners(r, box.w, box.h) : undefined), [r, box.w, box.h]);
@@ -120,10 +129,19 @@ export function RouteCard({
   const race = c.raceNow;
   const left = c.ghostLeft;
   const ghosts: Marker[] = ghost ? [{ kind: 'ghost', position: ghost.position }] : [];
-  // the riders ahead and behind are drawn last, on top
-  for (const kind of ['par', 'best', 'behind', 'ahead'] as const) {
+  // drawn in this order, the next riders ahead and behind last, on top
+  for (const kind of ['par', 'best'] as const) {
     const g = race?.[kind];
-    if (g) ghosts.push({ kind, position: g.position, ...('name' in g ? { name: g.name } : {}) });
+    if (g) ghosts.push({ kind, position: g.position });
+  }
+  const rivals = [
+    ...[...(race?.further ?? [])].reverse().map((g) => ['ahead', g] as const),
+    ['behind', race?.behind] as const,
+    ['ahead', race?.ahead] as const,
+  ];
+  // a phone has no room for the other riders: their gaps in the bar tell of them
+  for (const [kind, g] of phone ? [] : rivals) {
+    if (g) ghosts.push({ kind, position: g.position, name: g.name });
   }
   // Ride view: a wide route gets the full width, with the numbers below it
   const wide = mapGeometry(r).aspect > WIDE_ASPECT;
@@ -187,11 +205,18 @@ export function RouteCard({
       </div>
       {climb ? (
         <div class="mapbox" ref={boxRef}>
-          <RouteMap route={r} at={at} ghosts={ghosts} tiles={tiles} follow={follow} />
+          <RouteMap
+            route={r}
+            at={at}
+            ghosts={ghosts}
+            tiles={tiles}
+            follow={follow}
+            action={view === 'action'}
+          />
           {wind && <WindMark wind={wind} />}
           {tiles && (
             <button type="button" class="map-view" onClick={toggleMapView}>
-              {follow ? 'Whole route' : 'Follow'}
+              {MAP_VIEWS[NEXT_VIEW[view]]}
             </button>
           )}
           {/* the milestones take the right side, so the other numbers go to a corner on the left.

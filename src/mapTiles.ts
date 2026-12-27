@@ -19,6 +19,8 @@ export const TILE_SOURCE = {
 export const TILE_SIZE = 256;
 /** Ground covered by the longer side of the follow view (FR-20.3), metres */
 export const FOLLOW_SPAN_M = 5000;
+/** That of the action view: three times as close */
+export const ACTION_SPAN_M = FOLLOW_SPAN_M / 3;
 const EQUATOR_M = 40_075_016.686;
 /** The stretch of road whose average position gives the direction of travel, metres */
 const AHEAD_M = 1500;
@@ -88,12 +90,20 @@ export function fitView(route: Route, w: number, h: number, inset: Insets): View
  * direction of travel show the road ahead. The direction is that of the average position of the
  * next AHEAD_M, so that bends do not swing the map. Where the road ahead comes back on itself, or
  * ends, that average is close to the rider, and so is the centre. The ground scale is taken at the
- * route's start, so that it does not change while riding.
+ * route's start, so that it does not change while riding. A closer `span` looks ahead as much
+ * less far.
  */
-export function followView(route: Route, d: number, w: number, h: number): View {
+export function followView(
+  route: Route,
+  d: number,
+  w: number,
+  h: number,
+  span = FOLLOW_SPAN_M,
+): View {
+  const closer = span / FOLLOW_SPAN_M;
   const lat0 = ((route.lat[0] as number) * Math.PI) / 180;
   const metres = EQUATOR_M * Math.cos(lat0); // of one world width
-  const scale = (Math.max(w, h) * metres) / FOLLOW_SPAN_M;
+  const scale = (Math.max(w, h) * metres) / span;
   const at = (m: number) => {
     const c = coordsAt(route, Math.min(m, route.length));
     return project(c.lat, c.lon);
@@ -101,9 +111,10 @@ export function followView(route: Route, d: number, w: number, h: number): View 
   const here = at(d);
   let x = 0;
   let y = 0;
+  const sample = AHEAD_SAMPLE_M * closer;
   const n = AHEAD_M / AHEAD_SAMPLE_M;
   for (let i = 1; i <= n; i++) {
-    const p = at(d + i * AHEAD_SAMPLE_M);
+    const p = at(d + i * sample);
     x += (p.x - here.x) / n;
     y += (p.y - here.y) / n;
   }
@@ -113,7 +124,7 @@ export function followView(route: Route, d: number, w: number, h: number): View 
   const uy = y / len;
   // the length of the map through its centre in that direction, CSS pixels
   const across = Math.min(w / Math.abs(ux), h / Math.abs(uy));
-  const shift = (across / 6) * Math.min(1, (len * metres) / FULL_OFFSET_M);
+  const shift = (across / 6) * Math.min(1, (len * metres) / (FULL_OFFSET_M * closer));
   return { cx: here.x + (ux * shift) / scale, cy: here.y + (uy * shift) / scale, scale, w, h };
 }
 

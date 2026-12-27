@@ -46,6 +46,28 @@ Set up once, by the owner, under **Settings → Environments**: `development` an
 SQL files must be safe to run again, and are never edited after they have been deployed: add a new
 one. The dashboard settings above are not deployed.
 
+## Test data
+
+Made-up riders with races on the race courses, so that rival ghosts and boards have something in
+them.
+
+- **Without a server:** `npm run dev` with `?mock`. While signed out, a race has the test riders as
+  its field. A browser without a threshold power gets one of 200 W.
+- **parborne-dev:** `npm run seed` writes `dev-seed.sql`. Paste it into the SQL editor of
+  `parborne-dev`. Running it again replaces the test riders. `npm run seed -- --me <e-mail>` also
+  gives that account a measured threshold power of about 213 W; it needs a display name.
+
+The SQL refuses to run unless the project is marked. Once, on `parborne-dev` **only**:
+
+    create table public.seed_allowed ();
+    alter table public.seed_allowed enable row level security;
+    revoke all on public.seed_allowed from anon, authenticated;
+
+The races of one test rider, Test Frida, have no trace, as uploads from before rival ghosts: the
+upload function fills them in when a course's field is first asked for. To remove the test riders:
+
+    delete from auth.users where email like '%@seed.invalid';
+
 ## Database functions
 
 `course_board`, and those of `migrations/*_your_data.sql` with which a rider deletes an upload or the

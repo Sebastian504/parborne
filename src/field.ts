@@ -6,6 +6,8 @@ import { unpack, unpackTrace } from './packed';
 import { convert, timeAt, type Timeline } from './par';
 import { ghostTimeAt } from './race';
 
+/** This many riders ahead ride along as ghosts */
+export const AHEAD_SHOWN = 4;
 /** Over the first metres all ghosts are level */
 export const LEVEL_M = 100;
 /** A rider changes from ahead to behind, or back, only this far past level, s */
@@ -92,6 +94,8 @@ export interface Standing {
   /** The rider next ahead, to catch, and next behind, to stay away from */
   next?: string;
   last?: string;
+  /** Those ahead of the next one, closest first */
+  then: string[];
   /** One more than the number of rivals ahead, out of them and you */
   place: number;
   of: number;
@@ -133,7 +137,12 @@ export function standingAt(
   };
   const next = closest(true, was?.next);
   const last = closest(false, was?.last);
+  const then = [...ahead]
+    .filter((name) => name !== next)
+    .sort((a, b) => gaps.get(a)! - gaps.get(b)!)
+    .slice(0, AHEAD_SHOWN - 1);
   return {
+    then,
     ahead,
     ...(next !== undefined ? { next } : {}),
     ...(last !== undefined ? { last } : {}),

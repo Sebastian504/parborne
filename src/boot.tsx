@@ -75,6 +75,12 @@ export function boot(
   }
 
   const profile = new ProfileStore();
+  // testing needs a threshold power: without one there is no par and there are no rivals
+  if (mock && !profile.profile.ability) {
+    const at = new Date().toISOString();
+    profile.addCalibration('short', { seconds: 180, watts: 283, at, course: 'mock' });
+    profile.addCalibration('long', { seconds: 720, watts: 221, at, course: 'mock' });
+  }
   const settings = loadSettings();
   // made before any trainer connects, so that it takes over the old trainer mass setting
   const trainers = new TrainerProfiles(

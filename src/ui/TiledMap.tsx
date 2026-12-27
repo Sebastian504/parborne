@@ -1,8 +1,16 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
-import { fitView, followView, project, TILE_SOURCE, tilesIn, type Tile } from '../mapTiles';
+import {
+  ACTION_SPAN_M,
+  fitView,
+  followView,
+  project,
+  TILE_SOURCE,
+  tilesIn,
+  type Tile,
+} from '../mapTiles';
 import { neutralZones } from '../neutral';
 import { coordsAt, type Route } from '../route';
-import { GhostShape, markerKey, type Marker } from './Ghost';
+import { GhostShape, isRider, markerKey, RiderTriangle, type Marker } from './Ghost';
 import { useGlide } from './useGlide';
 import { useSize } from './useSize';
 
@@ -72,7 +80,7 @@ function Haunt(props: {
   const there = coordsAt(route, at);
   return (
     <g transform={`translate(${props.px(there.lat, there.lon)})`}>
-      <GhostShape kind={ghost.kind} name={ghost.name} />
+      {isRider(ghost) ? <RiderTriangle /> : <GhostShape kind={ghost.kind} />}
     </g>
   );
 }
@@ -83,6 +91,7 @@ export function TiledMap({
   at,
   ghosts = [],
   follow = false,
+  action = false,
   class: cls,
   aspect,
 }: {
@@ -90,6 +99,8 @@ export function TiledMap({
   at?: number;
   ghosts?: readonly Marker[];
   follow?: boolean;
+  /** The follow view, three times as close */
+  action?: boolean;
   class?: string;
   aspect: number;
 }) {
@@ -101,7 +112,9 @@ export function TiledMap({
   const pad = Math.max(8, Math.min(w, h) * 0.05);
   // the attribution stays clear of the route; on a narrow map it takes two lines
   const inset = { top: pad, left: pad, right: pad, bottom: pad + (w < 360 ? 24 : 12) };
-  const view = follow ? followView(route, glided, w, h) : fitView(route, w, h, inset);
+  const view = follow
+    ? followView(route, glided, w, h, action ? ACTION_SPAN_M : undefined)
+    : fitView(route, w, h, inset);
   const shown = w > 0 && h > 0;
 
   // Line points in pixels from the start of the route: unchanged while the map only moves

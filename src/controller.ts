@@ -296,6 +296,8 @@ export interface RaceNow {
   /** The riders next ahead and behind; `null` when there is none, absent while all are level */
   ahead?: (GhostNow & { name: string }) | null;
   behind?: (GhostNow & { name: string }) | null;
+  /** The riders ahead of the next one, closest first: ghosts only, without a gap shown */
+  further?: (GhostNow & { name: string })[];
   /** Your place among the riders of the field and you */
   place?: number;
   of?: number;
@@ -1370,7 +1372,10 @@ export class Controller {
       const found = this.rivals!.rivals.find((v) => v.name === name);
       return found ? { name: found.name, ...against(found.line) } : null;
     };
-    if (s.aheadGhost) now.ahead = rival(standing.next);
+    if (s.aheadGhost) {
+      now.ahead = rival(standing.next);
+      now.further = standing.then.flatMap((name) => rival(name) ?? []);
+    }
     if (s.behindGhost) now.behind = rival(standing.last);
     return now;
   }

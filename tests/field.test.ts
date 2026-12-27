@@ -65,6 +65,15 @@ describe('ahead and behind (FR-37.3)', () => {
     expect(at(500)).toMatchObject({ next: 'Quick', last: 'Slow', place: 3, of: 5 });
   });
 
+  it('names up to three more ahead of the next one, closest first', () => {
+    const list = [12, 13, 14, 15, 16].map((v) => rival(`at ${v}`, v));
+    expect(at(500, undefined, list)).toMatchObject({
+      next: 'at 12',
+      then: ['at 13', 'at 14', 'at 15'],
+      place: 6,
+    });
+  });
+
   it('makes the rider you pass the one behind, and brings up the next', () => {
     const list = [rival('Far', 12), rival('Near', 10.5)];
     // at 400 m after 40 s: both have passed, Near last

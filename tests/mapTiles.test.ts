@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   fitView,
+  ACTION_SPAN_M,
   FOLLOW_SPAN_M,
   followView,
   project,
@@ -78,6 +79,15 @@ describe('follow view', () => {
     const degLon = Math.max(w, h) / v.scale;
     const span = haversine(46, 7, 46, 7 + degLon * 360);
     expect(Math.abs(span - FOLLOW_SPAN_M)).toBeLessThan(50);
+  });
+
+  it('covers a third of that in the action view, the rider placed alike', () => {
+    const route = straight(0);
+    const v = followView(route, 1000, 900, 600, ACTION_SPAN_M);
+    const span = haversine(46, 7, 46, 7 + (900 / v.scale) * 360);
+    expect(Math.abs(span - FOLLOW_SPAN_M / 3)).toBeLessThan(20);
+    const c = coordsAt(route, 1000);
+    expect(screen(v, c.lat, c.lon).x / 900).toBeCloseTo(1 / 3, 2);
   });
 
   /** Where the rider is on the map at `d` m, as parts of its width and height */

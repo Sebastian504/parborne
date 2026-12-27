@@ -1,14 +1,19 @@
-import { useId, useMemo } from 'preact/hooks';
+import { useId, useMemo, useRef } from 'preact/hooks';
 import { neutralZones } from '../neutral';
 import { bandColor, coordsAt, elevationAt, routeSections, type Route } from '../route';
 import type { RouteGap } from '../types';
-import { GhostShape, markerKey, type Marker } from './Ghost';
+import { stackRows } from '../stack';
+import { GhostShape, isRider, markerKey, RiderTriangle, type Marker } from './Ghost';
+import { useSize } from './useSize';
 import { TiledMap } from './TiledMap';
 
 export { bandColor };
 
 const W = 300;
 const H = 100;
+/** Ghost figures in pixels: the height of a row, and half a figure */
+const ROW = 21;
+const HALF = 12;
 
 /**
  * The hatching of a neutral zone (FR-33.5): grey with diagonal lines, so that it reads without
@@ -46,6 +51,8 @@ export function RouteProfile({
   class?: string;
 }) {
   const hatch = useId();
+  const [layer, box] = useSize();
+  const lifted = useRef(new Map<string, number>());
   const { paths, zones, area, top } = useMemo(() => {
     const e = route.elevation;
     const lo = Math.min(...e);
@@ -112,24 +119,57 @@ export function RouteProfile({
     </svg>
   );
   if (!ghosts.length) return svg;
-  const mark = (ghost: Marker) => {
-    const m = Math.min(Math.max(ghost.position, 0), route.length);
-    return (
-      <svg
-        key={markerKey(ghost)}
-        class="ghost-mark"
-        viewBox="-12 -12 24 24"
-        style={{ left: `${(m / route.length) * 100}%`, top: `${top(m)}%` }}
-        aria-hidden="true"
-      >
-        <GhostShape kind={ghost.kind} name={ghost.name} />
-      </svg>
-    );
-  };
+  const onRoad = (ghost: Marker) => Math.min(Math.max(ghost.position, 0), route.length);
+  // the last drawn lies on top and keeps the road: the others make way for it
+  const marks = ghosts
+    .filter((ghost) => !isRider(ghost))
+    .reverse()
+    .map((ghost) => {
+      const m = onRoad(ghost);
+      return {
+        ghost,
+        key: markerKey(ghost),
+        at: m,
+        x: (m / route.length) * box.w,
+        y: (top(m) / 100) * box.h,
+        left: HALF,
+        right: HALF,
+      };
+    });
+  lifted.current = stackRows(marks, ROW, box.h, lifted.current);
   return (
     <>
       {svg}
-      {ghosts.map(mark)}
+      <div class="ghost-layer" ref={layer}>
+        {[...marks].reverse().map(({ ghost, key, at }) => (
+          <svg
+            key={key}
+            class="ghost-mark"
+            viewBox="-12 -12 24 24"
+            style={{
+              left: `${(at / route.length) * 100}%`,
+              top: `calc(${top(at)}% - ${(lifted.current.get(key) ?? 0) * ROW}px)`,
+            }}
+            aria-hidden="true"
+          >
+            <GhostShape kind={ghost.kind} />
+          </svg>
+        ))}
+        {ghosts.filter(isRider).map((ghost) => (
+          <svg
+            key={markerKey(ghost)}
+            class="rider-mark"
+            viewBox="-5 0 10 9"
+            style={{
+              left: `${(onRoad(ghost) / route.length) * 100}%`,
+              top: `${top(onRoad(ghost))}%`,
+            }}
+            aria-hidden="true"
+          >
+            <RiderTriangle />
+          </svg>
+        ))}
+      </div>
       {/* the rider's line lies above the ghosts */}
       {px !== undefined && <div class="rider-line" style={{ left: `${(px / W) * 100}%` }} />}
     </>
@@ -239,7 +279,7 @@ function LineMap({
             key={markerKey(g)}
             transform={`translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) scale(0.4)`}
           >
-            <GhostShape kind={g.kind} name={g.name} />
+            {isRider(g) ? <RiderTriangle /> : <GhostShape kind={g.kind} />}
           </g>
         );
       })}
@@ -259,10 +299,13 @@ export function RouteMap(props: {
   tiles: boolean;
   /** Centred on the rider instead of showing the whole route; needs tiles */
   follow?: boolean;
+  /** The follow view, three times as close */
+  action?: boolean;
 }) {
-  const { tiles, follow, ...rest } = props;
+  const { tiles, follow, action, ...rest } = props;
   if (!tiles) return <LineMap {...rest} />;
-  return <TiledMap {...rest} follow={follow} aspect={mapGeometry(props.route).aspect} />;
+  const aspect = mapGeometry(props.route).aspect;
+  return <TiledMap {...rest} follow={follow} action={action} aspect={aspect} />;
 }
 
 const THUMB_W = 60;

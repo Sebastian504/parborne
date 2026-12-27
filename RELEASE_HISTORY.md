@@ -4,7 +4,7 @@ Each heading is a MINOR version, which comes with a new feature (and its PRD in 
 
 ## 0.29: Rival ghosts
 
-- **Race real riders.** Signed in and with a threshold power, a race shows the rider next ahead of you to catch and the one next behind to stay away from, each riding as they really did, scaled to your par. Pass one and the next appears.
+- **Race real riders.** Signed in and with a threshold power, a race shows the rider next ahead of you to catch and the one next behind to stay away from, each riding as they really did, scaled to your par. Pass one and the next appears. Up to four riders ahead are on the profile and the map; on a phone, only the next gap is shown. The climb view’s map has a third view, **Action**, three times as close as the follow view.
 - **Your place** on the road, such as 4th of 12, updates as you ride.
 - **Your best ghost** is now on by default, and also comes from your uploads, so it is there on a new device.
 - **Switch each ghost** off by itself in **☰ → Settings**.

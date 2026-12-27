@@ -18,38 +18,35 @@ export const markerKey = (m: Marker) => `${m.kind}:${m.name ?? ''}`;
 /** A sign on the body, so that par and your best are told apart without colour */
 const SIGN: Partial<Record<GhostKind, string>> = { par: 'P', best: '★' };
 
-/** A marker has no room for a long name: the gap above the profile has it in full */
-const shortName = (name: string) => (name.length > 12 ? `${name.slice(0, 11)}…` : name);
+/** Another rider only points at their spot: many fit close together, on the profile and the map */
+export const isRider = (m: Marker) => m.kind === 'ahead' || m.kind === 'behind';
+
+/** A small triangle with its tip at (0, 0), pointing up at the spot */
+export function RiderTriangle() {
+  return <path class="rider-triangle" d="M0 0 5 9H-5Z" />;
+}
 
 /**
  * A round-topped, half-transparent figure with two eyes, a cycling helmet, and one tail that
- * trails back. Drawn around (0, 0), 24 units wide. The rider ahead carries their name above and a
- * solid outline, the rider behind below and a dashed one.
+ * trails back. Drawn around (0, 0), 24 units wide.
  */
-export function GhostShape({ kind = 'ghost', name }: { kind?: GhostKind; name?: string }) {
+export function GhostShape({ kind = 'ghost' }: { kind?: GhostKind }) {
   return (
-    <>
-      <g class={`ghost-shape ${kind}`}>
-        <path
-          class="gh-body"
-          d="M1-7C7-7 10-2 10 3v5q0 3-3 2t-4 0t-4-1q-3 1-5-1t-6-1q4-2 4-7C-8-4-4-7 1-7Z"
-        />
-        <ellipse class="gh-eye" cx="1.5" cy="1" rx="1.5" ry="2" />
-        <ellipse class="gh-eye" cx="6.5" cy="1" rx="1.5" ry="2" />
-        <path class="gh-helmet" d="M-7-3C-7-9-2-11 2-11s8 3 8 8q-4-2-8-2t-9 2Z" />
-        <path class="gh-vent" d="M-3-7q3-2 6-2M-1-5.500q3-1 6 0" />
-        {SIGN[kind] && (
-          <text class="gh-sign" x="3" y="9">
-            {SIGN[kind]}
-          </text>
-        )}
-      </g>
-      {name && (
-        <text class="gh-name" x="0" y={kind === 'behind' ? 20 : -14}>
-          {shortName(name)}
+    <g class={`ghost-shape ${kind}`}>
+      <path
+        class="gh-body"
+        d="M1-7C7-7 10-2 10 3v5q0 3-3 2t-4 0t-4-1q-3 1-5-1t-6-1q4-2 4-7C-8-4-4-7 1-7Z"
+      />
+      <ellipse class="gh-eye" cx="1.5" cy="1" rx="1.5" ry="2" />
+      <ellipse class="gh-eye" cx="6.5" cy="1" rx="1.5" ry="2" />
+      <path class="gh-helmet" d="M-7-3C-7-9-2-11 2-11s8 3 8 8q-4-2-8-2t-9 2Z" />
+      <path class="gh-vent" d="M-3-7q3-2 6-2M-1-5.500q3-1 6 0" />
+      {SIGN[kind] && (
+        <text class="gh-sign" x="3" y="9">
+          {SIGN[kind]}
         </text>
       )}
-    </>
+    </g>
   );
 }
 

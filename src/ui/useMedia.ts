@@ -17,3 +17,6 @@ export function useMedia(query: string): boolean {
   }, [query]);
   return on;
 }
+
+/** A phone, in either orientation: as in the style sheet */
+export const PHONE_SCREEN = '(max-width: 500px), (max-height: 500px)';

@@ -3453,6 +3453,19 @@ select.chip:disabled {
     animation: none;
   }
 }
+.ghost-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.rider-mark {
+  position: absolute;
+  width: 10px;
+  height: 9px;
+  /* its tip touches the road */
+  transform: translateX(-50%);
+  overflow: visible;
+}
 .ghost-mark {
   position: absolute;
   width: 28px;
@@ -4230,34 +4243,16 @@ button.connect-big {
 }
 
 /* ---- rival ghosts (FR-37) ---- */
-.gh-name,
 .gh-sign {
   text-anchor: middle;
   font-weight: 700;
-}
-.gh-sign {
   font-size: 9px;
   fill: #0c1512;
 }
-.gh-name {
-  font-size: 11px;
+.rider-triangle {
   fill: #fff;
-  stroke: #0c1512;
-  stroke-width: 3px;
-  paint-order: stroke;
-}
-svg.route-map:not(.tiled) .gh-name {
-  font-size: 14px;
-}
-.ghost-shape.ahead .gh-body {
-  fill: #86efacb0;
-  stroke-width: 1.4;
-}
-.ghost-shape.behind .gh-body {
-  fill: #fca5a5b0;
-  stroke: #fff;
-  stroke-width: 1.4;
-  stroke-dasharray: 3 2;
+  stroke: var(--bg);
+  stroke-width: 1;
 }
 .racebar {
   display: grid;
@@ -4279,6 +4274,14 @@ svg.route-map:not(.tiled) .gh-name {
   flex-direction: column;
   justify-content: center;
 }
+.rahead {
+  display: flex;
+  min-width: 0;
+  gap: 4px;
+}
+.rahead > .rival {
+  flex: 1 1 0;
+}
 .rival .gapval {
   font-size: clamp(24px, 5vh, 44px);
 }
@@ -4287,6 +4290,16 @@ svg.route-map:not(.tiled) .gh-name {
 }
 .rcard.cv .rival {
   min-height: calc(clamp(28px, 6vh, 56px) * 1.05 + 1.4em);
+}
+/* those further ahead stand back behind the next one */
+.racebar .rahead > .further {
+  flex-grow: 0.8;
+}
+.racebar .rival.further .gapval {
+  font-size: clamp(18px, 3.5vh, 30px);
+}
+.racebar .rival.further .rname {
+  font-size: 0.85em;
 }
 /* held sideways there is no height to spare: the bar takes the place of the route's name */
 @media (orientation: landscape) {
@@ -4304,8 +4317,9 @@ svg.route-map:not(.tiled) .gh-name {
     display: none;
   }
 }
-/* a phone held sideways: the riders' names need the width of the button's words */
-@media (orientation: landscape) and (max-height: 500px) {
+/* a phone held sideways or a small tablet: the riders' names need the width of the button's words */
+@media (orientation: landscape) and (max-height: 500px),
+  (orientation: landscape) and (max-width: 1100px) {
   .rtop.raced .flabel {
     display: none;
   }

@@ -12,6 +12,11 @@ Extends the [par, scores, and ghosts PRD](FR-29%20Par,%20scores,%20and%20ghosts%
 - The **Best score ghost** setting starts afresh, so that it is on for riders who had it off by default.
 - The gaps of a scored race have a row of their own above the profile.
 - A field of more than 100 riders is not cut down yet (first open question).
+- Up to four riders ahead ride along on the profile and the map. The bar shows the gap to the next one, large, and as many of the others as fit, smaller (on a phone, none).
+- On the profile and the map, the other riders are small white triangles pointing up at their spot, without names.
+- The climb view's map has a third view, **Action**, three times as close as the follow view (FR-20.3), for close fields.
+- On the profile, the par and best ghosts are stacked where they would cover each other.
+- On a phone the other riders are not drawn on the profile or the map: their gaps and the place stay.
 
 ## Overview
 

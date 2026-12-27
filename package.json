@@ -7,6 +7,7 @@
   "scripts": {
     "docs": "node scripts/build-docs.mjs",
     "server": "node scripts/build-server.mjs",
+    "seed": "node scripts/seed.mjs",
     "predev": "npm run docs",
     "dev": "vite",
     "build": "npm run docs && tsc --noEmit && vite build",

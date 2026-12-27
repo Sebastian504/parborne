@@ -14,6 +14,7 @@ import { powerZone } from '../zones';
 import { CalibrationPanel } from './CalibrationPanel';
 import { TrainerTestPanel } from './TrainerTestPanel';
 import { Accounts, serverConfig } from '../account';
+import { mockFieldSource } from '../mockField';
 import { AboutDialog } from './AboutDialog';
 import { gearName, nearestGear } from '../omafiets';
 import { BeforeRide, beforeRide, type BeforeRideContent } from './BeforeRide';
@@ -130,11 +131,12 @@ export function App({
   });
   // the other riders of a race (FR-37.2)
   useState(() => {
-    if (!accounts) return;
-    c.fieldSource = {
+    const server = accounts && {
       signedIn: () => !!accounts.remembered(),
-      field: (courseId, course) => accounts.field(courseId, course),
+      field: (courseId: string, course: string) => accounts.field(courseId, course),
     };
+    // `mock` is of the dev server only: the built app never holds the test riders
+    c.fieldSource = import.meta.env.DEV && mock ? mockFieldSource(server) : server;
   });
   const [uploader] = useState(() => accounts && new Uploader(accounts, () => c.localRaces()));
   /** What waits for the rider to sign in */

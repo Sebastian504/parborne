@@ -5,7 +5,6 @@
  * The secret key is read from the variables Supabase provides to its functions.
  */
 import { createClient } from 'npm:@supabase/supabase-js@2.121.0';
-import { setupOf } from '../../../src/bikes';
 import { pack, packTrace, unpack } from '../../../src/packed';
 import { PAR_VERSION } from '../../../src/par';
 import { SPEED_MODEL_VERSION } from '../../../src/physics';
@@ -17,12 +16,12 @@ import {
   judge,
   judgeRide,
   judgeTest,
-  raisedBy,
   TEST_ROUTE,
   tracesOf,
   type Past,
   type Upload,
 } from '../../../src/serverCheck';
+import { uploadRow } from '../../../src/uploadRow';
 
 declare const Deno: {
   env: { get(name: string): string | undefined };
@@ -156,44 +155,7 @@ async function upload(req: Request): Promise<Response> {
       : judgeRide(u);
   if (!verdict.ok) return refuse(verdict.error);
   const s = verdict.scored;
-  const setup = onCourse ? setupOf(u.riderMass!, u.bike) : undefined;
-  const row = {
-    rider,
-    ride_id: u.rideId,
-    kind: u.kind,
-    route: u.route,
-    course: u.course ?? '',
-    ridden_at: new Date(u.date).toISOString(),
-    seconds: verdict.seconds,
-    claimed_seconds: u.seconds,
-    efforts: verdict.efforts,
-    par: s?.par,
-    score: s?.score,
-    share: s?.share,
-    equivalent: s?.equivalent,
-    cp: s?.cp,
-    wprime_kj: s?.wprimeKj,
-    par_version: s?.parVersion,
-    unofficial: s?.unofficial,
-    model: u.model,
-    rider_mass: setup?.riderMass,
-    bike: setup?.bike,
-    // the figures of the server's own list, never those sent (FR-34.8)
-    bike_mass: setup?.bikeMass,
-    cda: setup?.cda,
-    crr: setup?.crr,
-    // only a race's seconds are kept: of any other ride just the best efforts
-    recording: onCourse ? await pack({ power: u.power, heartRate: u.heartRate }) : null,
-    // what another rider's ghost needs, without the power (FR-37.1)
-    trace: verdict.trace ? await packTrace(verdict.trace) : null,
-    par_times: s ? await pack(s.parTimes) : null,
-    raised: raisedBy(past, {
-      kind: u.kind,
-      date: u.date,
-      seconds: verdict.seconds,
-      efforts: verdict.efforts,
-    }),
-  };
+  const row = await uploadRow(rider, u, verdict, past);
   const saved = await server.from('races').insert(row);
   if (saved.error) throw new Error(saved.error.message);
   return reply(200, {

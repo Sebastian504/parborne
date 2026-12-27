@@ -55,3 +55,6 @@ supabase/functions/*/index.js
 
 # Private notes
 specs/ideas.md
+
+# Test data written by scripts/seed.mjs
+dev-seed.sql
