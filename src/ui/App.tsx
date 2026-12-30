@@ -554,7 +554,7 @@ export function App({
                     c.status.strap === 'disconnected' ? c.connect('strap') : c.disconnect('strap')
                   }
                 />
-                {c.hasShifter && (
+                {c.showShifter && (
                   <DeviceButton
                     label="Shifter"
                     status={c.status.shifter}

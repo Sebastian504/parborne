@@ -508,6 +508,13 @@ export class Controller {
     return !!this.opts.createShifter;
   }
 
+  /** The shifter button: for riders who say they have one, and while one is connected */
+  get showShifter(): boolean {
+    return (
+      this.hasShifter && (this.settings.parborneShifters || this.status.shifter !== 'disconnected')
+    );
+  }
+
   dispose(): void {
     clearInterval(this.keepAlive);
     clearInterval(this.historyTimer);

@@ -147,7 +147,7 @@ You can shift with two buttons on the handlebars instead of the keyboard. They k
 
 1. **Wire the buttons.** One between pin 2 and GND (harder), and one between pin 3 and GND (easier). No resistors are needed. Sealed buttons cope better with sweat. STL files for a printable case and button are in `hardware/shifter/case/`.
 2. **Put the program on the board.** Upload `hardware/shifter/shifter.ino` from the app's source code with the Arduino IDE or `arduino-cli`. For a Nano clone, you may have to choose the old bootloader if the upload fails with `not in sync`.
-3. **Connect it.** Close any serial monitor, press **Connect shifter** on the home screen, and pick the board. On Linux, your user must be in the `dialout` or `uucp` group.
+3. **Connect it.** Close any serial monitor, switch on **Have Parborne shifters** under **☰ → Settings**, press **Connect shifter** on the home screen, and pick the board. On Linux, your user must be in the `dialout` or `uucp` group.
 
 If you unplug the board, press **Connect Shifter** again after plugging it back in (on the home screen, or in the title bar of the ride view). The app does not reconnect it by itself.
 

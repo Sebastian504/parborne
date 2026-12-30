@@ -127,7 +127,7 @@ Automated (`tests/serialShifter.test.ts`):
 On hardware (partly done, see the status line):
 
 1. Flash `shifter.ino`. Open a serial monitor and press each button: one character per press, none on release, none while held, no double characters from bounce.
-2. In the app, press **Connect Shifter** and pick the board. The status turns connected and the button shows the device name.
+2. In the app, switch on **Have Parborne shifters** in the settings (off by default, so that nobody takes the button for one that connects a shop-bought shifter), then press **Connect Shifter** and pick the board. The status turns connected and the button shows the device name.
 3. Press harder and easier: the gear tile changes by one per press, and the trainer's resistance follows within a second.
 4. Put a video window in front of the app. Shifts still arrive.
 5. Pull the cable out mid-ride. The ride keeps recording and the status shows disconnected. Plug it back in and press the button: shifting works again.

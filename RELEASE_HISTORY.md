@@ -4,6 +4,7 @@ Each heading is a MINOR version, which comes with a new feature (and its PRD in 
 
 ## 0.30: Timed calibration races
 
+- **Connect shifter** is shown only with **Have Parborne shifters** switched on in the settings. If you built the shifter, switch it on once.
 - **Workouts are cards** in a grid, so a wide screen shows more of them.
 - **Races come first.** Until your threshold power is measured, the other courses are folded away, and the dialog says when 1 of 2 races is measured.
 - **The keys are shown** after setting up your bike and before your first race, no longer between the warm-up and the race.

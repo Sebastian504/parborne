@@ -70,6 +70,8 @@ export interface Settings {
   fieldSize: FieldSize;
   /** Fan, water, towel, food, and power before a ride (FR-32.2) */
   reminders: boolean;
+  /** The rider has built the handlebar shifter (FR-12): only then is its button shown */
+  parborneShifters: boolean;
   /** Leave out fields that have nothing to show (FR-21.13) */
   hideEmptyFields: boolean;
   /** Entered by the rider; without it there are no heart rate zones (FR-22.2) */
@@ -88,6 +90,7 @@ export const DEFAULT_SETTINGS: Settings = {
   gearPreset: 'default',
   autoPause: true,
   reminders: true,
+  parborneShifters: false,
   ghost: true,
   aheadGhost: true,
   behindGhost: true,

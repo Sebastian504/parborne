@@ -245,7 +245,7 @@ export function Home(props: Props) {
                 onDisconnect={() => c.disconnect('strap')}
               />
             )}
-            {c.hasShifter &&
+            {c.showShifter &&
               (c.status.shifter === 'disconnected' ? (
                 <button onClick={() => connect('shifter')}>
                   <span class="dot" /> Connect shifter

@@ -262,7 +262,7 @@ The format, and when to use a link and when the folder, are in their own skill, 
 
 ## Handlebar shifter (optional)
 
-Two buttons on an Arduino-type board can shift gears, and they keep working while another window (a video, say) has focus. Press **Connect Shifter** (shown in Chrome or Chromium, which have Web Serial) and pick the board. After unplugging it, press **Connect Shifter** again; the app does not reconnect the shifter by itself.
+Two buttons on an Arduino-type board can shift gears, and they keep working while another window (a video, say) has focus. Switch on **☰ → Settings → Have Parborne shifters**, press **Connect Shifter** (shown in Chrome or Chromium, which have Web Serial), and pick the board. After unplugging it, press **Connect Shifter** again; the app does not reconnect the shifter by itself.
 
 - Flash `hardware/shifter/shifter.ino` onto any Arduino. Wire one button between pin 2 and GND (harder) and one between pin 3 and GND (easier); no resistors are needed. STL files for a printable case and button are in `hardware/shifter/case/`. The board sends `+` or `-` over USB serial at 115200 baud, one character per press.
 - On Linux your user needs access to the serial port, usually by being in the `dialout` or `uucp` group.

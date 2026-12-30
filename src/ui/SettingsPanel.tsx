@@ -39,6 +39,7 @@ const SECTIONS = {
   app: [
     'autoPause',
     'reminders',
+    'parborneShifters',
     'ghost',
     'aheadGhost',
     'behindGhost',
@@ -232,6 +233,20 @@ export function SettingsPanel(props: {
                 <p class="hint">
                   Fan, water, towel, food, and power, before a route, race, or workout. The gearing
                   warning stays.
+                </p>
+                <label class="check">
+                  <input
+                    type="checkbox"
+                    role="switch"
+                    checked={s.parborneShifters}
+                    onChange={(e) => setS({ ...s, parborneShifters: e.currentTarget.checked })}
+                  />
+                  Have Parborne shifters
+                </label>
+                <p class="hint">
+                  The handlebar buttons you build yourself, as the user guide describes. Shows{' '}
+                  <strong>Connect shifter</strong>. Zwift and other shop-bought shifters do not
+                  work.
                 </p>
                 <label class="check">
                   <input

@@ -214,18 +214,18 @@ Each key starts with `trainer-app.`, and each value is a **string**. Parse it as
 
 ### Settings
 
-| Field                                                                                                                                     | Meaning                                           |
-| ----------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
-| `gearing`                                                                                                                                 | `virtual` or `physical`                           |
-| `chainring`, `cog`                                                                                                                        | Teeth of the bike's gear in use on the trainer    |
-| `riderMass`, `trainerMass`                                                                                                                | kg                                                |
-| `gearPreset`                                                                                                                              | The set of virtual gears                          |
-| `autoPause`, `reminders`, `ghost`, `aheadGhost`, `behindGhost`, `yourGhost`, `parGhost`, `mapBackground`, `hideEmptyFields`, `nextTarget` | On or off                                         |
-| `historyWindowMin`                                                                                                                        | Length of the small graphs, minutes               |
-| `fields`                                                                                                                                  | The ride fields in order, each with `id` and `on` |
-| `fieldSize`                                                                                                                               | `small`, `medium`, or `large`                     |
-| `maxHr`                                                                                                                                   | Maximum heart rate, bpm                           |
-| `zones`                                                                                                                                   | `power` and `hr` boundaries, in percent           |
+| Field                                                                                                                                                         | Meaning                                           |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| `gearing`                                                                                                                                                     | `virtual` or `physical`                           |
+| `chainring`, `cog`                                                                                                                                            | Teeth of the bike's gear in use on the trainer    |
+| `riderMass`, `trainerMass`                                                                                                                                    | kg                                                |
+| `gearPreset`                                                                                                                                                  | The set of virtual gears                          |
+| `autoPause`, `reminders`, `parborneShifters`, `ghost`, `aheadGhost`, `behindGhost`, `yourGhost`, `parGhost`, `mapBackground`, `hideEmptyFields`, `nextTarget` | On or off                                         |
+| `historyWindowMin`                                                                                                                                            | Length of the small graphs, minutes               |
+| `fields`                                                                                                                                                      | The ride fields in order, each with `id` and `on` |
+| `fieldSize`                                                                                                                                                   | `small`, `medium`, or `large`                     |
+| `maxHr`                                                                                                                                                       | Maximum heart rate, bpm                           |
+| `zones`                                                                                                                                                       | `power` and `hr` boundaries, in percent           |
 
 ### Power profile
 
