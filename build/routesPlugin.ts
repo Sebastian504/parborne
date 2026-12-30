@@ -2,6 +2,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { basename, extname, join } from 'node:path';
 import { JSDOM } from 'jsdom';
 import type { Plugin } from 'vite';
+import { calibrationKindOf } from '../src/courses.ts';
 import { parseRouteText, serializeRoute, type Route } from '../src/route.ts';
 import { routeFacts } from '../src/routeFacts.ts';
 
@@ -33,14 +34,19 @@ export function buildRoutes(dir: string): Built[] {
   return out;
 }
 
-/** One entry per built-in route: its name, file, and facts (FR-15.1), computed by the app's code */
+/**
+ * One entry per built-in route: its name, file, and facts (FR-15.1), computed by the app's code.
+ * The calibration courses are served, but not listed (FR-38.1).
+ */
 export function routeIndex(built: Built[]) {
-  return built.map(({ id, route: r }) => ({
-    id: `builtin:${id}`,
-    name: r.name,
-    file: `${id}.json`,
-    ...routeFacts(r),
-  }));
+  return built
+    .filter((b) => !calibrationKindOf(`builtin:${b.id}`))
+    .map(({ id, route: r }) => ({
+      id: `builtin:${id}`,
+      name: r.name,
+      file: `${id}.json`,
+      ...routeFacts(r),
+    }));
 }
 
 /** Changes when a route file is added, removed, or written */

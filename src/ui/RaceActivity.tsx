@@ -6,11 +6,8 @@ import { useContext, useEffect, useMemo, useState } from 'preact/hooks';
 import { powerAt, stateOf, valuesAt } from '../ability';
 import {
   coaching,
-  COURSES,
   LONG_TARGET_SHARE,
   LONG_WAIT_MS,
-  MIN_SHORT_S,
-  predictSeconds,
   RACE_NAME,
   WARMUP_S,
   warmupPhase,
@@ -19,9 +16,8 @@ import {
   type RaceKind,
 } from '../abilityRace';
 import type { Upcoming } from '../beforeRide';
-import { RACE_COURSES } from '../courses';
+import { CALIBRATION_COURSES, RACE_COURSES } from '../courses';
 import type { Controller } from '../controller';
-import { bodyOf } from '../bikes';
 import { loadRaceView, saveRaceView, type PickerView } from '../overviewMap';
 import { courseOf, formatRaceTime } from '../race';
 import {
@@ -38,6 +34,7 @@ import type { Ride } from '../types';
 import { backdrop } from './backdrop';
 import { BoardTable, RaceForm, UNREADABLE_BOARD, useBoards } from './Board';
 import { clock, km } from './format';
+import { raceLength } from './TimedRace';
 import { AccountsContext, GlobalBoard } from './GlobalBoard';
 import { RaceMap, type MapCourse } from './RaceMap';
 import { MAP_SCREEN, useMedia } from './useMedia';
@@ -46,9 +43,11 @@ import { WorkoutGraph } from './WorkoutGraph';
 /** The race courses by library id, in the order of the list */
 type Courses = Map<string, Route>;
 
-/** The built-in race courses, and whether any of them cannot be had */
-function useCourses(library: RouteLibrary): { courses?: Courses; error?: string } {
-  const [state, setState] = useState<{ courses?: Courses; error?: string }>({});
+type Loaded = { courses?: Courses; calibration?: Courses; error?: string };
+
+/** The built-in race and calibration courses, and whether any of them cannot be had */
+function useCourses(library: RouteLibrary): Loaded {
+  const [state, setState] = useState<Loaded>({});
   useEffect(() => {
     let live = true;
     void (async () => {
@@ -61,10 +60,18 @@ function useCourses(library: RouteLibrary): { courses?: Courses; error?: string 
         }),
       );
       const courses: Courses = new Map(loaded.flatMap((c) => (c ? [c] : [])));
+      const timed = await Promise.all(
+        Object.values(CALIBRATION_COURSES).map(async (entry) => {
+          const route = await library.loadBuiltIn(entry);
+          return route.ok ? ([entry.id, route.value] as const) : undefined;
+        }),
+      );
+      const calibration: Courses = new Map(timed.flatMap((c) => (c ? [c] : [])));
       if (!live) return;
       setState({
         courses,
-        ...(courses.size < RACE_COURSES.length
+        calibration,
+        ...(courses.size < RACE_COURSES.length || calibration.size < timed.length
           ? { error: 'Some courses could not be loaded.' }
           : {}),
       });
@@ -134,11 +141,13 @@ export function RacePanel(props: {
   library: RouteLibrary;
   onClose: () => void;
   onSelected: () => void;
+  /** A fake trainer: the long race can be ridden at once */
+  mock?: boolean;
   /** A race is chosen: `go` loads it, once the rider has seen what to have ready (FR-32.1) */
   onLoad: (ride: Upcoming, go: () => void) => void;
 }) {
   const { controller: c } = props;
-  const { courses, error } = useCourses(props.library);
+  const { courses, calibration: timed, error } = useCourses(props.library);
   const boards = useBoards(c);
   const accounts = useContext(AccountsContext);
   const profile = c.profile.profile;
@@ -149,26 +158,17 @@ export function RacePanel(props: {
   // before the very first race, say what this is (FR-28.6)
   const [intro, setIntro] = useState(state !== 'measured' && !done.short && !done.long);
 
-  const body = bodyOf(c.settings.riderMass);
-  const tokyo = courses?.get(COURSES.tokyo);
-  const tokyoSeconds = tokyo && values ? predictSeconds(tokyo, values, body) : undefined;
-  const zurich = !!done.useZurich || (tokyoSeconds !== undefined && tokyoSeconds < MIN_SHORT_S);
-  const shortId = zurich ? COURSES.zurich : COURSES.tokyo;
-  const short = courses?.get(shortId);
-  const long = courses?.get(COURSES.montreal);
-
-  const select = (kind: RaceKind, route: Route, course: string) => {
+  const select = (kind: RaceKind, route: Route) => {
+    const { id, seconds } = CALIBRATION_COURSES[kind];
     let targetW: number | undefined;
-    if (kind === 'short') {
-      // P(T) for the time the entered ability predicts on this course
-      if (values) targetW = Math.round(powerAt(values, predictSeconds(route, values, body)));
-    } else if (done.short) {
+    if (kind === 'long' && done.short) {
       targetW = Math.round(done.short.watts * LONG_TARGET_SHARE);
     } else if (values) {
-      targetW = Math.round(powerAt(values, predictSeconds(route, values, body)));
+      // P(T) for the time of the race
+      targetW = Math.round(powerAt(values, seconds));
     }
-    props.onLoad({ kind: 'calibration', route }, () => {
-      c.selectRace({ kind, route, course, ...(targetW !== undefined ? { targetW } : {}) });
+    props.onLoad({ kind: 'calibration', route, seconds }, () => {
+      c.selectRace({ kind, route, course: id, ...(targetW !== undefined ? { targetW } : {}) });
       props.onSelected();
     });
   };
@@ -181,9 +181,7 @@ export function RacePanel(props: {
   };
 
   const measured = state === 'measured';
-  // until the ability is measured, the two calibration races lead the list
-  const calibrating: string[] = measured ? [] : [shortId, COURSES.montreal];
-  const longFrom = done.short ? Date.parse(done.short.at) + LONG_WAIT_MS : 0;
+  const longFrom = done.short && !props.mock ? Date.parse(done.short.at) + LONG_WAIT_MS : 0;
   const longWhy =
     !done.short && !measured
       ? 'Ride the short race first.'
@@ -208,19 +206,13 @@ export function RacePanel(props: {
     [courses, c.settings, c.profile.profile.ability],
   );
   const mapCourses: MapCourse[] = [...(courses ?? [])].map(([id, route]) => {
-    const kind: RaceKind | undefined = !calibrating.includes(id)
-      ? undefined
-      : id === shortId
-        ? 'short'
-        : 'long';
-    const seconds = kind ? values && predictSeconds(route, values, body) : pars.get(id);
+    const seconds = pars.get(id);
     return {
       id,
       name: route.name,
       start: [route.lat[0]!, route.lon[0]!],
       ...(seconds ? { time: formatRaceTime(seconds).replace(/\.\d$/, '') } : {}),
-      ...(kind === 'long' && longWhy ? { why: longWhy } : {}),
-      onRace: () => (kind ? select(kind, route, id) : race(id, route)),
+      onRace: () => race(id, route),
     };
   });
 
@@ -231,35 +223,33 @@ export function RacePanel(props: {
     <>
       {(
         [
-          ['short', short, shortId, done.short, undefined],
-          ['long', long, COURSES.montreal, done.long, longWhy],
+          ['short', done.short, undefined],
+          ['long', done.long, longWhy],
         ] as const
-      ).map(
-        ([kind, route, id, effort, why]) =>
+      ).map(([kind, effort, why]) => {
+        const route = timed?.get(CALIBRATION_COURSES[kind].id);
+        return (
           route && (
             <section class="course" key={kind}>
               <div class="course-head">
                 <div>
                   <h3>{RACE_NAME[kind]}</h3>
-                  <p class="hint">
-                    {route.name} · {km(route.length)} km
-                    {values &&
-                      ` · about ${formatRaceTime(predictSeconds(route, values, body)).replace(/\.\d$/, '')}`}
-                  </p>
+                  <p class="hint">{raceLength(kind)}, as far as you can</p>
                   {effort ? <Done effort={effort} /> : <p class="hint">Not ridden.</p>}
                   {why && <p class="hint">{why}</p>}
                 </div>
                 <button
                   class={kind === next ? 'primary' : undefined}
                   disabled={!!why}
-                  onClick={() => select(kind, route, id)}
+                  onClick={() => select(kind, route)}
                 >
                   Ride the {kind} race
                 </button>
               </div>
             </section>
-          ),
-      )}
+          )
+        );
+      })}
     </>
   );
 
@@ -292,9 +282,11 @@ export function RacePanel(props: {
         {intro ? (
           <>
             <p>
-              Two races measure your <strong>threshold power</strong>, the power your training and
-              your ability are based on: a short one of about 2.5 minutes, and a long one of about
-              16 minutes, best ridden on another day.
+              Two efforts measure your <strong>threshold power</strong>, the power your training and
+              your ability are based on: as far as you can in <strong>3 minutes</strong>, and on
+              another day in <strong>12 minutes</strong>. The road is longer than anyone can ride in
+              that time, so you don’t need to reach the end. Pace yourself by the clock. Don’t
+              pause.
             </p>
             <p>
               Both are <strong>all-out efforts</strong>. If you have been advised against hard
@@ -322,6 +314,8 @@ export function RacePanel(props: {
             {map ? (
               <>
                 {error && <p class="error">{error}</p>}
+                {/* the calibration courses are on no map */}
+                {!measured && calibration}
                 {!courses && <p class="hint">Loading the courses…</p>}
                 {courses && <RaceMap courses={mapCourses} />}
               </>
@@ -343,17 +337,15 @@ export function RacePanel(props: {
                   </>
                 )}
                 {courses &&
-                  [...courses]
-                    .filter(([id]) => !calibrating.includes(id))
-                    .map(([id, route]) => (
-                      <CourseRow
-                        key={id}
-                        c={c}
-                        id={id}
-                        route={route}
-                        onRace={() => race(id, route)}
-                      />
-                    ))}
+                  [...courses].map(([id, route]) => (
+                    <CourseRow
+                      key={id}
+                      c={c}
+                      id={id}
+                      route={route}
+                      onRace={() => race(id, route)}
+                    />
+                  ))}
                 <p class="hint">Each race starts with a 3 minute warm-up.</p>
                 {accounts && !accounts.remembered() && (
                   <p class="hint">Sign in under ☰ → Account to see the global boards.</p>
@@ -421,17 +413,39 @@ export function WarmupCard({ c }: { c: Controller }) {
   );
 }
 
-/** The prompt of a calibration race, in large type (FR-28.8) */
-export function Coaching({ c }: { c: Controller }) {
+/**
+ * The prompt of a calibration race, in large type (FR-28.8, FR-38.5), or that it no longer counts
+ * (FR-38.3)
+ */
+export function Coaching({ c, onAgain }: { c: Controller; onAgain: () => void }) {
   const ride = c.recorder.ride;
   const cal = ride?.calibration;
-  const r = c.route;
-  if (!ride || !cal || !r || ride.route?.race?.seconds !== undefined) return null;
+  const race = ride?.route?.race;
+  // the ride whose rider chose to ride on without it counting
+  const [rodeOn, setRodeOn] = useState<string>();
+  if (!ride || !cal || !race || race.seconds !== undefined) return null;
+  if (cal.result?.why) {
+    if (rodeOn === ride.id) return null;
+    return (
+      <div class="coach void" role="alert">
+        <span>
+          <strong class="coach-prompt">This race no longer counts.</strong> {cal.result.why}
+        </span>
+        <span class="coach-side">
+          <button class="primary" onClick={onAgain}>
+            Start again
+          </button>
+          <button onClick={() => setRodeOn(ride.id)}>Ride on</button>
+        </span>
+      </div>
+    );
+  }
+  if (race.limit === undefined) return null;
   const recent = ride.samples.slice(-10);
   const power10s = recent.length
     ? recent.reduce((a, s) => a + (s.power ?? 0), 0) / recent.length
     : undefined;
-  const share = Math.min(1, c.routePosition / r.length);
+  const share = Math.min(1, c.raceSeconds / race.limit);
   const { prompt, target } = coaching(cal.kind, share, cal.targetW, power10s);
   return (
     <div class="coach">
@@ -448,7 +462,14 @@ export function Coaching({ c }: { c: Controller }) {
 }
 
 /** What a calibration race gave (FR-28 "After the races") */
-export function CalibrationResult({ ride }: { ride: Ride }) {
+export function CalibrationResult({
+  ride,
+  notesOnly,
+}: {
+  ride: Ride;
+  /** Leaves out the figures, for a result that shows them itself */
+  notesOnly?: boolean;
+}) {
   const cal = ride.calibration;
   const res = cal?.result;
   if (!cal || !res) return null;
@@ -462,18 +483,23 @@ export function CalibrationResult({ ride }: { ride: Ride }) {
   const mass = ride.route?.race?.setup?.riderMass;
   return (
     <div class="race-outcome" role="status">
-      <p>
-        {RACE_NAME[cal.kind]}: average <strong>{res.watts} W</strong>.
-        {res.kept !== undefined && ` Your earlier ${res.kept} W is stronger and stands.`}
-      </p>
+      {!notesOnly && (
+        <p>
+          {RACE_NAME[cal.kind]}: average <strong>{res.watts} W</strong>.
+        </p>
+      )}
+      {res.kept !== undefined && <p>Your earlier {res.kept} W is stronger and stands.</p>}
+      {!notesOnly && res.metres !== undefined && <p>{km(res.metres)} km ridden.</p>}
       {res.problem ? (
         <p class="warn">{res.problem}</p>
       ) : res.now !== undefined ? (
-        <p class="big">
-          Threshold power <strong>{res.now} W</strong>
-          {mass ? ` · ${(res.now / mass).toFixed(2)} W/kg` : ''}
-          {!res.measured && res.was !== undefined && res.now > res.was && ` (was ${res.was} W)`}
-        </p>
+        !notesOnly && (
+          <p class="big">
+            Threshold power <strong>{res.now} W</strong>
+            {mass ? ` · ${(res.now / mass).toFixed(2)} W/kg` : ''}
+            {!res.measured && res.was !== undefined && res.now > res.was && ` (was ${res.was} W)`}
+          </p>
+        )
       ) : (
         <p>
           {cal.kind === 'short'

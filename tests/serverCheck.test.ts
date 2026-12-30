@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { PAR_VERSION, parOf, steadyRide, totalOf } from '../src/par';
 import { bodyOf } from '../src/bikes';
 import { courseOf } from '../src/race';
+import { CALIBRATION_COURSES } from '../src/courses';
+import { localRaces } from '../src/raceUpload';
 import { parseRouteText, type Route } from '../src/route';
 import { testsOf } from '../src/raceUpload';
 import {
@@ -139,5 +141,83 @@ describe('server check (FR-30.6)', () => {
     expect(v.ok && v.efforts[v.efforts.length - 1]).toMatchObject({ seconds: 180, watts: 300 });
     expect(testsOf([{ ...effort, source: 'entered' }], [ride])).toEqual([]);
     expect(testsOf([{ ...effort, source: 'ride' }], [])).toEqual([]);
+  });
+});
+
+describe('a calibration race by time (FR-38.7)', () => {
+  const { id } = CALIBRATION_COURSES.short;
+  const r = parseRouteText(readFileSync('routes/Short test.json', 'utf8'), 'Short test');
+  if (!r.ok) throw new Error(r.error);
+  const road = r.value.route;
+  const upload = (over: Partial<Upload> = {}): Upload =>
+    race(road, 300, {
+      kind: 'short',
+      route: id,
+      seconds: 180,
+      power: new Array(180).fill(300),
+      ...over,
+    });
+  const now = T0 + 20 * DAY;
+
+  it('takes the recording of its time, and scores nothing', () => {
+    expect(invalid(upload(), now)).toBeUndefined();
+    const v = judge(upload(), road, past);
+    if (!v.ok) throw new Error(v.error);
+    expect(v.seconds).toBe(180);
+    expect(v.scored).toBeUndefined();
+    expect(v.efforts.at(-1)).toMatchObject({ seconds: 180, watts: 300 });
+    expect(v.trace).toHaveLength(181);
+  });
+
+  it('refuses a shorter one, another time, and the wrong kind', () => {
+    expect(invalid(upload({ power: new Array(159).fill(300) }), now)).toBeDefined();
+    expect(invalid(upload({ seconds: 159, power: new Array(159).fill(300) }), now)).toBeDefined();
+    expect(invalid(upload({ kind: 'long' }), now)).toBeDefined();
+    expect(invalid(upload({ kind: 'race' }), now)).toBeDefined();
+  });
+
+  it('allows up to 20 s that were not recorded', () => {
+    expect(invalid(upload({ power: new Array(160).fill(300) }), now)).toBeUndefined();
+    const u = upload({ power: new Array(179).fill(300) });
+    expect(invalid(u, now)).toBeUndefined();
+    const v = judge(u, road, past);
+    expect(v.ok && v.efforts.at(-1)).toMatchObject({ seconds: 179, watts: 300 });
+  });
+
+  it('refuses a recording that gets to the end of the road', () => {
+    expect(judge(upload({ power: new Array(180).fill(2500) }), road, past).ok).toBe(true);
+    const long = { ...road, gradient: road.gradient.slice(0, 40), length: 1000 };
+    expect(judge(upload(), long, past).ok).toBe(false);
+  });
+
+  it('still takes a calibration ridden on Tokyo', () => {
+    const tokyo = course('Tokyo');
+    const u = race(tokyo, 300, { kind: 'short' });
+    expect(invalid(u, now)).toBeUndefined();
+    expect(judge(u, tokyo, past).ok).toBe(true);
+  });
+
+  it('is uploaded as the race it was', () => {
+    const records = [id, CALIBRATION_COURSES.long.id, 'builtin:montreal', 'builtin:tokyo'].map(
+      (route, i) => ({
+        id: `r${i}`,
+        route,
+        course: 'c',
+        date: T0 + i,
+        seconds: 180,
+        model: 1,
+        riderMass: 75,
+        bikeMass: 8,
+        cda: 0.3,
+        crr: 0.004,
+        recording: { power: [1], heartRate: [null] },
+      }),
+    );
+    expect(localRaces([], records).map((l) => l.upload.kind)).toEqual([
+      'short',
+      'long',
+      'long',
+      'short',
+    ]);
   });
 });

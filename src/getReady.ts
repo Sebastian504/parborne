@@ -52,6 +52,8 @@ export interface Facts {
     local?: readonly LocalEffort[];
   };
   now: number;
+  /** A fake trainer: the long race can be ridden at once */
+  mock?: boolean;
 }
 
 const clockTime = (ms: number) =>
@@ -75,14 +77,14 @@ function powerStep(f: Facts): GetReadyStep {
   const { short, long } = f.calibration;
   if (short && long) return step('half', 'Ride the short race again');
   if (short || long) {
-    const from = short && !long ? Date.parse(short.at) + LONG_WAIT_MS : 0;
+    const from = short && !long && !f.mock ? Date.parse(short.at) + LONG_WAIT_MS : 0;
     return step('half', f.now < from ? `1 of 2, next from ${clockTime(from)}` : '1 of 2 done');
   }
   if (f.ability === 'provisional') return step('half', 'Race both again');
   if (f.ability === 'entered') {
     return step('half', `${f.watts} W ${TYPED[f.source ?? 'entered']}. Race twice to get ranked.`);
   }
-  return step('open', 'Two short races, on 2 days');
+  return step('open', '3 and 12 minutes, on 2 days');
 }
 
 /** The efforts that are on this device only */

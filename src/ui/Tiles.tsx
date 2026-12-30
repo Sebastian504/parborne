@@ -124,7 +124,7 @@ export function Tiles(props: {
         <span>
           {props.measured
             ? 'Against par, the time you should need'
-            : 'Two all-out races measure your threshold power'}
+            : 'Two all-out efforts measure your threshold power'}
         </span>
       </button>
     </div>

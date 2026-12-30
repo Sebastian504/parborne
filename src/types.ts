@@ -148,6 +148,8 @@ export interface RaceProgress {
   startedAt: number;
   /** The race time, once the end of the route is crossed */
   seconds?: number;
+  /** A race by time (FR-38): the race time it ends at, s. Absent for a race to the finish. */
+  limit?: number;
   /** Route position in whole metres for every second of race time */
   trace: number[];
   /** Seconds of neutral zones left out of the race time, up to the finish */
@@ -293,6 +295,8 @@ export interface RideCalibration {
     seconds?: number;
     /** Average over the race time, zeros included */
     watts?: number;
+    /** Distance covered in the race time, m */
+    metres?: number;
     /** Threshold power after it, and before */
     now?: number;
     was?: number;

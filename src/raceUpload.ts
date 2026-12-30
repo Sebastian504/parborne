@@ -1,4 +1,5 @@
 /** The races and test efforts in this browser as they can be uploaded (FR-30.5) */
+import { calibrationKindOf } from './courses';
 import { LEGACY_BIKE } from './bikes';
 import { PAR_VERSION } from './par';
 import { bandOf, type CpEffort } from './powerProfile';
@@ -97,8 +98,8 @@ export function localRaces(
       : [],
   );
   const measured = calibrations.map((c) => {
-    // Montreal is the long race; Tokyo and Zurich are the short one
-    const kind = c.route === 'builtin:montreal' ? 'long' : 'short';
+    // before the races by time (FR-38), Montreal was the long race, and Tokyo and Zurich the short one
+    const kind = calibrationKindOf(c.route) ?? (c.route === 'builtin:montreal' ? 'long' : 'short');
     return {
       id: c.id,
       name: `${nameOf(c.route)}, ${kind} calibration`,

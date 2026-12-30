@@ -34,6 +34,7 @@ import {
   Warmup,
   WarmupCard,
 } from './RaceActivity';
+import { raceLength, TimedCard } from './TimedRace';
 import { ScoreResult } from './Board';
 import { RACE_NAME } from '../abilityRace';
 import { Home } from './Home';
@@ -468,6 +469,9 @@ export function App({
   const one = c.state.oneGear && !c.ergActive ? nearestGear(c.state.omaRatio) : undefined;
   // the warm-up is a flat road, not the course
   const course = c.warmingUp ? undefined : c.route;
+  // a race by time shows the clock, not the course (FR-38.4)
+  const timed = c.warmingUp ? undefined : c.calibrationRace;
+  const climb = !!course && !timed && climbFocus;
   const linkNotice = links.notice;
   // a coach link chooses the ride without **Load ride**: the dialog opens over the ready card
   const askedFor = useRef<typeof linkNotice>(undefined);
@@ -602,7 +606,9 @@ export function App({
                   {c.race
                     ? RACE_NAME[c.race.kind]
                     : c.route
-                      ? `${active && (rec.ride?.scored || rec.ride?.calibration) ? 'Race' : 'Route'}: ${c.route.name}`
+                      ? active && rec.ride?.calibration
+                        ? RACE_NAME[rec.ride.calibration.kind]
+                        : `${active && rec.ride?.scored ? 'Race' : 'Route'}: ${c.route.name}`
                       : c.workout
                         ? `Workout: ${c.workout.resolved.name}`
                         : 'Free ride'}
@@ -684,7 +690,21 @@ export function App({
             </div>
           ))}
 
-          {c.routeMessage && (
+          {/* the time of a calibration race is up: its one result, and the cool-down */}
+          {c.routeMessage && c.recorder.ride?.calibration && (
+            <div class="banner" role="status">
+              <span>
+                <strong>Time is up</strong> · Cool down on a flat road. Recording continues until
+                you stop.
+              </span>
+              <span class="row">
+                <button onClick={stop}>Stop ride</button>
+                <button onClick={() => c.dismissRouteMessage()}>Dismiss</button>
+              </span>
+              <CalibrationResult ride={c.recorder.ride} />
+            </div>
+          )}
+          {c.routeMessage && !c.recorder.ride?.calibration && (
             <div class="banner" role="status">
               <span>
                 <strong>Route complete</strong> · {c.route?.name},{' '}
@@ -695,7 +715,6 @@ export function App({
                 <button onClick={stop}>Stop ride</button>
                 <button onClick={() => c.dismissRouteMessage()}>Dismiss</button>
               </span>
-              {c.recorder.ride && <CalibrationResult ride={c.recorder.ride} />}
               {c.recorder.ride?.scored ? (
                 <ScoreResult c={c} ride={c.recorder.ride} onCalibrate={() => setPicker('race')} />
               ) : (
@@ -720,7 +739,7 @@ export function App({
           )}
 
           {c.warmingUp && <Warmup c={c} />}
-          {active && <Coaching c={c} />}
+          {active && <Coaching c={c} onAgain={() => void c.restartRace().then(prepare)} />}
           {active && c.route && <NeutralBar c={c} />}
 
           {home ? (
@@ -750,10 +769,12 @@ export function App({
               }}
             />
           ) : (
-            <section class={`centre${course && climbFocus ? ' climb' : ''}`}>
+            <section class={`centre${climb ? ' climb' : ''}`}>
               <div class="left">
                 <Relief gradientPct={c.state.gradient * 100} />
-                {course ? (
+                {timed ? (
+                  <TimedCard c={c} kind={timed} />
+                ) : course ? (
                   <RouteCard c={c} climb={climbFocus} onToggle={toggleFocus} />
                 ) : c.warmingUp ? (
                   <WarmupCard c={c} />
@@ -766,7 +787,7 @@ export function App({
                 {/* on a route they stand beside the map, inside the route card */}
                 {!course && !c.warmingUp && <Milestones c={c} />}
               </div>
-              <RideTiles c={c} climb={!!course && climbFocus} onFit={setFit} />
+              <RideTiles c={c} climb={climb} onFit={setFit} />
             </section>
           )}
 
@@ -775,7 +796,9 @@ export function App({
               <div class="ready-card" role="region" aria-label="Ready to start">
                 <strong class="ready-name">
                   {c.race
-                    ? `${RACE_NAME[c.race.kind]}: ${c.route?.name}`
+                    ? `${RACE_NAME[c.race.kind]}: ${
+                        c.race.kind === 'scored' ? c.route?.name : raceLength(c.race.kind)
+                      }`
                     : c.route
                       ? c.route.name
                       : c.workout
@@ -784,8 +807,8 @@ export function App({
                 </strong>
                 {c.race && c.race.kind !== 'scored' && (
                   <span>
-                    Have a drink and switch on the fan. It is an all-out effort: start pedalling as
-                    soon as you press Start, and do not pause.
+                    Ride as far as you can. Have a drink and switch on the fan. It is an all-out
+                    effort: start pedalling as soon as you press Start, and do not pause.
                   </span>
                 )}
                 {c.race?.kind === 'scored' && <ScoredReady c={c} />}
@@ -795,7 +818,7 @@ export function App({
                     : 'You are not riding yet.'}
                 </span>
                 {c.route && !c.race && <RouteEstimate c={c} route={c.route} />}
-                {c.route && c.race?.kind !== 'scored' && <BestTime c={c} route={c.route} />}
+                {c.route && !c.race && <BestTime c={c} route={c.route} />}
                 {c.status.trainer === 'disconnected' && (
                   <NoTrainer onConnect={() => void c.connect('trainer')} />
                 )}
@@ -991,6 +1014,7 @@ export function App({
           {picker === 'race' && (
             <RacePanel
               controller={c}
+              mock={mock}
               library={routeLibrary}
               onClose={() => setPicker(undefined)}
               onLoad={load}

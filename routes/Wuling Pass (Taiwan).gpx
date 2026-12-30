@@ -2,19 +2,13 @@
 <gpx creator="StravaGPX" version="1.1" xmlns="http://www.topografix.com/GPX/1/1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd">
  <metadata>
   <name>Wuling Pass (Taiwan)</name>
-  <author>
-   <name>Sebastian Bossung</name>
-   <link href="https://www.strava.com/athletes/10094063"/>
-  </author>
   <copyright author="OpenStreetMap contributors">
    <year>2020</year>
    <license>https://www.openstreetmap.org/copyright</license>
   </copyright>
-  <link href="https://www.strava.com/routes/3569672666298752620"/>
  </metadata>
  <trk>
   <name>Wuling Pass (Taiwan)</name>
-  <link href="https://www.strava.com/routes/3569672666298752620"/>
   <type>cycling</type>
   <trkseg>
    <trkpt lat="24.152900000000002" lon="121.62413000000001">

@@ -2,15 +2,10 @@
 <gpx creator="StravaGPX" version="1.1" xmlns="http://www.topografix.com/GPX/1/1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd">
  <metadata>
   <name>Cully-Chatel-StDenis</name>
-  <author>
-   <name>Sebastian Bossung</name>
-   <link href="https://www.strava.com/athletes/10094063"/>
-  </author>
   <copyright author="OpenStreetMap contributors">
    <year>2020</year>
    <license>https://www.openstreetmap.org/copyright</license>
   </copyright>
-  <link href="https://www.strava.com/routes/3569359412553668204"/>
  </metadata>
  <wpt lat="46.52704" lon="6.90047">
   <name>Café Tivoli</name>
@@ -19,7 +14,6 @@
  </wpt>
  <trk>
   <name>Cully-Chatel-StDenis</name>
-  <link href="https://www.strava.com/routes/3569359412553668204"/>
   <type>cycling</type>
   <trkseg>
    <trkpt lat="46.494460000000004" lon="6.70887">

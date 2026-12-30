@@ -96,7 +96,7 @@ The names are those of the server's database. Times (`seconds`, `par`) are in se
 | `rider`           | Your account's ID                                                                                                                                                     |
 | `ride_id`         | The ride's ID, the same as in a backup. A test effort has `:short` or `:long` after it.                                                                               |
 | `kind`            | `race`, `short` or `long` (a calibration race, or a test effort in its place), or `ride` (any other ride)                                                             |
-| `route`           | The course's ID, such as `builtin:montreal`; `test` for a test effort; `ride` for another ride                                                                        |
+| `route`           | The course's ID, such as `builtin:montreal` or `builtin:short-test`; `test` for a test effort; `ride` for another ride                                                |
 | `course`          | A fingerprint of the course's road and wind; empty without a course                                                                                                   |
 | `ridden_at`       | When it was started, or for a test effort when it ended (ISO)                                                                                                         |
 | `seconds`         | The time, or the length, as the server worked it out                                                                                                                  |
@@ -165,11 +165,11 @@ The names are those of the server's database. Times (`seconds`, `par`) are in se
 
 **`passes`:** `from` and `to` (route metres), `seconds` (the fixed time it takes), `over` (metres past `from` at the last sample before), `t` (Unix ms), `speed` (m/s), `at` (number of samples before), and `rise` (m).
 
-**`route.race`:** the ride against the clock: `course` (fingerprint), `startedAt` (Unix ms), `seconds` (race time), `trace` (route position in metres for every second), `leftOut` (neutral seconds), `trainers` (Bluetooth names), `joules` and `powerS` (work and the seconds with power, for the average), `beats` and `heartS` (the same for heart rate), `skipped`, `calibrated` (a calibration ride set the gradient during it), `ghost` (ID of the time raced), `setup` (`riderMass`, `bike`, `bikeMass`, `cda`, `crr`), and `rank`.
+**`route.race`:** the ride against the clock: `course` (fingerprint), `startedAt` (Unix ms), `seconds` (race time), `trace` (route position in metres for every second), `leftOut` (neutral seconds), `limit` (the time a race by time ends at, s), `trainers` (Bluetooth names), `joules` and `powerS` (work and the seconds with power, for the average), `beats` and `heartS` (the same for heart rate), `skipped`, `calibrated` (a calibration ride set the gradient during it), `ghost` (ID of the time raced), `setup` (`riderMass`, `bike`, `bikeMass`, `cda`, `crr`), and `rank`.
 
 **`ftpResults`:** `kind` (`ftp`, `ramp`, or `cp`; absent means `ftp`), `name`, `seconds` (ridden), `plannedSeconds`, `avg` (W), `max` (W), `best60` (best minute, W), `estimate` (estimated threshold power, W), and `cpWatts` (the power stored as a test effort).
 
-**`calibration.result`:** `why` (why it does not count), `seconds`, `watts` (average), `now` and `was` (threshold power after and before, W), `measured`, `kept` (an earlier, stronger effort stands, W), and `problem`.
+**`calibration.result`:** `why` (why it does not count), `seconds`, `watts` (average), `metres` (distance covered), `now` and `was` (threshold power after and before, W), `measured`, `kept` (an earlier, stronger effort stands, W), and `problem`.
 
 **`scored.result`:** `why`, `seconds`, `par` (s), `unofficial` (`entered`, `provisional`, or `far`), `place` (on your board), `fieldPlace` and `fieldSize` (your place among the ghosts of other riders and you, and how many that was), and `effort` (`seconds` and `watts` of the race as an effort).
 

@@ -2,19 +2,13 @@
 <gpx creator="StravaGPX" version="1.1" xmlns="http://www.topografix.com/GPX/1/1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd">
  <metadata>
   <name>Porlock Toll Road (British National Hillclimb Championships 2026)</name>
-  <author>
-   <name>Sebastian Bossung</name>
-   <link href="https://www.strava.com/athletes/10094063"/>
-  </author>
   <copyright author="OpenStreetMap contributors">
    <year>2020</year>
    <license>https://www.openstreetmap.org/copyright</license>
   </copyright>
-  <link href="https://www.strava.com/routes/3571532860199478504"/>
  </metadata>
  <trk>
   <name>Porlock Toll Road (British National Hillclimb Championships 2026)</name>
-  <link href="https://www.strava.com/routes/3571532860199478504"/>
   <type>cycling</type>
   <trkseg>
    <trkpt lat="51.20886" lon="-3.60021">

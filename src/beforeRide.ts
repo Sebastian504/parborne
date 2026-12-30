@@ -12,7 +12,9 @@ import type { ResolvedWorkout } from './workout';
 
 /** The ride about to be loaded */
 export type Upcoming =
-  | { kind: 'route' | 'scored' | 'calibration'; route: Route }
+  | { kind: 'route' | 'scored'; route: Route }
+  /** `seconds`: a calibration race ends by the clock (FR-38) */
+  | { kind: 'calibration'; route: Route; seconds: number }
   | { kind: 'workout'; resolved: ResolvedWorkout };
 
 export interface Outlook {

@@ -2,19 +2,13 @@
 <gpx creator="StravaGPX" version="1.1" xmlns="http://www.topografix.com/GPX/1/1" xmlns:ta="urn:trainer-app:gpx:1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd">
  <metadata>
   <name>Porto</name>
-  <author>
-   <name>Sebastian Bossung</name>
-   <link href="https://www.strava.com/athletes/10094063"/>
-  </author>
   <copyright author="OpenStreetMap contributors">
    <year>2020</year>
    <license>https://www.openstreetmap.org/copyright</license>
   </copyright>
-  <link href="https://www.strava.com/routes/3571472500659262890"/>
  </metadata>
  <trk>
   <name>Porto</name>
-  <link href="https://www.strava.com/routes/3571472500659262890"/>
   <type>cycling</type>
   <extensions>
    <ta:wind from="340" speed="4.0"/>

@@ -6,6 +6,8 @@ Extends the [MVP PRD](FR-01%20MVP%20PRD.md) (FR-6 and FR-8.3), the [route librar
 
 **Status: implemented in 0.23.** Not yet tried on a real trainer. Since 0.27 it also shows the next target ([threshold progress PRD](FR-35%20Threshold%20progress%20PRD.md), FR-35.4 and FR-35.5).
 
+Since 0.30 the calibration races are ridden by time, on two courses of their own: see the [timed calibration races PRD](FR-38%20Timed%20calibration%20races%20PRD.md) (FR-38). What this document says of their courses, their length, and the 2:00 minimum is replaced by it.
+
 ## Overview
 
 Today the app opens on the free ride view, and almost everything else is behind **Start**. A new rider expects that button to start riding, and does not learn what the app can do, or what to set up first.
@@ -65,7 +67,7 @@ A new rider, on a wide screen:
  │   [ Connect trainer ]                                  │
  │ ────────────────────────────────────────────────────── │
  │ ○ Measure your power                                   │
- │   Two short races, on 2 days                           │
+ │   3 and 12 minutes, on 2 days                           │
  │ ────────────────────────────────────────────────────── │
  │ ○ Create an account                                    │
  │   For global boards                                    │
@@ -120,7 +122,7 @@ A step is open (○), half done (◐), or done (✓). Only done steps count in "
 
 | Situation | Measure your power | Create an account |
 | --------- | ------------------ | ----------------- |
-| Nothing yet | ○ "Two short races, on 2 days" | ○ "For global boards" |
+| Nothing yet | ○ "3 and 12 minutes, on 2 days" | ○ "For global boards" |
 | Threshold power typed in | ◐ "250 W typed in. Race twice to get ranked." | ○ "For global boards" |
 | One effort done | ◐ "1 of 2, next from 18:30" | ○ "For global boards" |
 | Measured, not signed in | ✓ "250 W" | ○ "Sign up to get on the global boards" |

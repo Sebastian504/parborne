@@ -16,6 +16,7 @@ import { ascentRidden, normalizedPower } from './rideSummary';
 import type { Ride, Sample } from './types';
 import { expandWorkout, lapsFor, totalSeconds, type Step } from './workout';
 import { boundaries, ZONE_COLORS, zoneOf } from './zones';
+import { raceOnly } from './race';
 
 export { MAX_POINTS, thin, type PowerPoint };
 
@@ -35,7 +36,8 @@ function duration(seconds: number): string {
 }
 
 /** `ftpNow` stands in for rides that did not record the FTP of their day */
-export function historyFigures(ride: Ride, ftpNow?: number): CardFigure[] {
+export function historyFigures(full: Ride, ftpNow?: number): CardFigure[] {
+  const ride = raceOnly(full);
   const t = totals(ride);
   const np = normalizedPower(ride.samples);
   const ftp = ride.zones?.ftp ?? ftpNow;
@@ -153,7 +155,8 @@ function routeBody(ride: Ride): string {
 }
 
 /** The graph of a card as an SVG string, or undefined when there is nothing to draw */
-export function historyGraph(ride: Ride): string | undefined {
+export function historyGraph(full: Ride): string | undefined {
+  const ride = raceOnly(full);
   const body =
     ride.route && routePoints(ride).length >= 2
       ? routeBody(ride)

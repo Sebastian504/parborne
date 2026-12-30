@@ -17,7 +17,7 @@ import {
 } from './ability';
 import { bodyOf, isBikeId, LEGACY_BIKE, type BikeId } from './bikes';
 import { bandOf } from './powerProfile';
-import { RACE_COURSES } from './courses';
+import { calibrationKindOf, CALIBRATION_COURSES, RACE_COURSES } from './courses';
 import { finishOf, jumpFrom, neutralZones, zoneAt } from './neutral';
 import { equivalentPower, PAR_VERSION, parOf } from './par';
 import { ride, SPEED_MODEL_VERSION, type Body } from './physics';
@@ -34,6 +34,8 @@ export const TEST_ROUTE = 'test';
 export const RIDE_ROUTE = 'ride';
 /** A shorter ride has no effort that could raise anything */
 export const MIN_RIDE_S = 180;
+/** How many seconds more or fewer than its time a race by time may have recorded (FR-38.7) */
+export const TIMED_TOLERANCE_S = 20;
 
 export interface Upload {
   /** 'short' and 'long' are the calibration races, and the test efforts that stand in for them */
@@ -101,13 +103,15 @@ export function invalid(u: Partial<Upload> | null, now: number): string | undefi
       Math.abs(u.power!.length - u.seconds!) <= 2;
     return effort ? undefined : bad;
   }
-  if (typeof u.route !== 'string' || !RACE_COURSES.includes(u.route)) {
+  const timed = typeof u.route === 'string' ? calibrationKindOf(u.route) : undefined;
+  if (!timed && (typeof u.route !== 'string' || !RACE_COURSES.includes(u.route))) {
     return 'This is not a race course.';
   }
   if (u.model !== SPEED_MODEL_VERSION) {
     return 'The race was ridden with another version of the speed model. Update the app.';
   }
-  if (u.parVersion !== PAR_VERSION) {
+  // a calibration race by time is not scored, so par does not matter
+  if (!timed && u.parVersion !== PAR_VERSION) {
     return 'Par has changed since this version of the app. Update the app.';
   }
   const sound =
@@ -119,7 +123,11 @@ export function invalid(u: Partial<Upload> | null, now: number): string | undefi
     // only a calibration race can be on the bike of earlier rides: it is not scored
     (u.bike !== LEGACY_BIKE || u.kind !== 'race') &&
     series(u.power, 2500) &&
-    heart;
+    heart &&
+    (!timed ||
+      (u.kind === timed &&
+        u.seconds === CALIBRATION_COURSES[timed].seconds &&
+        Math.abs(u.power!.length - u.seconds) <= TIMED_TOLERANCE_S));
   return sound ? undefined : bad;
 }
 
@@ -135,12 +143,14 @@ export interface Replay {
 /**
  * The course ridden by the speed model with this power each second. A neutral zone passes over its
  * fixed number of seconds and keeps the speed (FR-33.7). Undefined when the power does not get the
- * rider to the end.
+ * rider to the end. With a `limit` the race is one by time (FR-38): it takes that long, wherever it
+ * gets to, unless it reaches the end first.
  */
 export function replay(
   route: Route,
   power: readonly (number | null)[],
   body: Body,
+  limit?: number,
 ): Replay | undefined {
   const zones = neutralZones(route);
   const finish = finishOf(route);
@@ -148,7 +158,7 @@ export function replay(
   const trace: number[] = [];
   let x = 0;
   let speed = 0;
-  for (let i = 0; i < power.length; i++) {
+  for (let i = 0; i < Math.min(power.length, limit ?? Infinity); i++) {
     const m = ride(body, speed, power[i] ?? 0, gradientAt(route, x) / 100, headwindAt(route, x), 1);
     counted.push(power[i] ?? null);
     trace.push(Math.round(x));
@@ -163,6 +173,10 @@ export function replay(
       x += zone.to - jumpFrom(zone, x);
       i += zone.seconds;
     }
+  }
+  if (limit !== undefined) {
+    trace.push(Math.round(x));
+    return { seconds: limit, counted, trace };
   }
   // the recording is in whole seconds: it may end a moment before the line
   if (x < finish * 0.99 || speed <= 0) return undefined;
@@ -320,7 +334,9 @@ export function judge(u: Upload, route: Route, past: readonly Past[]): Verdict {
     return { ok: false, error: 'The course has changed since this race. Update the app.' };
   }
   const body = bodyOf(u.riderMass!, u.bike);
-  const ridden = replay(route, u.power, body);
+  const timed = calibrationKindOf(u.route);
+  const limit = timed && CALIBRATION_COURSES[timed].seconds;
+  const ridden = replay(route, u.power, body, limit);
   const seconds = ridden?.seconds;
   if (seconds === undefined || Math.abs(seconds - u.seconds) > u.seconds * TIME_TOLERANCE) {
     return {
@@ -330,7 +346,9 @@ export function judge(u: Upload, route: Route, past: readonly Past[]): Verdict {
     };
   }
   const zones = neutralZones(route).length > 0;
-  const efforts = effortsOf(u, seconds, zones ? ridden!.counted : undefined);
+  // a second or so of a race by time may not be recorded: its effort is as long as what is
+  const length = limit === undefined ? seconds : Math.min(seconds, u.power.length);
+  const efforts = effortsOf(u, length, zones ? ridden!.counted : undefined);
   const verdict: Verdict = { ok: true, seconds, efforts, trace: ridden!.trace };
   const a = abilityFrom(past, u.date);
   if (u.kind !== 'race' || !a?.measured) return verdict;

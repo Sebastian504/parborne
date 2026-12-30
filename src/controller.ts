@@ -5,7 +5,7 @@ import { rideName } from './rideName';
 import {
   brokenEffort,
   MIN_SHORT_S,
-  predictSeconds,
+  voided,
   raceEffort,
   WARMUP_S,
   whyNotCalibrated,
@@ -13,6 +13,7 @@ import {
   calibrationRecordOf,
   recordingOf,
 } from './abilityRace';
+import { CALIBRATION_COURSES } from './courses';
 import { makeBackup, restoreBackup, type Backup } from './backup';
 import type { Outlook, Upcoming } from './beforeRide';
 import { BIKES, bodyOf, LEGACY_BIKE, setupOf, type BikeId } from './bikes';
@@ -381,7 +382,7 @@ export class Controller {
    * The time since Start at the last second, which the ghost and the gap are shown for. The ghost
    * rides on after the rider's finish.
    */
-  private raceSeconds = 0;
+  raceSeconds = 0;
   private raceSaving: Promise<void> = Promise.resolve();
   readonly boards: BoardStore;
   /** Raised when a board changes, so the views read it again */
@@ -406,7 +407,7 @@ export class Controller {
   rise?: { rideId: string; was: number; now: number };
   /** What the ride just stopped is celebrated for, shown before its result (FR-35.2) */
   celebration?: Celebration;
-  /** The W′ that the ride just stopped raised, and nothing else (FR-35.2) */
+  /** The W′ that the ride just stopped raised (FR-35.2) */
   sprint?: { rideId: string; was: number; now: number };
   /** The ride just stopped, shown in the post-ride dialog once any result is decided (FR-18.8) */
   postRide?: Ride;
@@ -610,10 +611,9 @@ export class Controller {
     }
     if (u.kind === 'calibration') {
       const a = this.profile.profile.ability;
-      if (!a) return { name, route, difficulty: 100 };
-      const values = valuesAt(a, Date.now());
-      const seconds = predictSeconds(route, values, bodyOf(this.settings.riderMass));
-      return { name, route, difficulty: 100, seconds, power: powerAt(values, seconds) };
+      if (!a) return { name, route, difficulty: 100, seconds: u.seconds };
+      const power = powerAt(valuesAt(a, Date.now()), u.seconds);
+      return { name, route, difficulty: 100, seconds: u.seconds, power };
     }
     const difficulty = this.difficulty;
     const p = timeParams(this.settings, this.profile.threshold, loadEffort(), difficulty);
@@ -1083,12 +1083,53 @@ export class Controller {
     const inZone = pass ? Math.min(pass.seconds, Math.max(0, (now - pass.t) / 1000)) : 0;
     this.raceSeconds = sinceStart(race, now) - (race.seconds === undefined ? inZone : 0);
     this.placeRivals();
-    if (!finished) return;
+    if (!finished) return this.watchCalibration(ride);
     race.setup = setupOf(this.settings.riderMass, this.state.bike);
-    if (!ruledOut(rr)) this.saveTime(ride, entryOf(race, ride));
+    if (race.limit !== undefined) this.coolDown();
+    // a race by time has no time to put in a table
+    else if (!ruledOut(rr)) this.saveTime(ride, entryOf(race, ride));
     // after this tick, so that the sample of the finish is in
     if (ride.calibration) queueMicrotask(() => this.judgeRace(ride));
     if (ride.scored) queueMicrotask(() => this.judgeScore(ride));
+  }
+
+  /** The time of a calibration race is up: a flat road, and its result (FR-38.4) */
+  private coolDown(): void {
+    this.routeComplete = true;
+    this.routeMessage = true;
+    this.state.gradient = 0;
+    this.requestSend();
+    // the finish is kept at once, so that a reload cannot ride it again
+    queueMicrotask(() => this.recorder.save());
+  }
+
+  /** A calibration race that can no longer count says so at once (FR-38.3) */
+  private watchCalibration(ride: Ride): void {
+    const cal = ride.calibration;
+    if (!cal || cal.result || ride.route?.race?.seconds !== undefined) return;
+    const why = voided(ride);
+    if (!why) return;
+    cal.result = { why };
+    this.record(`calibration race (${cal.kind}): ${JSON.stringify(cal.result)}`);
+    this.recorder.save();
+    this.emit();
+  }
+
+  /** The calibration race chosen or ridden; undefined for any other ride */
+  get calibrationRace(): RaceKind | undefined {
+    if (this.race) return this.race.kind === 'scored' ? undefined : this.race.kind;
+    return this.routeRunning ? this.recorder.ride?.calibration?.kind : undefined;
+  }
+
+  /** Stop the race that is on, and choose it again (FR-38.3) */
+  async restartRace(): Promise<void> {
+    const cal = this.recorder.ride?.calibration;
+    const route = this.route;
+    if (!cal || !route) return;
+    const { kind, course, targetW } = cal;
+    await this.stop();
+    this.closePostRide();
+    this.selectRace({ kind, route, course, ...(targetW !== undefined ? { targetW } : {}) });
   }
 
   // ---- scored races (FR-29) ----
@@ -1438,7 +1479,12 @@ export class Controller {
     if (!cal || cal.result) return;
     const why = whyNotCalibrated(ride);
     const effort = raceEffort(ride);
-    const result: NonNullable<RideCalibration['result']> = { ...effort, ...(why ? { why } : {}) };
+    const metres = effort && ride.route?.race?.trace.at(-1);
+    const result: NonNullable<RideCalibration['result']> = {
+      ...effort,
+      ...(metres !== undefined ? { metres } : {}),
+      ...(why ? { why } : {}),
+    };
     if (!why && effort) {
       Object.assign(
         result,
@@ -1456,8 +1502,6 @@ export class Controller {
         rideName(ride),
       );
       if (result.now !== undefined) result.now = this.profile.threshold;
-    } else if (effort && effort.seconds < 120 && cal.kind === 'short') {
-      this.profile.useZurich();
     }
     cal.result = result;
     const record = calibrationRecordOf(ride);
@@ -1509,7 +1553,8 @@ export class Controller {
   /** Read the ghost of the ride that is on: at Start the fastest time, after a reload the same one */
   private async loadGhost(ride: Ride): Promise<void> {
     const race = ride.route?.race;
-    if (!race) return;
+    // a race by time has no times to ride against
+    if (!race || ride.calibration) return;
     const resumed = race.ghost;
     try {
       const { ranked } = rankEntries(await this.races.list(race.course));
@@ -1965,7 +2010,11 @@ export class Controller {
         file: toRouteFile(this.route),
         difficulty: this.difficulty,
         ...(this.difficulty < 100 ? { eased: true } : {}),
-        race: newRace(courseOf(this.route), now),
+        race: newRace(
+          courseOf(this.route),
+          now,
+          race && race.kind !== 'scored' ? CALIBRATION_COURSES[race.kind].seconds : undefined,
+        ),
       };
       const extra: Pick<
         Ride,
@@ -2069,10 +2118,11 @@ export class Controller {
     const after = this.profile.standing();
     const occasion = occasionOf(ride.standing, after);
     if (!occasion) return;
-    if (occasion.kind === 'sprint') {
-      this.sprint = { rideId: ride.id, was: occasion.was, now: occasion.now };
-      return;
-    }
+    // for the card of the ride, whether it grew alone or along with the threshold power
+    const grown =
+      occasion.kind === 'sprint' ? occasion : 'sprint' in occasion ? occasion.sprint : undefined;
+    if (grown) this.sprint = { rideId: ride.id, was: grown.was, now: grown.now };
+    if (occasion.kind === 'sprint') return;
     const a = ride.ability;
     this.celebration = {
       ...occasion,
@@ -2187,7 +2237,8 @@ export class Controller {
         this.difficulty = clampDifficulty(rr.difficulty);
         if (!isRace(this.recovered)) saveDifficulty(this.difficulty);
         const last = (this.recovered.samples.at(-1)?.distance ?? 0) + roadNotRidden(rr);
-        this.routeComplete = !rr.passing && last >= this.route.length;
+        const timeUp = rr.race?.limit !== undefined && rr.race.seconds !== undefined;
+        this.routeComplete = timeUp || (!rr.passing && last >= this.route.length);
         this.routeMessage = false;
         this.state.startModel(() => this.headwind);
         this.state.bike = this.recovered.bike ?? LEGACY_BIKE;

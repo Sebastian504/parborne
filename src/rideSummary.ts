@@ -3,7 +3,7 @@ import { boundaries, timeInZone, type RideZones } from './zones';
 import { climbOf, fileBase, jumpsOf, totals } from './fit';
 
 export { fileBase };
-import { whyNotCounted } from './race';
+import { whyNotCounted, raceOnly } from './race';
 import { scoreOf } from './score';
 import { CadenceStat, Stat } from './state';
 import type { Ride, RideFtpResult, RideRoute, Sample, Settings } from './types';
@@ -119,7 +119,8 @@ function zoneSummary(ride: Ride, z: RideZones) {
 }
 
 /** The ride as a small JSON document for people and harnesses. See the coach folder SKILL.md. */
-export function summarizeRide(ride: Ride, settings: Settings, opts: SummaryOptions = {}) {
+export function summarizeRide(full: Ride, settings: Settings, opts: SummaryOptions = {}) {
+  const ride = raceOnly(full);
   const t = totals(ride);
   const np = normalizedPower(ride.samples);
   const kind = ride.route ? 'route' : ride.workout ? 'workout' : 'free';

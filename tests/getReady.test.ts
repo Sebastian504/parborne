@@ -51,7 +51,7 @@ describe('the Get ready steps (FR-31.4)', () => {
     expect(steps).toHaveLength(4);
     expect(step(facts(), 'setup')).toEqual(['done', 'Virtual gears, 75 kg', 'setup']);
     expect(step(facts(), 'trainer')).toEqual(['open', '', 'connect']);
-    expect(step(facts(), 'power')).toEqual(['open', 'Two short races, on 2 days', 'race']);
+    expect(step(facts(), 'power')).toEqual(['open', '3 and 12 minutes, on 2 days', 'race']);
     expect(step(facts(), 'account')).toEqual(['open', 'For global boards', 'account']);
   });
 

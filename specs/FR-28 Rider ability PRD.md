@@ -6,6 +6,8 @@ The first of the v2 PRDs for ability-based races. Extends the [workout library P
 
 **Status: implemented in 0.21 (the Race choice is marked beta). The pacing values and the check on the trainer are still open.**
 
+Since 0.30 the calibration races are ridden by time, on two courses of their own: see the [timed calibration races PRD](FR-38%20Timed%20calibration%20races%20PRD.md) (FR-38). What this document says of their courses, their length, and the 2:00 minimum is replaced by it.
+
 ## Overview
 
 A global board on raw times belongs to the strongest riders. The v2 boards measure each rider against their own ability, like the handicap in golf. This PRD defines that ability, how it is measured, and how the rider sees it. It needs no server.

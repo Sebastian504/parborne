@@ -2,19 +2,13 @@
 <gpx xmlns:ta="urn:trainer-app:gpx:1" creator="StravaGPX" version="1.1" xmlns="http://www.topografix.com/GPX/1/1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd">
  <metadata>
   <name>Mt Ventoux</name>
-  <author>
-   <name>Sebastian Bossung</name>
-   <link href="https://www.strava.com/athletes/10094063"/>
-  </author>
   <copyright author="OpenStreetMap contributors">
    <year>2020</year>
    <license>https://www.openstreetmap.org/copyright</license>
   </copyright>
-  <link href="https://www.strava.com/routes/3569343422798999148"/>
  </metadata>
  <trk>
   <name>Mt Ventoux</name>
-  <link href="https://www.strava.com/routes/3569343422798999148"/>
   <type>cycling</type>
   <extensions>
    <ta:wind from="315" speed="5.6"/>

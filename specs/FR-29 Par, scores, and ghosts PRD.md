@@ -6,6 +6,8 @@ Extends the [rider ability PRD](FR-28%20Rider%20ability%20PRD.md) (FR-28), which
 
 **Status: implemented in 0.22 (Race stays marked beta). Tested with unit tests and the mock trainer; the check on the trainer is still open.** Choices made while building:
 
+Since 0.30 the calibration races are ridden by time, on two courses of their own: see the [timed calibration races PRD](FR-38%20Timed%20calibration%20races%20PRD.md) (FR-38). What this document says of their courses, their length, and the 2:00 minimum is replaced by it.
+
 - Only a ride started from **Race** is scored. The same road chosen under **Route** keeps the FR-25 table and ghost.
 - There are eight race courses. Marburg is not one: it is so short and steep that 5 kg change a score by about 2 %.
 - A scored race is also a route ride, so its time still enters the FR-25 table.

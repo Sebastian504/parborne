@@ -218,7 +218,7 @@ export class RouteLibrary {
     }
   }
 
-  async loadBuiltIn(b: BuiltInRoute): Promise<Result<Route>> {
+  async loadBuiltIn(b: Pick<BuiltInRoute, 'name' | 'file'>): Promise<Result<Route>> {
     try {
       const res = await this.fetcher(`${this.base}routes/${b.file}`);
       if (!res.ok) return { ok: false, error: `Could not load ${b.name} (${res.status})` };

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useContext, useEffect, useState } from 'preact/hooks';
 import type { Controller } from '../controller';
 import { savedWithoutPosition, totals } from '../fit';
 import { buildRideCard, cardFigures, cardFilename, cardKind } from '../rideImage';
@@ -14,12 +14,14 @@ import {
 import type { Ride } from '../types';
 import { highestHeld, isMaxHr } from '../zones';
 import { CalibrationResult } from './RaceActivity';
+import { InfoTip } from './InfoTip';
 import { RaceResult } from './RaceTimes';
-import { RideUpload } from './RideUpload';
+import { RideUpload, UploadContext } from './RideUpload';
 import { ScoreResult } from './Board';
 import { ZoneBars } from './ZoneBars';
 import { clock, rideTitle } from './format';
 import { backdrop } from './backdrop';
+import { raceOnly } from '../race';
 
 /** After Stop, and from the history: the .fit file and, for a route or workout ride, the card (FR-18.8) */
 export function PostRideDialog(props: {
@@ -39,13 +41,24 @@ export function PostRideDialog(props: {
   const [blocked, setBlocked] = useState(false);
   const ftp = c.profile.threshold;
   const rise = c.rise?.rideId === ride.id ? c.rise : undefined;
-  const sprint = c.sprint?.rideId === ride.id ? c.sprint : undefined;
+  const newSprint = c.sprint?.rideId === ride.id ? c.sprint.now : undefined;
   const filename = cardFilename(ride);
+  // signed out, the home screen asks for the upload, not the result
+  const signedIn = useContext(UploadContext)?.isSignedIn();
+  // the threshold power only when this ride changed it: a race may measure, then raise it
+  const res = ride.calibration?.result;
+  const measured = res && !res.why ? res : undefined;
+  const now = rise?.now ?? measured?.now;
+  const newThreshold = now !== (measured?.was ?? rise?.was) ? now : undefined;
+  // what the card says on its green milestones, in words
+  const gains =
+    (newThreshold !== undefined ? `, new threshold power ${newThreshold} W` : '') +
+    (newSprint !== undefined ? `, new sprint reserve ${newSprint} kJ` : '');
 
   useEffect(() => {
     let url: string | undefined;
     let live = true;
-    const svg = buildRideCard(ride, { ftp });
+    const svg = buildRideCard(ride, { ftp, newThreshold, newSprint });
     if (svg) {
       renderCardPng(svg)
         .then((blob) => {
@@ -59,7 +72,7 @@ export function PostRideDialog(props: {
       live = false;
       if (url) URL.revokeObjectURL(url);
     };
-  }, [ride, ftp]);
+  }, [ride, ftp, newThreshold, newSprint]);
 
   const file = png && filename ? new File([png.blob], filename, { type: 'image/png' }) : undefined;
   const canShare = !!file && !!navigator.canShare?.({ files: [file] });
@@ -74,8 +87,8 @@ export function PostRideDialog(props: {
     stored && isMaxHr(held) && held > stored && status !== 'running' && status !== 'paused'
       ? held
       : undefined;
-  // Without a card to show them, the figures are listed in the dialog
-  // (the duration is already in the line under the title)
+  // Without a card to show them, the dialog names the ride and lists its figures
+  // (the duration is already in the line under the name)
   const figures = hasCard
     ? []
     : cardFigures(ride, cardKind(ride) ?? 'free', { ftp }).filter(
@@ -85,42 +98,19 @@ export function PostRideDialog(props: {
   return (
     <div class="overlay" role="dialog" aria-label="Ride finished" {...backdrop(props.onClose)}>
       <div class="panel ride-dialog">
-        <h2>{name}</h2>
-        <p>
-          {new Date(ride.startedAt).toLocaleString()} · {clock(totals(ride).timerSec)}
-        </p>
-        {rise && (
-          <p class="race-outcome" role="status">
-            Your threshold power is now <strong>{rise.now} W</strong> (was {rise.was} W).
-            {c.profile.state === 'entered' && ' You’re stronger than we thought.'} Workout targets
-            and zones follow.
-          </p>
-        )}
-        {sprint && (
-          <p class="race-outcome" role="status">
-            Your sprint reserve grew: W′ {sprint.was} kJ before, <strong>{sprint.now} kJ</strong>{' '}
-            now.
-          </p>
-        )}
-        {/* above the results, so that a race on no board is not overlooked */}
-        <RideUpload c={c} ride={ride} />
-        <CalibrationResult ride={ride} />
-        {ride.scored ? (
-          <ScoreResult c={c} ride={ride} onCalibrate={props.onCalibrate} />
+        {hasCard ? (
+          png ? (
+            <img class="ride-card" src={png.url} alt={`Ride card: ${name}${gains}`} />
+          ) : (
+            <p class="hint">Drawing the card…</p>
+          )
         ) : (
-          <RaceResult c={c} ride={ride} />
-        )}
-        <div class="ride-cols">
-          <div class="ride-left">
-            {filename && !failed && (
-              <>
-                {png ? (
-                  <img class="ride-card" src={png.url} alt="Ride card" />
-                ) : (
-                  <p class="hint">Drawing the card…</p>
-                )}
-              </>
-            )}
+          <>
+            <h2>{name}</h2>
+            <p>
+              {new Date(ride.startedAt).toLocaleString()} · {clock(totals(raceOnly(ride)).timerSec)}
+              {gains}
+            </p>
             {failed && <p class="warn">The card could not be drawn in this browser.</p>}
             {figures.length > 0 && (
               <dl class="ride-figures">
@@ -132,74 +122,79 @@ export function PostRideDialog(props: {
                 ))}
               </dl>
             )}
-            <div class="row start">
-              <button onClick={() => c.exportRide(ride)}>Download .fit only</button>
-              {png && filename && (
-                <button onClick={() => downloadBlob(filename, png.blob)}>Download PNG</button>
-              )}
-              {canShare && file && (
-                <button
-                  onClick={() =>
-                    void navigator.share({ files: [file], title: name }).catch(() => undefined)
-                  }
-                >
-                  Share
-                </button>
-              )}
-            </div>
-          </div>
-          <div class="strava">
-            <h3>Strava</h3>
-            <div class="row left">
-              <button
-                class="primary"
-                onClick={() => setBlocked(!downloadAndOpenStrava(() => c.exportRide(ride)))}
-              >
-                Download .fit and open Strava
-              </button>
-              {description && (
-                <button
-                  onClick={() =>
-                    void copyToClipboard(description).then((ok) => {
-                      if (!ok) return setShowText(true);
-                      setCopied(true);
-                      setTimeout(() => setCopied(false), 2000);
-                    })
-                  }
-                >
-                  {copied ? 'Copied' : 'Copy description'}
-                </button>
-              )}
-            </div>
-            {blocked && (
-              <p class="hint">
-                The browser blocked the new tab.{' '}
-                <a href={STRAVA_UPLOAD_URL} target="_blank" rel="noopener noreferrer">
-                  {STRAVA_UPLOAD_URL}
-                </a>
-              </p>
-            )}
-            {showText && description && (
-              <textarea
-                readOnly
-                rows={2}
-                value={description}
-                onFocus={(e) => e.currentTarget.select()}
-              />
-            )}
-            {savedWithoutPosition(ride) && (
-              <p class="hint">
-                Ridden below 100 % difficulty or with a skip, so the file has no positions: Strava
-                shows no map and matches no segments.
-              </p>
-            )}
-            <ol class="hint">
-              {stravaSteps(hasCard, canShare).map((t) => (
-                <li key={t}>{t}</li>
-              ))}
-            </ol>
-          </div>
+          </>
+        )}
+        {/* above the results, so that a race on no board is not overlooked */}
+        {signedIn && <RideUpload c={c} ride={ride} />}
+        <CalibrationResult ride={ride} notesOnly />
+        {ride.scored ? (
+          <ScoreResult c={c} ride={ride} onCalibrate={props.onCalibrate} />
+        ) : (
+          !ride.calibration && <RaceResult c={c} ride={ride} />
+        )}
+        <div class="row start ride-actions">
+          <button onClick={() => c.exportRide(ride)}>Download .fit only</button>
+          {png && filename && (
+            <button onClick={() => downloadBlob(filename, png.blob)}>Download PNG</button>
+          )}
+          {canShare && file && (
+            <button
+              onClick={() =>
+                void navigator.share({ files: [file], title: name }).catch(() => undefined)
+              }
+            >
+              Share
+            </button>
+          )}
+          {description && (
+            <button
+              onClick={() =>
+                void copyToClipboard(description).then((ok) => {
+                  if (!ok) return setShowText(true);
+                  setCopied(true);
+                  setTimeout(() => setCopied(false), 2000);
+                })
+              }
+            >
+              {copied ? 'Copied' : 'Copy description'}
+            </button>
+          )}
+          <button
+            class="primary"
+            onClick={() => setBlocked(!downloadAndOpenStrava(() => c.exportRide(ride)))}
+          >
+            Download .fit and open Strava
+          </button>
+          <InfoTip label="How to put this ride on Strava">
+            {stravaSteps(hasCard, canShare).map((t, n) => (
+              <span key={t} class="tip-step">
+                {n + 1}. {t}
+              </span>
+            ))}
+          </InfoTip>
         </div>
+        {blocked && (
+          <p class="hint">
+            The browser blocked the new tab.{' '}
+            <a href={STRAVA_UPLOAD_URL} target="_blank" rel="noopener noreferrer">
+              {STRAVA_UPLOAD_URL}
+            </a>
+          </p>
+        )}
+        {showText && description && (
+          <textarea
+            readOnly
+            rows={2}
+            value={description}
+            onFocus={(e) => e.currentTarget.select()}
+          />
+        )}
+        {savedWithoutPosition(ride) && (
+          <p class="hint">
+            Ridden below 100 % difficulty or with a skip, so the file has no positions: Strava shows
+            no map and matches no segments.
+          </p>
+        )}
         <ZoneBars ride={ride} />
         {higher && (
           <div class="row left max-hr" role="status">

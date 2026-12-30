@@ -123,6 +123,47 @@ describe('ride card', () => {
     expect(buildRideCard(workoutRide())).not.toContain('Ascent');
   });
 
+  it('adds a green milestone for a new threshold power', () => {
+    const r = routeRide({ make: (i) => ({ altitude: i }) });
+    expect(buildRideCard(r)).not.toContain('>Threshold<');
+    const svg = buildRideCard(r, { newThreshold: 218 })!;
+    expect(texts(svg).map((t) => t.body)).toEqual(
+      expect.arrayContaining(['Distance', 'Ascent', 'Threshold', '218', 'W new']),
+    );
+    expect(svg).toContain('fill="#4ade80"');
+  });
+
+  it('adds one for a grown sprint reserve, with room for the note on a full card', () => {
+    const r = routeRide({ make: (i) => ({ altitude: i }) });
+    r.route!.difficulty = 90;
+    const svg = buildRideCard(r, { newThreshold: 218, newSprint: 19 })!;
+    const drawn = texts(svg);
+    expect(drawn.map((t) => t.body)).toEqual(
+      expect.arrayContaining(['Threshold', '218', 'Sprint', '19', 'kJ new']),
+    );
+    const note = drawn.find((t) => t.body === 'Difficulty 90 %')!;
+    expect(note.y).toBeLessThan(drawn.find((t) => t.body === 'Sprint')!.y);
+  });
+
+  it('counts nothing ridden after the finish of a race', () => {
+    const r = routeRide({ make: (i) => ({ altitude: i, power: i <= 100 ? 200 : 50 }) });
+    const startedAt = r.events[0]!.t;
+    r.route!.race = {
+      course: 'c',
+      startedAt,
+      seconds: 100,
+      trace: [],
+      trainers: [],
+      joules: 0,
+      powerS: 0,
+      beats: 0,
+      heartS: 0,
+    };
+    const figures = Object.fromEntries(cardFigures(r, 'route').map((f) => [f.label, f.value]));
+    expect(figures.Time).toBe('1:40');
+    expect(figures['Avg power W']).toBe('200');
+  });
+
   it('gives a workout milestones for duration and TSS, with its bars below them', () => {
     const svg = buildRideCard(workoutRide({ n: 400 }), { ftp: 200 })!;
     const drawn = texts(svg);

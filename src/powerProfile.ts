@@ -60,8 +60,6 @@ export interface CalibrationEffort extends Effort {
 export interface Calibrations {
   short?: CalibrationEffort;
   long?: CalibrationEffort;
-  /** Tokyo was finished too fast for the model: the short race is on Zurich (FR-28.5) */
-  useZurich?: boolean;
   /** ISO time: test efforts up to then gave nothing plausible and no longer count */
   testsAfter?: string;
 }
@@ -116,12 +114,7 @@ export function currentCalibration(p: PowerProfile, now: number): Calibrations {
   const state = stateOf(p.ability, now);
   const c = p.calibration ?? {};
   const stale = state === 'provisional' && !p.ability?.provisional;
-  const out: Calibrations = stale
-    ? {
-        ...(c.useZurich ? { useZurich: true } : {}),
-        ...(c.testsAfter ? { testsAfter: c.testsAfter } : {}),
-      }
-    : { ...c };
+  const out: Calibrations = stale ? (c.testsAfter ? { testsAfter: c.testsAfter } : {}) : { ...c };
   if (state === 'measured') return out;
   for (const kind of ['short', 'long'] as const) {
     const test = testEffort(p, kind, now);
@@ -460,7 +453,6 @@ export function readProfile(storage: Store): PowerProfile {
       out.calibration = {
         ...(isCalibrationEffort(c.short) ? { short: c.short } : {}),
         ...(isCalibrationEffort(c.long) ? { long: c.long } : {}),
-        ...(c.useZurich === true ? { useZurich: true } : {}),
         ...(isTime(c.testsAfter) ? { testsAfter: c.testsAfter } : {}),
       };
     }
@@ -675,10 +667,7 @@ export class ProfileStore {
     if (!fit.ok) {
       // an implausible pair would block every weaker, honest repeat
       if (fit.reason === 'limits') {
-        this.data.calibration = {
-          ...(calibration.useZurich ? { useZurich: true } : {}),
-          testsAfter: effort.at,
-        };
+        this.data.calibration = { testsAfter: effort.at };
       }
       this.commit();
       return { ...was, ...kept, problem: fit.message };
@@ -709,11 +698,6 @@ export class ProfileStore {
     this.setAbility(measuredAbility(fit, ridden), 'measured', at);
     this.commit();
     return { now: this.threshold! };
-  }
-
-  useZurich(): void {
-    this.data.calibration = { ...this.data.calibration, useZurich: true };
-    this.commit();
   }
 
   /** The message for a threshold power that declined since the rider last saw it, once */
@@ -757,10 +741,7 @@ export class ProfileStore {
         confirmedAt: now.toISOString(),
       });
     }
-    this.data.calibration = {
-      ...(this.data.calibration?.useZurich ? { useZurich: true } : {}),
-      testsAfter: now.toISOString(),
-    };
+    this.data.calibration = { testsAfter: now.toISOString() };
     // the number came out wrong, so it is no peak either; the log keeps it (FR-35.2)
     delete this.data.peak;
     this.commit();

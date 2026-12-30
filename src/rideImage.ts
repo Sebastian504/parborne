@@ -4,6 +4,7 @@ import { bandColor, coordsAt, elevationAt, gradientAt, routeFromFile } from './r
 import type { Ride, RideFtpResult, Sample } from './types';
 import { expandWorkout, lapsFor, peakWatts, totalSeconds, type Step } from './workout';
 import { boundaries, ZONE_COLORS, zoneOf } from './zones';
+import { raceOnly } from './race';
 
 /** Ride image (FR-18): one card per ride, as an SVG string. */
 
@@ -48,6 +49,10 @@ export type CardKind = 'route' | 'workout' | 'free';
 export interface CardOptions {
   /** The rider's threshold power in watts, only to work out TSS. It is never drawn. */
   ftp?: number;
+  /** A threshold power this ride brought, in watts: drawn on a milestone of its own */
+  newThreshold?: number;
+  /** A sprint reserve this ride grew, in kJ: drawn on a milestone of its own */
+  newSprint?: number;
 }
 
 export interface Figure {
@@ -58,7 +63,8 @@ export interface Figure {
 }
 
 /** Which card a ride gets, or undefined when it gets none (FR-18.1, FR-18.14) */
-export function cardKind(ride: Ride): CardKind | undefined {
+export function cardKind(full: Ride): CardKind | undefined {
+  const ride = raceOnly(full);
   if (totals(ride).timerSec < MIN_CARD_S) return undefined;
   if (ride.route) {
     return ride.samples.filter((s) => s.altitude !== undefined).length >= 2 ? 'route' : undefined;
@@ -86,7 +92,8 @@ function clock(totalSeconds: number): string {
 }
 
 /** The figures of a card, in order, without the ones that have no value (FR-18.5) */
-export function cardFigures(ride: Ride, kind: CardKind, opts: CardOptions = {}): Figure[] {
+export function cardFigures(full: Ride, kind: CardKind, opts: CardOptions = {}): Figure[] {
+  const ride = raceOnly(full);
   const t = totals(ride);
   const np = normalizedPower(ride.samples);
   const tss =
@@ -205,10 +212,17 @@ const text = (
 ) =>
   `<text x="${n1(x)}" y="${n1(y)}" font-size="${px}" font-weight="${weight}" fill="${fill}" text-anchor="${anchor}">${esc(body)}</text>`;
 
-function frame(ride: Ride, name: string, figs: Figure[], most = MAX_PER_ROW): Layout {
+function frame(
+  ride: Ride,
+  name: string,
+  figs: Figure[],
+  most = MAX_PER_ROW,
+  /** Taken from the name's line at its right end */
+  aside = 0,
+): Layout {
   const parts: string[] = [];
   const innerW = CARD_W - 2 * MARGIN_X;
-  parts.push(text(MARGIN_X, MARGIN_Y + 52, 60, FG, fit(name, 60, innerW), 'start', 700));
+  parts.push(text(MARGIN_X, MARGIN_Y + 52, 60, FG, fit(name, 60, innerW - aside), 'start', 700));
   const date = new Date(ride.startedAt).toLocaleDateString(undefined, {
     day: 'numeric',
     month: 'long',
@@ -527,6 +541,8 @@ interface Stone {
   head: string;
   value: string;
   unit: string;
+  /** A head of its own colour, not the card's */
+  colour?: string;
 }
 
 const durationStone = (head: string, seconds: number): Stone => {
@@ -595,7 +611,7 @@ function stoneShape(x: number, y: number, s: Stone, colour: string): string {
   const dome = `M${n1(x)},${n1(y + 46)}A${r},46 0 0 1 ${n1(x + STONE_W)},${n1(y + 46)}`;
   return [
     `<path d="${dome}V${n1(y + STONE_H - 8)}q0,8 -8,8H${n1(x + 8)}q-8,0 -8,-8Z" fill="${FG}"/>`,
-    `<path d="${dome}V${n1(y + STONE_HEAD_H)}H${n1(x)}Z" fill="${colour}"/>`,
+    `<path d="${dome}V${n1(y + STONE_HEAD_H)}H${n1(x)}Z" fill="${s.colour ?? colour}"/>`,
     `<path d="M${n1(x)},${n1(y + STONE_HEAD_H)}h${STONE_W}" stroke="${BG}" stroke-width="4"/>`,
     text(mid, y + 48, 30, BG, s.head, 'middle', 700),
     text(mid, y + STONE_HEAD_H + 62, 64, BG, s.value, 'middle', 700),
@@ -607,14 +623,37 @@ function stoneShape(x: number, y: number, s: Stone, colour: string): string {
  * The card of a ride as an SVG string of 1080 × 698, or undefined when the ride gets none.
  * Drawn from the recorded ride alone, so it needs no network (FR-18.2).
  */
-export function buildRideCard(ride: Ride, opts: CardOptions = {}): string | undefined {
+export function buildRideCard(full: Ride, opts: CardOptions = {}): string | undefined {
+  const ride = raceOnly(full);
   const kind = cardKind(ride);
   if (!kind) return undefined;
   const all = cardFigures(ride, kind, opts);
   const { stones, colour, moved } = milestonesOf(ride, kind, all);
   const figs = all.filter((f) => !moved.includes(f.label));
+  if (opts.newThreshold !== undefined) {
+    const stone = {
+      head: 'Threshold',
+      value: String(opts.newThreshold),
+      unit: 'W new',
+      colour: ACCENT,
+    };
+    // a test ride has its estimate there already: the new value takes that place
+    const at = stones.findIndex((s) => s.head === stone.head);
+    if (at < 0) stones.push(stone);
+    else stones[at] = stone;
+  }
+  if (opts.newSprint !== undefined) {
+    stones.push({ head: 'Sprint', value: String(opts.newSprint), unit: 'kJ new', colour: ACCENT });
+  }
   const name = ride.route?.file.name ?? ride.workout?.resolved.name ?? 'Free ride';
-  const L = frame(ride, name, figs, MAX_PER_ROW + 1);
+  const difficulty = ride.route?.difficulty;
+  const note =
+    difficulty !== undefined && difficulty < 100
+      ? `Difficulty ${Math.round(difficulty)} %`
+      : undefined;
+  // four milestones leave no room beside the date: the note then ends the name's line
+  const onTop = note !== undefined && stones.length > 3;
+  const L = frame(ride, name, figs, MAX_PER_ROW + 1, onTop ? 260 : 0);
 
   const width = stones.length * STONE_W + (stones.length - 1) * STONE_GAP;
   const left = L.gx + L.gw - width;
@@ -628,11 +667,15 @@ export function buildRideCard(ride: Ride, opts: CardOptions = {}): string | unde
     ...stones.map((s, i) => stoneShape(left + i * (STONE_W + STONE_GAP), STONE_TOP, s, colour)),
   );
 
-  const difficulty = ride.route?.difficulty;
-  if (difficulty !== undefined && difficulty < 100) {
-    // the milestones have the right side: the note goes to the middle of the date's line
-    const note = `Difficulty ${Math.round(difficulty)} %`;
-    L.parts.push(text(L.gx + L.gw / 2, L.dateY, NOTE_PX, DIM, note, 'middle', 600));
+  if (note !== undefined) {
+    // the milestones have the right side: the note goes to the middle of the date's line,
+    // or, with three of them reaching past the middle, ends before them
+    const [x, y, anchor] = onTop
+      ? ([L.gx + L.gw, MARGIN_Y + 40, 'end'] as const)
+      : stones.length > 2
+        ? ([left - STONE_GAP, L.dateY, 'end'] as const)
+        : ([L.gx + L.gw / 2, L.dateY, 'middle'] as const);
+    L.parts.push(text(x, y, NOTE_PX, DIM, note, anchor, 600));
   }
 
   return (

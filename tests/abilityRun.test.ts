@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { COURSES } from '../src/abilityRace';
+import { CALIBRATION_COURSES } from '../src/courses';
 import { MockTrainer } from '../src/ble/mock';
 import { Controller, type PendingRace } from '../src/controller';
 import { ProfileStore } from '../src/powerProfile';
@@ -16,7 +16,7 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers());
 
 const route = (file: string) => {
-  const r = parseRouteText(readFileSync(`routes/${file}.gpx`, 'utf8'), file);
+  const r = parseRouteText(readFileSync(`routes/${file}.json`, 'utf8'), file);
   if (!r.ok) throw new Error(r.error);
   return r.value.route;
 };
@@ -47,8 +47,8 @@ async function rig() {
 }
 const run = (s: number) => vi.advanceTimersByTimeAsync(s * 1000);
 
-const SHORT = { kind: 'short', course: COURSES.tokyo, file: 'Tokyo' } as const;
-const LONG = { kind: 'long', course: COURSES.montreal, file: 'Montreal' } as const;
+const SHORT = { kind: 'short', course: CALIBRATION_COURSES.short.id, file: 'Short test' } as const;
+const LONG = { kind: 'long', course: CALIBRATION_COURSES.long.id, file: 'Long test' } as const;
 
 function choose(c: Controller, which: typeof SHORT | typeof LONG) {
   const race: PendingRace = { kind: which.kind, course: which.course };
@@ -112,8 +112,8 @@ describe('the calibration races against the mock trainer', () => {
     expect(records[1]!.recording.power.at(-1)).toBe(210);
     expect(records[1]!.riderMass).toBeGreaterThan(0);
     expect(profile.state).toBe('measured');
-    expect(profile.threshold).toBeGreaterThan(195);
-    expect(profile.threshold).toBeLessThan(210);
+    // (210 W × 720 s − 260 W × 180 s) / 540 s
+    expect(profile.threshold).toBe(193);
     expect(store.history[0]?.calibration?.result?.now).toBe(profile.threshold);
     c.toggleRecording();
     expect(c.recorder.ride?.ability).toMatchObject({ state: 'measured', cp: profile.threshold });
@@ -130,10 +130,62 @@ describe('the calibration races against the mock trainer', () => {
     await run(30);
     c.toggleRecording();
     await run(5);
+    // said at once, not at the end
+    expect(c.recorder.ride?.calibration?.result?.why).toMatch(/paused/);
     c.toggleRecording();
     while (!c.routeComplete) await run(1);
     expect(c.recorder.ride?.calibration?.result?.why).toMatch(/paused/);
     expect(profile.profile.calibration?.short).toBeUndefined();
+    c.dispose();
+  });
+
+  it('ends by the clock, with a flat road and no time kept in a table', async () => {
+    const { c, trainer } = await rig();
+    trainer.watts = 260;
+    choose(c, SHORT);
+    c.endWarmup();
+    c.toggleRecording();
+    await run(179);
+    expect(c.routeComplete).toBe(false);
+    expect(c.state.gradient).toBeCloseTo(0.038);
+    await run(1);
+    expect(c.routeComplete).toBe(true);
+    expect(c.state.gradient).toBe(0);
+    const { calibration, route: ridden } = c.recorder.ride!;
+    expect(ridden?.race?.seconds).toBe(180);
+    expect(calibration?.result).toMatchObject({ seconds: 180, watts: 260 });
+    expect(calibration?.result?.metres).toBeGreaterThan(500);
+    await run(30);
+    expect(c.state.gradient).toBe(0);
+    expect(await c.races.list(ridden!.race!.course)).toEqual([]);
+    c.dispose();
+  });
+
+  it('ends on time for a rider who does not move, and measures from the power', async () => {
+    const { c, trainer } = await rig();
+    trainer.watts = 0;
+    c.settings.autoPause = false;
+    choose(c, SHORT);
+    c.endWarmup();
+    c.toggleRecording();
+    await run(180);
+    expect(c.recorder.ride?.route?.race?.seconds).toBe(180);
+    c.dispose();
+  });
+
+  it('says at once that a skip voids the race, and starts it again', async () => {
+    const { c } = await rig();
+    choose(c, SHORT);
+    c.endWarmup();
+    c.toggleRecording();
+    await run(30);
+    c.recorder.ride!.route!.skipped = 100;
+    await run(1);
+    expect(c.recorder.ride?.calibration?.result?.why).toMatch(/skipped/);
+    await c.restartRace();
+    expect(c.recorder.status).toBe('stopped');
+    expect(c.race).toMatchObject({ kind: 'short', course: SHORT.course });
+    expect(c.postRide).toBeUndefined();
     c.dispose();
   });
 
@@ -147,7 +199,7 @@ describe('the calibration races against the mock trainer', () => {
     expect(c.difficulty).toBe(100);
     await run(30);
     const ride = (await c.stop())!;
-    expect(ride.calibration?.result?.why).toMatch(/end of the course/);
+    expect(ride.calibration?.result?.why).toMatch(/before the time was up/);
     expect(c.difficulty).toBe(50);
     c.dispose();
   });

@@ -2,19 +2,13 @@
 <gpx creator="StravaGPX" version="1.1" xmlns="http://www.topografix.com/GPX/1/1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd">
  <metadata>
   <name>Tokyo</name>
-  <author>
-   <name>Sebastian Bossung</name>
-   <link href="https://www.strava.com/athletes/10094063"/>
-  </author>
   <copyright author="OpenStreetMap contributors">
    <year>2020</year>
    <license>https://www.openstreetmap.org/copyright</license>
   </copyright>
-  <link href="https://www.strava.com/routes/3571486341938262442"/>
  </metadata>
  <trk>
   <name>Tokyo</name>
-  <link href="https://www.strava.com/routes/3571486341938262442"/>
   <type>cycling</type>
   <trkseg>
    <trkpt lat="35.68663" lon="139.76136000000002">

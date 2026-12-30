@@ -1,26 +1,17 @@
 /**
- * The calibration races (FR-28.5 to FR-28.8, FR-28.13): the courses, the warm-up, whether an
- * effort counts, and the pacing coaching. Pure.
+ * The calibration races (FR-28.5 to FR-28.8, FR-28.13, FR-38): the warm-up, whether an effort
+ * counts, and the pacing coaching. Pure.
  */
 import { SPEED_MODEL_VERSION } from './physics';
 import type { CalibrationRecord, Recording } from './score';
-import { powerAt } from './ability';
+import { CALIBRATION_COURSES } from './courses';
 import type { RaceKind } from './powerProfile';
 import { finishedAt, ruledOut } from './race';
-import type { Route } from './route';
-import { estimateFromRoute, type TimeParams } from './routeFacts';
 import { STALE_MS } from './state';
 import type { Ride } from './types';
 import type { Step } from './workout';
 
 export type { RaceKind };
-
-/** Built-in routes; none of them has a wind */
-export const COURSES = {
-  tokyo: 'builtin:tokyo',
-  zurich: 'builtin:zurich-short',
-  montreal: 'builtin:montreal',
-} as const;
 
 export const WARMUP_S = 180;
 export const GET_READY_S = 30;
@@ -64,7 +55,7 @@ export function warmupPhase(steps: readonly Step[], elapsed: number): Step {
 export const warmupPrompt = (phase: Step): string =>
   phase.name === 'Short push' || phase.name === 'Get ready' ? phase.name : 'Build up gently';
 
-/** The model is unreliable under this: a shorter Tokyo ride does not count */
+/** The model is unreliable under this: a shorter race against par is no effort of its own (FR-29.4) */
 export const MIN_SHORT_S = 120;
 export const LONG_WAIT_MS = 20 * 60_000;
 /** A gap in the power readings longer than this ends the effort */
@@ -76,41 +67,37 @@ export const RACE_NAME: Record<RaceKind | 'scored', string> = {
   scored: 'Race',
 };
 
-/** The time the model gives a rider of this ability on a course, pacing it evenly, seconds */
-export function predictSeconds(
-  route: Route,
-  ability: { cp: number; wprime: number },
-  body: Omit<TimeParams, 'power' | 'difficulty'>,
-): number {
-  // the time at P(t) falls as t falls: find where the two meet
-  let lo = 1;
-  let hi = 6 * 3600;
-  while (hi - lo > 0.5) {
-    const t = (lo + hi) / 2;
-    const params = { ...body, power: powerAt(ability, t), difficulty: 100 };
-    if (estimateFromRoute(route, params).seconds > t) lo = t;
-    else hi = t;
-  }
-  return hi;
-}
-
 /** Target of the long race: a share of the short one's average */
 export const LONG_TARGET_SHARE = 0.78;
 export const EASE_OFF_SHARE = 1.08;
 
-export function coachPrompt(kind: RaceKind, share: number): string {
-  if (kind === 'short') {
-    if (share < 0.25) return 'Build up. Don’t sprint.';
-    return share < 0.7 ? 'Hold it there.' : 'Now everything you have.';
-  }
-  if (share < 0.15) return 'Hold back. It should feel too easy.';
-  if (share < 0.5) return 'Settle in. Breathe.';
-  if (share < 0.75) return 'Feeling good? Add a little.';
-  return share < 0.92 ? 'Dig in.' : 'Empty the tank.';
+/** The pacing phases of a calibration race, each up to a share of its time */
+export const PHASES: Record<RaceKind, readonly { until: number; prompt: string }[]> = {
+  short: [
+    { until: 0.25, prompt: 'Build up. Don’t sprint.' },
+    { until: 0.7, prompt: 'Hold it there.' },
+    { until: 1, prompt: 'Now everything you have.' },
+  ],
+  long: [
+    { until: 0.15, prompt: 'Hold back. It should feel too easy.' },
+    { until: 0.5, prompt: 'Settle in. Breathe.' },
+    { until: 0.75, prompt: 'Feeling good? Add a little.' },
+    { until: 0.92, prompt: 'Dig in.' },
+    { until: 1, prompt: 'Empty the tank.' },
+  ],
+};
+
+/** The phase at this share of the race time, from 0; the last one stays at the end */
+export function phaseAt(kind: RaceKind, share: number): number {
+  const i = PHASES[kind].findIndex((p) => share < p.until);
+  return i < 0 ? PHASES[kind].length - 1 : i;
 }
 
+export const coachPrompt = (kind: RaceKind, share: number): string =>
+  PHASES[kind][phaseAt(kind, share)]!.prompt;
+
 /**
- * The prompt and the target shown at this share of the course. The target paces the first half
+ * The prompt and the target shown at this share of the race time. The target paces the first half
  * only, so that it does not cap the result.
  */
 export function coaching(
@@ -172,42 +159,55 @@ export function calibrationRecordOf(ride: Ride): CalibrationRecord | undefined {
   };
 }
 
-/** Why a calibration race does not count; undefined when it does (FR-28.7) */
-export function whyNotCalibrated(ride: Ride): string | undefined {
+/**
+ * Why a calibration race can no longer count, known while it is ridden (FR-38.3); undefined while
+ * it still can.
+ */
+export function voided(ride: Ride): string | undefined {
   const rr = ride.route;
-  if (!ride.calibration || !rr) return 'This was not a calibration race.';
-  const out = ruledOut(rr);
-  if (out) return out;
-  const race = rr.race!;
-  if (race.seconds === undefined) return 'The end of the course was not reached.';
-  const broken = brokenEffort(ride);
-  if (broken) return broken;
-  if (ride.calibration.kind === 'short' && race.seconds < MIN_SHORT_S) {
-    return ride.calibration.course === COURSES.tokyo
-      ? 'Finished in under 2:00, which is too short to measure from. Ride the short race on Zurich instead.'
-      : 'Finished in under 2:00, which is too short to measure from.';
+  if (!rr) return 'This was not a calibration race.';
+  return ruledOut(rr) ?? interrupted(ride);
+}
+
+/** Why a calibration race does not count; undefined when it does (FR-28.7, FR-38.2) */
+export function whyNotCalibrated(ride: Ride): string | undefined {
+  if (!ride.calibration || !ride.route) return 'This was not a calibration race.';
+  const why = voided(ride);
+  if (why) return why;
+  const { seconds } = ride.route.race!;
+  if (seconds === undefined) return 'It was stopped before the time was up.';
+  if (seconds < CALIBRATION_COURSES[ride.calibration.kind].seconds) {
+    return 'The end of the course was reached before the time was up.';
   }
   return undefined;
 }
 
 /** Why a finished race was not ridden in one piece (FR-28.7, FR-29.4); undefined when it was */
 export function brokenEffort(ride: Ride): string | undefined {
+  if (ride.route?.race?.seconds === undefined) return 'The end of the course was not reached.';
+  return interrupted(ride);
+}
+
+/** A pause, a reload, or a gap in the power readings, up to the finish or so far */
+function interrupted(ride: Ride): string | undefined {
   const race = ride.route?.race;
-  if (race?.seconds === undefined) return 'The end of the course was not reached.';
-  const end = finishedAt(race);
+  if (!race) return undefined;
+  const end = race.seconds === undefined ? Infinity : finishedAt(race);
   if (ride.events.some((e) => e.type === 'stop' && e.t < end - 500)) {
     return 'The ride was paused or reloaded. The effort has to be in one piece.';
   }
   // a reading stays in force for a while, so a gap shows that much later
   const allowed = MAX_GAP_S - STALE_MS / 1000;
+  const gap = `The power readings stopped for more than ${MAX_GAP_S} s.`;
+  const tooLate = (t: number, last: number) => t - last > (MAX_GAP_S + 1) * 1000;
   let missing = 0;
   let last = race.startedAt;
   for (const s of samplesOfRace(ride, end)) {
     missing = s.power === undefined ? missing + 1 : 0;
-    if (missing > allowed || s.t - last > (MAX_GAP_S + 1) * 1000) {
-      return `The power readings stopped for more than ${MAX_GAP_S} s.`;
-    }
+    if (missing > allowed || tooLate(s.t, last)) return gap;
     last = s.t;
   }
+  // a race by time ends by the clock, also when no reading came for its last part
+  if (race.limit !== undefined && race.seconds !== undefined && tooLate(end, last)) return gap;
   return undefined;
 }

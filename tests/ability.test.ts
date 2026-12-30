@@ -11,7 +11,9 @@ import {
   withRide,
   type Ability,
 } from '../src/ability';
-import { coaching, COURSES, whyNotCalibrated } from '../src/abilityRace';
+import { coaching, phaseAt, voided, whyNotCalibrated } from '../src/abilityRace';
+import { CALIBRATION_COURSES } from '../src/courses';
+import { advanceRace, newRace } from '../src/race';
 import {
   currentCalibration,
   FROM_TEST,
@@ -152,7 +154,7 @@ describe('the calibration efforts', () => {
     watts,
     seconds,
     at: new Date(at).toISOString(),
-    course: COURSES.tokyo,
+    course: CALIBRATION_COURSES.short.id,
   });
   const store = (now = T0) => new ProfileStore(mem(), () => new Date(now));
 
@@ -235,7 +237,7 @@ describe('the calibration efforts', () => {
 });
 
 describe('whether a calibration race counts (FR-28.7)', () => {
-  const race = (change: (r: Ride) => void = () => {}, seconds = 150): Ride => {
+  const race = (change: (r: Ride) => void = () => {}, seconds = 180): Ride => {
     const samples: Sample[] = Array.from({ length: seconds }, (_, i) => ({
       t: T0 + (i + 1) * 1000,
       power: 250,
@@ -249,10 +251,10 @@ describe('whether a calibration race counts (FR-28.7)', () => {
       samples,
       events: [{ t: T0, type: 'start' }],
       status: 'running',
-      calibration: { kind: 'short', course: COURSES.tokyo },
+      calibration: { kind: 'short', course: CALIBRATION_COURSES.short.id },
       route: {
         difficulty: 100,
-        race: { startedAt: T0, seconds },
+        race: { startedAt: T0, seconds, limit: 180 },
       },
     } as unknown as Ride;
     change(ride);
@@ -274,8 +276,20 @@ describe('whether a calibration race counts (FR-28.7)', () => {
     const long = race((r) => r.samples.slice(10, 13).forEach((s) => delete s.power));
     expect(whyNotCalibrated(long)).toMatch(/power readings/);
   });
-  it('asks for Zurich when Tokyo is finished under 2:00', () => {
-    expect(whyNotCalibrated(race(undefined, 119))).toMatch(/Zurich/);
+  it('does not count a race stopped early, or one that got to the end of the road', () => {
+    const early = race((r) => delete r.route!.race!.seconds, 100);
+    expect(voided(early)).toBeUndefined();
+    expect(whyNotCalibrated(early)).toMatch(/before the time was up/);
+    expect(whyNotCalibrated(race(undefined, 119))).toMatch(/end of the course/);
+  });
+  it('knows a gap while the race is on, and one at its end', () => {
+    const on = race((r) => {
+      delete r.route!.race!.seconds;
+      r.samples.slice(-3).forEach((s) => delete s.power);
+    }, 60);
+    expect(voided(on)).toMatch(/power readings/);
+    const asleep = race((r) => r.samples.splice(170));
+    expect(whyNotCalibrated(asleep)).toMatch(/power readings/);
   });
 });
 
@@ -310,5 +324,36 @@ describe('the warm-up (FR-28.13)', () => {
       'Get ready',
       'Get ready',
     ]);
+  });
+});
+
+describe('the end of a race by time (FR-38.2)', () => {
+  const second = (now: number, from: number, to: number) => ({
+    now,
+    from,
+    to,
+    seconds: 1,
+    length: 10_000,
+    power: 200,
+  });
+
+  it('is at its time, where the rider was then', () => {
+    const p = newRace('c', 0, 180);
+    expect(advanceRace(p, second(179_000, 900, 905))).toBe(false);
+    // half a second late: only half of the step counts
+    expect(advanceRace(p, second(180_500, 905, 915))).toBe(true);
+    expect(p.seconds).toBe(180);
+    expect(p.trace.at(-1)).toBe(910);
+    expect(p.powerS).toBe(1.5);
+  });
+
+  it('comes to a rider who stands still', () => {
+    const p = newRace('c', 0, 180);
+    expect(advanceRace(p, second(180_000, 0, 0))).toBe(true);
+    expect(p.seconds).toBe(180);
+  });
+
+  it('has phases by the share of the time', () => {
+    expect([0, 0.25, 0.99, 1].map((s) => phaseAt('short', s))).toEqual([0, 1, 2, 2]);
   });
 });

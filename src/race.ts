@@ -78,9 +78,10 @@ export function courseOf(r: Route): string {
 
 // ---- race time and trace (FR-25.2) ----
 
-export const newRace = (course: string, startedAt: number): RaceProgress => ({
+export const newRace = (course: string, startedAt: number, limit?: number): RaceProgress => ({
   course,
   startedAt,
+  ...(limit !== undefined ? { limit } : {}),
   trace: [],
   trainers: [],
   joules: 0,
@@ -115,18 +116,39 @@ export const finishedAt = (p: RaceProgress): number =>
   p.startedAt + ((p.seconds ?? 0) + (p.leftOut ?? 0)) * 1000;
 
 /**
+ * The ride as its figures see it: a finished race ends at the finish, so that the cool-down counts
+ * in none of them. The warm-up is never recorded. The .fit file keeps the whole ride.
+ */
+export function raceOnly(ride: Ride): Ride {
+  const race = ride.route?.race;
+  if (race?.seconds === undefined) return ride;
+  const end = finishedAt(race);
+  // the sample of the last second may be a little late
+  const samples = ride.samples.filter((s) => s.t <= end + 500);
+  const events = ride.events.filter((e) => e.t < end);
+  if (events.at(-1)?.type === 'start') events.push({ t: end, type: 'stop' });
+  const passes = ride.route!.passes?.filter((p) => p.t < end && p.at <= samples.length);
+  return { ...ride, samples, events, route: { ...ride.route!, ...(passes && { passes }) } };
+}
+
+/**
  * Follow one interval of riding. The clock runs on the wall clock from Start, so pauses, dropped
  * connections, and reloads count. Only the fixed time of a neutral zone is left out. It stops where the position crosses the end. Returns true when this interval finished the route.
  */
 export function advanceRace(p: RaceProgress, a: Advance): boolean {
   if (p.seconds !== undefined) return false;
   const moved = a.to > a.from;
-  const finished = a.to >= a.length && moved;
+  const atEnd = a.to >= a.length && moved;
   // the share of the interval up to the end of the route
-  const share = finished ? Math.min(1, Math.max(0, (a.length - a.from) / (a.to - a.from))) : 1;
+  let share = atEnd ? Math.min(1, Math.max(0, (a.length - a.from) / (a.to - a.from))) : 1;
+  const now = (a.now - p.startedAt) / 1000 - (p.leftOut ?? 0);
+  // a race by time also ends when its time is up, moving or not (FR-38.2)
+  const late = p.limit === undefined ? -1 : now - a.seconds * (1 - share) - p.limit;
+  const timeUp = late >= 0;
+  if (timeUp && a.seconds > 0) share = Math.max(0, share - late / a.seconds);
   const ridden = a.seconds * share;
-  const to = finished ? a.length : a.to;
-  const end = (a.now - p.startedAt) / 1000 - (p.leftOut ?? 0) - (a.seconds - ridden);
+  const to = timeUp ? a.from + (a.to - a.from) * share : atEnd ? a.length : a.to;
+  const end = timeUp ? p.limit! : now - (a.seconds - ridden);
   const begin = end - ridden;
   // seconds before the interval (a pause, a reload) stay where the rider was
   for (let s = p.trace.length; s <= end; s++) {
@@ -141,6 +163,7 @@ export function advanceRace(p: RaceProgress, a: Advance): boolean {
     p.beats += a.heartRate * ridden;
     p.heartS += ridden;
   }
+  const finished = atEnd || timeUp;
   if (finished) p.seconds = tenth(end);
   return finished;
 }

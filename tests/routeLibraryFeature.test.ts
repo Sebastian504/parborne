@@ -192,7 +192,10 @@ describe('built-in index', () => {
   it('carries the facts of every route, in under 1 KB each, and the page lists them without the files', async () => {
     const built = buildRoutes('routes');
     const index = routeIndex(built);
-    expect(index).toHaveLength(built.length);
+    // all but the two calibration courses, which are served and not listed (FR-38.1)
+    expect(index).toHaveLength(built.length - 2);
+    expect(index.map((e) => e.id)).not.toContain('builtin:short-test');
+    expect(index.map((e) => e.id)).not.toContain('builtin:long-test');
     expect(index.length).toBeGreaterThanOrEqual(3);
     for (const e of index) {
       expect(e.thumb).toHaveLength(60);

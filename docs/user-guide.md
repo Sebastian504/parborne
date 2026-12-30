@@ -116,7 +116,7 @@ With **virtual gears** the bike stays in one gear and the app shifts 24 gears by
 | Food     | 1 h or more                                            |
 | Power    | 15 min or more, unless your device is already charging |
 
-The expected time is par in a race, the predicted time in a calibration race, the estimate of the route list on a route, and the length of a workout. Without a threshold power, the time of a route is not known, and the fan, water, towel, and power reminders are shown. Turn the reminders off with **☰ → Settings → Reminders before a ride**.
+The expected time is par in a race, 3 or 12 minutes in a calibration race, the estimate of the route list on a route, and the length of a workout. Without a threshold power, the time of a route is not known, and the fan, water, towel, and power reminders are shown. Turn the reminders off with **☰ → Settings → Reminders before a ride**.
 
 The dialog also warns when a route or race has a climb that is hard to turn: under 60 rpm on its steepest 500 m at your power for the ride. With virtual gears, **Easier gearing** may offer an easier gear table for this ride only; your setting stays. With physical gears, it says which cassette you would need. A free ride has no dialog.
 
@@ -223,11 +223,13 @@ Every route has a table of your 10 fastest times, and the fastest one rides with
 
 Your **threshold power** is the one number for training and racing: roughly the power you can hold for a long, hard effort. It sets the power of your workouts, your power zones, and the route time estimates.
 
-**Choose Race.** Two races measure it, both all-out: a short one of about 2.5 minutes, then a long one of about 16 minutes, best ridden on another day (it opens 20 minutes after the short one). If you have been advised against hard exercise, do not ride them. Very strong riders get a longer course for the short race.
+**Choose Race.** Two races measure it, both all-out: ride as far as you can in **3 minutes**, then on another day in **12 minutes** (the long one opens 20 minutes after the short one). Both are on a steady 3.8 % climb that is longer than anyone can ride in that time, so you don’t need to reach the end. If you have been advised against hard exercise, do not ride them.
 
 - Every race starts with a 3 minute **warm-up** on a flat road, which is not recorded. A graph suggests the effort: build up gently, one short push, then ease off. The road stays flat, and you shift as you like. **Skip** in the title bar (or Enter twice) ends it early. The race starts only when you press **Start**.
-- A prompt in large type paces you, and in the first half a target power says how hard to start.
-- A race counts only in one piece: from start to finish at 100 % difficulty, without a skip, a pause, a reload, or a gap of more than 5 seconds in the power readings. One that does not count says why, and you can ride it again at once.
+- The screen counts down the time left, with a bar of the pacing phases the distance you have covered, the course profile, and a map that follows you. A prompt in large type paces you, and in the first half a target power says how hard to start.
+- When the time is up, the road turns flat for a cool-down, and the result shows your average power and the distance. Press **Stop** when you are done. In any race, the figures, zone times, and picture of the ride end at the finish: the cool-down counts in none of them, while the .fit file keeps the whole ride.
+- A race counts only in one piece: the whole time at 100 % difficulty, without a skip, a pause, a reload, or a gap of more than 5 seconds in the power readings. As soon as it can no longer count, the screen says why, and you can **Start again** or **Ride on**.
+- If you measured your threshold power on the earlier courses, it stands. The new courses are used when you measure again, or for the one effort you still miss.
 
 **After that, every ride can raise it.** When your best 3, 7, 12, or 20 minutes are above what your threshold power predicts, it goes up. It cannot be edited once measured.
 
@@ -296,7 +298,7 @@ A route ridden with the **difficulty below 100 %**, even for part of the ride, o
 
 Every file is marked as a **virtual ride**. Strava keeps virtual rides off the public segment leaderboards of real roads, but they count towards your power records.
 
-The app is compatible with Strava, with no account link and no setup. It sends nothing to Strava; your browser only opens Strava's page. The ride dialog has a **Strava** block:
+The app is compatible with Strava, with no account link and no setup. It sends nothing to Strava; your browser only opens Strava's page. The ride dialog has the buttons for it, and the **(i)** next to the Strava button gives the steps:
 
 1. Press **Download .fit and open Strava**. The file downloads and Strava's upload page opens in a new tab. If the browser blocks the tab, the dialog shows the address as a link.
 2. Press **Copy description** (a short text with the figures of the ride, and the test result of a test workout). If the browser refuses the clipboard, the text appears in a box to copy by hand.

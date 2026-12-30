@@ -2,6 +2,7 @@
 import type { Ride } from '../types';
 import { boundaries, timeInZone, ZONE_COLORS } from '../zones';
 import { clock } from './format';
+import { raceOnly } from '../race';
 
 export function ZoneBars({ ride }: { ride: Ride }) {
   const z = ride.zones;
@@ -12,7 +13,7 @@ export function ZoneBars({ ride }: { ride: Ride }) {
       { kind: 'hr', title: 'Time in heart rate zones', anchor: z.maxHr, unit: 'bpm' },
     ] as const
   ).flatMap((s) => {
-    const seconds = timeInZone(ride.samples, s.kind, z);
+    const seconds = timeInZone(raceOnly(ride).samples, s.kind, z);
     return seconds ? [{ ...s, seconds, abs: boundaries(s.anchor!, z[s.kind]) }] : [];
   });
   if (!sets.length) return null;

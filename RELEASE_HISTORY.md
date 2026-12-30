@@ -2,6 +2,15 @@
 
 Each heading is a MINOR version, which comes with a new feature (and its PRD in `specs/`). The version is MAJOR.MINOR.REVISION; the revision rises with every update, starts again at 0 with each new minor version, and is not listed here. See `CLAUDE.md` for the rules. Newest first.
 
+## 0.30: Timed calibration races
+
+- **3 and 12 minutes.** The two races that measure your threshold power now end by the clock, so you know how long each takes before you start. They are on two new courses, a steady 3.8 % climb that nobody gets to the end of, and no race is too fast to count any more.
+- **Pace by the clock.** The screen shows the time left, the pacing phases, and the distance. At the end the road turns flat for a cool-down.
+- **A race that can no longer count says so at once,** and offers to start again or to ride on.
+- **A shorter result after a ride.** The picture of the ride now heads it, in place of the title and the figures. A new threshold power or a grown sprint reserve has a green milestone on that picture, and the upload is offered there only when you are signed in. The Strava buttons are in one row with the downloads, with the steps behind an **(i)**.
+- **A race’s figures end at its finish.** The cool-down counts in no figure, zone time, or picture. The .fit file still has the whole ride.
+- What you have measured before stays. Tokyo, Zurich (short), and Montreal remain as routes and race courses.
+
 ## 0.29: Rival ghosts
 
 - **Race real riders.** Signed in and with a threshold power, a race shows the rider next ahead of you to catch and the one next behind to stay away from, each riding as they really did, scaled to your par. Pass one and the next appears. Up to four riders ahead are on the profile and the map; on a phone, only the next gap is shown. The climb view’s map has a third view, **Action**, three times as close as the follow view.

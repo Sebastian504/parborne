@@ -2,19 +2,13 @@
 <gpx creator="StravaGPX" version="1.1" xmlns="http://www.topografix.com/GPX/1/1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd">
  <metadata>
   <name>Nufenen Pass (North)</name>
-  <author>
-   <name>Sebastian Bossung</name>
-   <link href="https://www.strava.com/athletes/10094063"/>
-  </author>
   <copyright author="OpenStreetMap contributors">
    <year>2020</year>
    <license>https://www.openstreetmap.org/copyright</license>
   </copyright>
-  <link href="https://www.strava.com/routes/3569643415141970446"/>
  </metadata>
  <trk>
   <name>Nufenen Pass (North)</name>
-  <link href="https://www.strava.com/routes/3569643415141970446"/>
   <type>cycling</type>
   <trkseg>
    <trkpt lat="46.507200000000005" lon="8.306280000000001">

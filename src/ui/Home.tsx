@@ -97,6 +97,7 @@ export function Home(props: Props) {
       ? { account: { signedIn, onServer: uploader.serverKinds(), local } }
       : {}),
     now,
+    mock: props.mock,
   });
   const done = stepsDone(steps);
   const allDone = done === steps.length;

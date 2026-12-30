@@ -117,6 +117,8 @@ export function RideTiles({
         secondsIn: rec.timerSeconds - (pos.starts[pos.index] ?? 0),
         nudge: c.nudgeWatts,
       });
+    } else if (c.calibrationRace) {
+      // no finish to last to: a race by time
     } else if (c.route && !c.routeComplete) {
       if (recent !== undefined && speed !== undefined) {
         now = routeOutlook({

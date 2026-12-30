@@ -3,3 +3,5 @@ dev-dist
 package-lock.json
 specs
 supabase/functions/*/index.js
+# generated route files, one line each
+routes/*.json
