@@ -58,3 +58,6 @@ specs/ideas.md
 
 # Test data written by scripts/seed.mjs
 dev-seed.sql
+
+# UX review findings and screenshots, not published
+ux-review/
