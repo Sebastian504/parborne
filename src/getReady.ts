@@ -155,7 +155,7 @@ export interface GetReady {
   show: 'box' | 'line' | 'hidden';
   /** A trainer has connected at least once */
   trainer?: boolean;
-  /** The keyboard help was seen before a first ride */
+  /** The keyboard help was seen before a first race */
   keys?: boolean;
 }
 

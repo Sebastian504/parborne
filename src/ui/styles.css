@@ -976,6 +976,10 @@ button.primary {
   background: var(--accent);
   color: var(--bg);
 }
+.banner-text {
+  flex: 1 1 320px;
+  min-width: 0;
+}
 .banner button {
   background: var(--bg);
   color: var(--fg);
@@ -1627,6 +1631,61 @@ select.chip.on {
 .wo-body .act {
   min-height: 44px;
   min-width: 96px;
+}
+/* workouts are cards in a grid; the open one takes a whole row (FR-13.15) */
+.wo-list.wo-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr));
+  /* the cards after an open one move up into the gap before it */
+  grid-auto-flow: row dense;
+  gap: 8px;
+}
+.wo-grid .wo-row {
+  position: relative;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  min-width: 0;
+}
+.wo-grid .wo-row.open {
+  grid-column: 1 / -1;
+  border-color: var(--frame);
+}
+.wo-grid .wo-head {
+  height: 100%;
+}
+.wo-grid .wo-row.open .wo-head {
+  height: auto;
+}
+.wo-grid .wo-toggle {
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  padding: 10px;
+  border-radius: 12px;
+}
+.wo-grid .wgraph.thumb,
+.wo-grid .thumb.attention {
+  width: 100%;
+  height: 56px;
+}
+.wo-grid .wo-main {
+  /* room for the star */
+  padding-right: 36px;
+}
+.wo-grid .star {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+}
+.wo-grid .wo-row.open .star {
+  top: 8px;
+  bottom: auto;
+}
+.wo-grid .wo-row.open .wo-toggle .wgraph.thumb {
+  display: none;
+}
+.wo-grid .wo-body {
+  padding: 4px 10px 12px;
 }
 .empty {
   text-align: center;

@@ -169,7 +169,7 @@ The app warns 200 m before, sets the trainer to 0 %, and counts down while you p
 
 Every recorded ride can raise it, from the best 3, 7, 12, and 20 minutes. A measured value cannot be edited. A measurement or a rise is celebrated after the ride (with a picture of a rise to share), the home screen shows the effort that would raise it next and warns two weeks before it would decline, and the power profile keeps its history and peak ([PRD](specs/FR-35%20Threshold%20progress%20PRD.md)). It declines by 1 % per 30 days after 90 days without an effort of at least 97 % of what it predicts, and after 180 days without a ride it is provisional until both races are ridden again. **☰ → Power profile** shows it with W′, the power curve they predict, and your best efforts. Everything is stored on the device. The [PRD](specs/FR-28%20Rider%20ability%20PRD.md) has the rules.
 
-**Par and scores.** Once measured, **Race** lists seven built-in courses. **Par** is the time the speed model gives for the course at the one power `P(T) = (CP + W′ / T) · f(T)` for that time (`f` allows for fading beyond 20 minutes), and the score is `(time − par) / par`. Par rides along as a ghost, as does your best score converted to today’s par. Each course has a board of your own races, and the last ranked races give a **race form**, shown in the Race dialog. Entered and provisional abilities give unofficial scores. The [PRD](specs/FR-29%20Par,%20scores,%20and%20ghosts%20PRD.md) has the rules.
+**Par and scores.** Once measured, **Race** lists seven built-in courses. **Par** is the time the speed model gives for the course at the one power `P(T) = (CP + W′ / T) · f(T)` for that time (`f` allows for fading beyond 20 minutes), and the score is `(time − par) / par`. Par rides along as a ghost, as does your best effort converted to today’s par. Each course has a board of your own races, and the last ranked races give a **race form**, shown in the Race dialog. Entered and provisional abilities give unofficial scores. The [PRD](specs/FR-29%20Par,%20scores,%20and%20ghosts%20PRD.md) has the rules.
 
 **Rival ghosts.** A signed-in rider with a threshold power also races the other riders of a course: the one next ahead (with up to three beyond) and the one next behind, each with the pacing of their best ranked upload, scaled to the rider’s own par, with the gaps and a live place. The field is fetched when the race is chosen, never holds power, heart rate, mass, or date, and leaves with the ride. The [PRD](specs/FR-37%20Rival%20ghosts%20PRD.md) has the rules.
 
@@ -199,17 +199,17 @@ The first-run questions ask which one you want, and you can change it in **☰ �
 
 **☰ → Settings** opens the settings, saved in localStorage:
 
-| Setting                 | Meaning                                                           |
-| ----------------------- | ----------------------------------------------------------------- |
-| Gears                   | Virtual gears (default) or physical gears. Locked during a ride.  |
-| Chainring, cog          | The real bike, with virtual gears. Defaults 34 × 14.              |
-| Rider mass              | Default 75 kg. The bike is [chosen for each ride](#bikes).        |
-| Trainer mass            | Kept per trainer: see [Trainer profiles](#trainer-profiles).      |
-| Graph window            | 1, 3, 5 or 10 minutes for the tile graphs.                        |
-| Auto-pause              | On by default.                                                    |
-| Reminders before a ride | Fan, water, towel, food, and power. On by default.                |
-| Ghost                   | Race a ghost: a route’s fastest time, or a race’s riders and par. |
-| Ghosts in a race        | Rider ahead, rider behind, your best, par. All on by default.     |
+| Setting                  | Meaning                                                           |
+| ------------------------ | ----------------------------------------------------------------- |
+| Gears                    | Virtual gears (default) or physical gears. Locked during a ride.  |
+| Chainring, cog           | The real bike, with virtual gears. Defaults 34 × 14.              |
+| Rider mass               | Default 75 kg. The bike is [chosen for each ride](#bikes).        |
+| Trainer’s assumed weight | Kept per trainer: see [Trainer profiles](#trainer-profiles).      |
+| Graph window             | 1, 3, 5 or 10 minutes for the tile graphs.                        |
+| Auto-pause               | On by default.                                                    |
+| Reminders before a ride  | Fan, water, towel, food, and power. On by default.                |
+| Ghost                    | Race a ghost: a route’s fastest time, or a race’s riders and par. |
+| Ghosts in a race         | Rider ahead, rider behind, your best, par. All on by default.     |
 
 ## Bikes
 
@@ -228,7 +228,7 @@ The omafiets has one gear, chosen for the course: the one that turns at 60 rpm a
 
 The app keeps a profile for each trainer, on the device, under the trainer's Bluetooth name (two trainers with the same name share one). It shows the maker, model, and firmware where the trainer offers them, and holds two values:
 
-- **Trainer mass:** the rider mass the trainer assumes when it turns gradient into resistance. Default 75 kg; after the update to 0.18, your old setting goes to the first trainer you connect.
+- **Weight the trainer assumes:** the rider mass it assumes when it turns gradient into resistance. Default 75 kg; after the update to 0.18, your old setting goes to the first trainer you connect.
 - **Highest gradient:** the steepest gradient the trainer really delivers. Without a test, the range the trainer reports is used.
 
 **☰ → Settings → Trainer test** offers one test for each, run on their own and not recorded as rides. For the mass, you keep an easy gear at about 18 km/h for four minutes while the app raises the gradient from 1 to 4 % and lowers it again; the mass follows from how the force grows with the gradient. A result is refused, with the reason, if the speed or the readings are too unsteady. The gradient test raises the gradient in steps of 2 % until the resistance stops rising. Nothing changes until you press **Save**. A profile can also be edited or deleted in **☰ → Settings**. The design is in `specs/FR-26 Trainer profiles PRD.md`.
@@ -270,7 +270,7 @@ Two buttons on an Arduino-type board can shift gears, and they keep working whil
 
 ## Debug drawer, calibration and mock mode
 
-Open the debug drawer with **☰ → Settings → Show debug drawer** (or press `D`): real speed, gear factor, the raw readings, the last command, the last commands and reconnect attempts. The drawer also lists the result of every test since the app was opened (trainer tests, calibration ride with its table, and 20 min, ramp, and series efforts). **Copy** puts the contents of the drawer on the clipboard. The **Calibration ride** (**☰ → Settings → Calibration ride**, also in the drawer) steps through all 24 gears at a steady cadence (about 25 s each, after a 30 s lead-in, at a gradient you choose) and tabulates the power, so you can check that each gear changes power by 5 to 20 % and check the trainer mass. Shifting is locked while it runs. It is only available with virtual gears.
+Open the debug drawer with **☰ → Settings → Show debug drawer** (or press `D`): real speed, gear factor, the raw readings, the last command, the last commands and reconnect attempts. The drawer also lists the result of every test since the app was opened (trainer tests, calibration ride with its table, and 20 min, ramp, and series efforts). **Copy** puts the contents of the drawer on the clipboard. The **Calibration ride** (**☰ → Settings → Calibration ride**, also in the drawer) steps through all 24 gears at a steady cadence (about 25 s each, after a 30 s lead-in, at a gradient you choose) and tabulates the power, so you can check that each gear changes power by 5 to 20 % and check the weight the trainer assumes. Shifting is locked while it runs. It is only available with virtual gears.
 
 With `?mock` in the URL of the dev server (the live app ignores it) the app uses a fake trainer and heart-rate strap, no Bluetooth needed. Click **Connect trainer** (and **Connect heart rate**) as usual. The mock's power follows the gear, gradient and cadence, with a 20 s sawtooth on power and cadence so the graphs move; in ERG steps it holds the target power exactly. In mock mode, **Skip** does not cut a step or climb short: it records the data the rest of the step (or the way to the next gradient change) would have produced, so a long ride takes a few clicks. Use `?mock&nofill` to have Skip behave as with a real trainer (on a route, the skipped stretch turns grey). The debug drawer then sets the cadence, the variability of cadence and power (the height of the sawtooth), and a fixed power in place of the one from the resistance, and has a "Drop trainer" button for testing reconnects. The trainer test ignores the variability and the fixed power. While signed out, a race in mock mode has made-up riders as its rivals; [test data for the development project](supabase/README.md#test-data) comes from the same generator.
 

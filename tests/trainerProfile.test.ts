@@ -81,20 +81,20 @@ describe('fitMass', () => {
   });
   it('refuses an unsteady speed', () => {
     const r = readings(75, (x, n) => ({ ...x, speed: n % 2 ? 4 : 6 }));
-    expect(refusal(r)).toMatch(/speed varied/);
+    expect(refusal(r)).toMatch(/speed changed/);
   });
   it('refuses a poor fit', () => {
     const random = seeded();
     const r = readings(75, (x) => ({ ...x, power: x.power + (random() - 0.5) * 120 }));
-    expect(refusal(r)).toMatch(/straight line/);
+    expect(refusal(r)).toMatch(/evenly/);
   });
   it('refuses when up and down disagree', () => {
     const r = readings(75, (x) => (x.step > 3 ? { ...x, power: x.power * 0.8 + 25 } : x));
-    expect(refusal(r)).toMatch(/disagree/);
+    expect(refusal(r)).toMatch(/different results/);
   });
   it('refuses a mass out of range', () => {
-    expect(refusal(readings(20))).toMatch(/outside 30 to 150/);
-    expect(refusal(readings(190))).toMatch(/outside 30 to 150/);
+    expect(refusal(readings(20))).toMatch(/30 to 150 kg/);
+    expect(refusal(readings(190))).toMatch(/30 to 150 kg/);
   });
 });
 

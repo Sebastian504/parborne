@@ -2,6 +2,7 @@
  * The Race activity (FR-28.6): the two calibration races, the warm-up before a race, the
  * coaching during one, and what it gave.
  */
+import type { ComponentChildren } from 'preact';
 import { useContext, useEffect, useMemo, useState } from 'preact/hooks';
 import { powerAt, stateOf, valuesAt } from '../ability';
 import {
@@ -181,6 +182,15 @@ export function RacePanel(props: {
   };
 
   const measured = state === 'measured';
+  // one race of the two is in: say how far along, not only that nothing is measured yet
+  const half = !measured && !done.short !== !done.long;
+  const label = !half
+    ? abilityLabel(profile, now)
+    : c.profile.threshold === undefined
+      ? '1 of 2 races measured'
+      : `${abilityLabel(profile, now)} · 1 of 2 races measured`;
+  const [othersOpen, setOthersOpen] = useState(false);
+  const folded = !measured && !othersOpen;
   const longFrom = done.short && !props.mock ? Date.parse(done.short.at) + LONG_WAIT_MS : 0;
   const longWhy =
     !done.short && !measured
@@ -253,9 +263,26 @@ export function RacePanel(props: {
     </>
   );
 
+  const courseRow = ([id, route]: [string, Route]) => (
+    <CourseRow key={id} c={c} id={id} route={route} onRace={() => race(id, route)} />
+  );
+  // until the ability is measured the other courses are folded away, so that the races come first
+  const others = (content: ComponentChildren) => (
+    <>
+      <button
+        class="course-group"
+        aria-expanded={othersOpen}
+        onClick={() => setOthersOpen(!othersOpen)}
+      >
+        <span aria-hidden="true">{othersOpen ? '▾' : '▸'}</span> Other courses
+      </button>
+      {othersOpen && content}
+    </>
+  );
+
   return (
     <div class="overlay" role="dialog" aria-label="Race" {...backdrop(props.onClose)}>
-      <div class={`panel wide race-panel${map && !intro ? ' mapview' : ''}`}>
+      <div class={`panel wide race-panel${map && !intro && !folded ? ' mapview' : ''}`}>
         <div class="row between">
           <h2>
             Race <span class="badge beta">beta</span>
@@ -302,7 +329,7 @@ export function RacePanel(props: {
         ) : (
           <>
             <p>
-              Your ability: <strong>{abilityLabel(profile, now)}</strong>
+              Your ability: <strong>{label}</strong>
             </p>
             <RaceForm c={c} />
             {state === 'provisional' && (
@@ -317,7 +344,12 @@ export function RacePanel(props: {
                 {/* the calibration courses are on no map */}
                 {!measured && calibration}
                 {!courses && <p class="hint">Loading the courses…</p>}
-                {courses && <RaceMap courses={mapCourses} />}
+                {courses &&
+                  (measured ? (
+                    <RaceMap courses={mapCourses} />
+                  ) : (
+                    others(<RaceMap courses={mapCourses} />)
+                  ))}
               </>
             ) : (
               <>
@@ -330,22 +362,9 @@ export function RacePanel(props: {
                 {error && <p class="error">{error}</p>}
                 {boards === null && <p class="error">{UNREADABLE_BOARD}</p>}
                 {!courses && <p class="hint">Loading the courses…</p>}
-                {courses && !measured && (
-                  <>
-                    {calibration}
-                    <h3 class="course-group">Other courses</h3>
-                  </>
-                )}
+                {courses && !measured && calibration}
                 {courses &&
-                  [...courses].map(([id, route]) => (
-                    <CourseRow
-                      key={id}
-                      c={c}
-                      id={id}
-                      route={route}
-                      onRace={() => race(id, route)}
-                    />
-                  ))}
+                  (measured ? [...courses].map(courseRow) : others([...courses].map(courseRow)))}
                 <p class="hint">Each race starts with a 3 minute warm-up.</p>
                 {accounts && !accounts.remembered() && (
                   <p class="hint">Sign in under ☰ → Account to see the global boards.</p>
@@ -577,7 +596,7 @@ export function ScoredReady({ c }: { c: Controller }) {
               c.updateSettings({ ...c.settings, yourGhost: e.currentTarget.checked })
             }
           />
-          Ride your best score too
+          Ride your best effort too
         </label>
       )}
       <Rivals c={c} hasPar={!!now} />

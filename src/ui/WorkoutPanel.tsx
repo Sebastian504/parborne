@@ -349,7 +349,7 @@ export function WorkoutPanel(props: Props) {
           {recent.length > 0 && (
             <section aria-label="Recent">
               <h3>Recent</h3>
-              <ul class="wo-list">{recent.map((e) => row(e, 'recent'))}</ul>
+              <ul class="wo-list wo-grid">{recent.map((e) => row(e, 'recent'))}</ul>
             </section>
           )}
           {shown.length === 0 ? (
@@ -358,7 +358,7 @@ export function WorkoutPanel(props: Props) {
               <button onClick={() => setFilters(NO_FILTERS)}>Clear filters</button>
             </p>
           ) : (
-            <ul class="wo-list">{shown.map((e) => row(e, 'all'))}</ul>
+            <ul class="wo-list wo-grid">{shown.map((e) => row(e, 'all'))}</ul>
           )}
 
           <details>

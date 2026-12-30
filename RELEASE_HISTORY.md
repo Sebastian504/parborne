@@ -4,6 +4,11 @@ Each heading is a MINOR version, which comes with a new feature (and its PRD in 
 
 ## 0.30: Timed calibration races
 
+- **Workouts are cards** in a grid, so a wide screen shows more of them.
+- **Races come first.** Until your threshold power is measured, the other courses are folded away, and the dialog says when 1 of 2 races is measured.
+- **The keys are shown** after setting up your bike and before your first race, no longer between the warm-up and the race.
+- **Tidier results.** A course with a single effort shows no table, and the buttons of the banner after a race are at its right edge.
+- **Plainer words.** “Trainer mass” is now the weight the trainer assumes, and your best score is your best effort.
 - **3 and 12 minutes.** The two races that measure your threshold power now end by the clock, so you know how long each takes before you start. They are on two new courses, a steady 3.8 % climb that nobody gets to the end of, and no race is too fast to count any more.
 - **Pace by the clock.** The screen shows the time left, the pacing phases, and the distance. At the end the road turns flat for a cool-down.
 - **A race that can no longer count says so at once,** and offers to start again or to ride on.

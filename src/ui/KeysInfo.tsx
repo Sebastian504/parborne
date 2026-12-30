@@ -27,7 +27,7 @@ const BAIL_OUT_KEYS: (typeof KEYS)[number] = {
   note: 'extra easy steps below your own gear. Or the Harder and Easier buttons',
 };
 
-/** Key bindings, shown after the onboarding and from the ☰ menu */
+/** Key bindings, shown after the onboarding, before the first race, and from the ☰ menu */
 export function KeysInfo({ onClose, physical }: { onClose: () => void; physical?: boolean }) {
   return (
     <div class="overlay" role="dialog" aria-label="Controls" {...backdrop(onClose)}>

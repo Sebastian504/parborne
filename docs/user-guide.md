@@ -23,7 +23,7 @@ It is also in the app, under **Help** in the **☰** menu. This guide covers the
 1. Open the app.
 2. **First-run questions.** Choose how you shift: **virtual gears** (the app shifts for you, with the arrow keys or on-screen buttons) or **physical gears** (you shift your bike, and the app only simulates the road). Then enter your weight and, with virtual gears, the chainring and cog you ride in. You can change all of it later in **☰ → Settings**.
 3. On the [home screen](#the-home-screen), press **Connect trainer**, and optionally **Connect heart rate**, and pick the device in the browser's dialog. If a connection drops, the app reconnects by itself.
-4. Choose **Free ride**, **Structured workout**, **Route**, or **Race**. A workout or route has **Load ride**. The app shows your choice with a big **Start ▶** button, so you can switch on the fan and clip in. Nothing is recorded until you press it (or Space). **Back** returns to the home screen. Before your first ride, the app shows the keys once. Starting a ride also switches to full screen; press F or Esc to leave it.
+4. Choose **Free ride**, **Structured workout**, **Route**, or **Race**. A workout or route has **Load ride**. The app shows your choice with a big **Start ▶** button, so you can switch on the fan and clip in. Nothing is recorded until you press it (or Space). **Back** returns to the home screen. The app shows the keys after you set up your bike, and once more before the warm-up of your first race. Starting a ride also switches to full screen; press F or Esc to leave it.
 5. Ride. Shift with → and ←, change the gradient with ↑ and ↓ (virtual gears), pause with Space.
 6. Press **Stop** and confirm. A dialog offers **Download .fit only** and a picture of the ride with **Download PNG** (and **Share** on phones).
 7. Press **Download .fit and open Strava**, choose the file on Strava's upload page, and paste the description from **Copy description**. See [Putting a ride on Strava](#putting-a-ride-on-strava).
@@ -163,11 +163,11 @@ Chrome does not do this out of the box. Open `chrome://flags/#enable-web-bluetoo
 
 The app remembers each trainer by its Bluetooth name, and uses its values as soon as it connects. You can ride at once. If climbs or gears feel clearly too heavy or too light, run a test under **☰ → Settings → Trainer test**, with the trainer connected and no ride running. It does not change your power, times, or scores. There are two, and you run each on its own:
 
-1. **Trainer mass.** Shift your bike to an easy gear and keep the wheel at about 18 km/h. For about four minutes the gradient rises from 1 to 4 % and falls again. The trainer mass is the rider weight the trainer assumes, which the app corrects for. It is not your weight.
+1. **Assumed weight.** Shift your bike to an easy gear and keep the wheel at about 18 km/h. For about four minutes the gradient rises from 1 to 4 % and falls again. To set how hard a climb feels, your trainer assumes how heavy the rider is. This test finds that figure, and the app corrects for it. It is not your weight.
 2. **Highest gradient.** Shift to your easiest gear and pedal slowly. The gradient rises in steps of 2 % until the resistance stops rising. The steps get hard; the large **Stop** button ends them, and the result is then “at least” the last step.
    After either test, press **Save** to keep the result, or **Discard** to change nothing.
 
-A test is not saved as a ride. It changes how a ride feels, not your time on a route. **☰ → Settings** shows the profile of the connected trainer, where you can type in another mass or delete the profile.
+A test is not saved as a ride. It changes how a ride feels, not your time on a route. **☰ → Settings** shows the profile of the connected trainer, where you can type in another assumed weight or delete the profile.
 
 ### Structured workouts
 
@@ -256,11 +256,11 @@ Once your value is measured, **Race** lists the race courses instead.
 
 **Par** is the time you should need on a course: the time the app’s speed model gives at the one steady power your threshold power predicts for that long. Your **score** is how far from par you finish, such as **−0:48 · −2.1 %**. Under par is better. So a strong rider and a weak one can compare scores, although their times are far apart.
 
-- **Choose Race.** Eight courses, from a few minutes to well over an hour, each with its length, ascent, your par, and your best score. Only races started here are scored; the same road chosen under **Route** keeps its table of times. On a computer or tablet, **Map** shows the courses where they are, each with your predicted time; press one to choose it. It needs **Map background** in the settings.
+- **Choose Race.** Eight courses, from a few minutes to well over an hour, each with its length, ascent, your par, and your best effort. Only races started here are scored; the same road chosen under **Route** keeps its table of times. On a computer or tablet, **Map** shows the courses where they are, each with your predicted time; press one to choose it. It needs **Map background** in the settings.
 - Every race starts with the warm-up. The ready screen shows par.
 - **Ghosts.** Four can ride with you, each with its gap above the profile:
   - **The rider ahead** and **the rider behind** are other riders, each riding their best ranked race of this course, with their pacing, scaled to your par. They have their name. Their gaps are large: **+4 s** to the rider ahead, **−7 s** to the rider behind. Pass the rider ahead and they become the rider behind, and the next one appears. Over the first 100 m all are level. Where the screen has room, the gaps to riders further ahead follow the next one, smaller. Up to four riders ahead ride along, and the one behind: small white triangles on the profile and the map. The par and best ghosts are stacked on the profile when close together. On a phone the other riders are not drawn: their gaps and your place are shown.
-  - **Your best** (★) is your best score on the course, converted to today’s par, from this browser or your uploads.
+  - **Your best** (★) is your best effort on the course, converted to today’s par, from this browser or your uploads.
   - **The par ghost** (P) rides the par ride: **8 s under par** in green, **12 s over par** in red.
 - **Your place**, such as **4th of 12**, is among the riders of the course and you. It goes by the par in the app; the global board goes by the server’s figures, and is what counts.
 - **Who sees rivals.** Sign in under **☰ → Account** and have a threshold power; nothing has to be uploaded. You appear as a rival to others by uploading a race that ranks. Without a connection the race runs with your best and par.

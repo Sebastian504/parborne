@@ -179,6 +179,8 @@ export function App({
   const [showTest, setShowTest] = useState(false);
   const [showOnboarding, setShowOnboarding] = useState(needsOnboarding);
   const [showKeys, setShowKeys] = useState(false);
+  /** The first race waits for the keys to be closed */
+  const [keysThen, setKeysThen] = useState<() => void>();
   const [getReady, setGetReady] = useState(() => loadGetReady(wasOnboarded()));
   const keep = (change: Partial<GetReady>) =>
     setGetReady((was) => {
@@ -239,6 +241,7 @@ export function App({
   /** The dialog before a ride, and what **Continue** does (FR-32.1) */
   const [before, setBefore] = useState<{
     content: BeforeRideContent;
+    ride: Upcoming;
     go: () => void;
     /** What **Back** undoes; a picker stays open behind the dialog and needs nothing */
     back?: () => void;
@@ -320,12 +323,18 @@ export function App({
   };
   const beforeContent = (ride: Upcoming) =>
     beforeRide(c.rideOutlook(ride), c.settings, battery.current?.charging);
+  /** Before the warm-up of the first race: the keys once more, then `start` (FR-31) */
+  const afterKeys = (ride: Upcoming, start: () => void) => {
+    const race = ride.kind === 'calibration' || ride.kind === 'scored';
+    if (race && !getReady.keys) setKeysThen(() => start);
+    else start();
+  };
   /** **Load ride**: first what to have ready, if there is anything to say */
   const load = (ride: Upcoming, go: () => void) => {
     // no reminders during a ride
     const content = rideOn ? undefined : beforeContent(ride);
-    if (content) setBefore({ content, go });
-    else go();
+    if (content) setBefore({ content, ride, go });
+    else afterKeys(ride, go);
   };
   /** Back from the ready card: home, with nothing chosen */
   const cancelReady = () => {
@@ -482,7 +491,7 @@ export function App({
       ? { kind: 'workout', resolved: c.workout.resolved }
       : c.route && { kind: 'route', route: c.route };
     const content = ride && beforeContent(ride);
-    if (content) setBefore({ content, go: () => undefined, back: cancelReady });
+    if (ride && content) setBefore({ content, ride, go: () => undefined, back: cancelReady });
   }, [linkNotice]);
   const live = c.state.snapshot();
   const rec = c.recorder;
@@ -693,33 +702,37 @@ export function App({
           {/* the time of a calibration race is up: its one result, and the cool-down */}
           {c.routeMessage && c.recorder.ride?.calibration && (
             <div class="banner" role="status">
-              <span>
-                <strong>Time is up</strong> · Cool down on a flat road. Recording continues until
-                you stop.
-              </span>
+              <div class="banner-text">
+                <span>
+                  <strong>Time is up</strong> · Cool down on a flat road. Recording continues until
+                  you stop.
+                </span>
+                <CalibrationResult ride={c.recorder.ride} />
+              </div>
               <span class="row">
                 <button onClick={stop}>Stop ride</button>
                 <button onClick={() => c.dismissRouteMessage()}>Dismiss</button>
               </span>
-              <CalibrationResult ride={c.recorder.ride} />
             </div>
           )}
           {c.routeMessage && !c.recorder.ride?.calibration && (
             <div class="banner" role="status">
-              <span>
-                <strong>Route complete</strong> · {c.route?.name},{' '}
-                {c.route ? km(c.route.length) : ''} km. Recording continues with a 0 % gradient; the
-                gradient keys work as before.
-              </span>
+              <div class="banner-text">
+                <span>
+                  <strong>Route complete</strong> · {c.route?.name},{' '}
+                  {c.route ? km(c.route.length) : ''} km. Recording continues with a 0 % gradient;
+                  the gradient keys work as before.
+                </span>
+                {c.recorder.ride?.scored ? (
+                  <ScoreResult c={c} ride={c.recorder.ride} onCalibrate={() => setPicker('race')} />
+                ) : (
+                  c.recorder.ride && <RaceResult c={c} ride={c.recorder.ride} />
+                )}
+              </div>
               <span class="row">
                 <button onClick={stop}>Stop ride</button>
                 <button onClick={() => c.dismissRouteMessage()}>Dismiss</button>
               </span>
-              {c.recorder.ride?.scored ? (
-                <ScoreResult c={c} ride={c.recorder.ride} onCalibrate={() => setPicker('race')} />
-              ) : (
-                c.recorder.ride && <RaceResult c={c} ride={c.recorder.ride} />
-              )}
             </div>
           )}
           {/* its own bar: inside the green one, a race on no board would look fine */}
@@ -1066,9 +1079,11 @@ export function App({
               }}
               onContinue={(preset, bike) => {
                 setBefore(undefined);
-                before.go();
-                if (preset) c.useGearPreset(preset);
-                if (bike && bike !== 'normal') c.useBike(bike);
+                afterKeys(before.ride, () => {
+                  before.go();
+                  if (preset) c.useGearPreset(preset);
+                  if (bike && bike !== 'normal') c.useBike(bike);
+                });
               }}
             />
           )}
@@ -1180,11 +1195,15 @@ export function App({
               chosen={wasOnboarded()}
               onImport={() => setShowBackup(true)}
               onSave={(s) => {
+                // asked before saving, which counts as set up
+                if (!wasOnboarded()) setShowKeys(true);
                 c.updateSettings(s);
                 markOnboarded();
                 setShowOnboarding(false);
               }}
               onSkip={(gearing) => {
+                // asked before saving, which counts as set up
+                if (!wasOnboarded()) setShowKeys(true);
                 c.updateSettings({ ...c.settings, gearing });
                 markOnboarded();
                 setShowOnboarding(false);
@@ -1211,12 +1230,16 @@ export function App({
 
           {showAbout && <AboutDialog onClose={() => setShowAbout(false)} />}
 
-          {(showKeys || (ready && !picker && !before && !getReady.keys)) && (
+          {(showKeys || keysThen) && (
             <KeysInfo
               physical={physical}
               onClose={() => {
                 setShowKeys(false);
+                if (!keysThen) return;
                 keep({ keys: true });
+                setKeysThen(undefined);
+                // still inside the click, which full screen needs
+                keysThen();
               }}
             />
           )}

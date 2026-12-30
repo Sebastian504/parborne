@@ -80,7 +80,7 @@ export function fitMass(readings: MassReading[]): MassResult {
   const at = (q: number) => speeds[Math.round(q * (speeds.length - 1))] as number;
   const median = at(0.5);
   if (Math.max(median - at(0.05), at(0.95) - median) > MAX_SPEED_DEVIATION * median) {
-    return refuse('The speed varied by more than 15 %. Keep it steady.');
+    return refuse('Your speed changed too much. Keep it steady.');
   }
   const point = (r: MassReading): Point => ({
     x: (MASS_STEPS[r.step] as number) / 100,
@@ -88,17 +88,19 @@ export function fitMass(readings: MassReading[]): MassResult {
   });
   const all = fitLine(moving.map(point));
   if (all.r2 < MIN_R2) {
-    return refuse('The readings do not fit a straight line well enough.');
+    return refuse('The resistance did not rise and fall evenly with the gradient. Pedal smoothly.');
   }
   const top = MASS_STEPS.indexOf(Math.max(...MASS_STEPS));
   const up = fitLine(moving.filter((r) => r.step <= top).map(point)).slope;
   const down = fitLine(moving.filter((r) => r.step >= top).map(point)).slope;
   if (Math.abs(up - down) > MAX_UP_DOWN * Math.abs(all.slope)) {
-    return refuse('The steps up and the steps down disagree by more than 15 %.');
+    return refuse('The climb up and the way back down gave different results.');
   }
   const mass = all.slope / G;
   if (!(mass >= MIN_MASS && mass <= MAX_MASS)) {
-    return refuse(`The result, ${Math.round(mass)} kg, is outside ${MIN_MASS} to ${MAX_MASS} kg.`);
+    return refuse(
+      `The result, ${Math.round(mass)} kg, is not a believable weight (${MIN_MASS} to ${MAX_MASS} kg).`,
+    );
   }
   return { ok: true, mass: Math.round(mass * 10) / 10, r2: all.r2 };
 }

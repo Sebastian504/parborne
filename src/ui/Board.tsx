@@ -193,7 +193,8 @@ export function ScoreResult(props: { c: Controller; ride: Ride; onCalibrate?: ()
         )}
       </div>
       {entries === null && <p class="hint">{UNREADABLE_BOARD}</p>}
-      {same && <BoardTable c={c} entries={same} highlight={ride.id} />}
+      {/* a single effort would only repeat the figures above */}
+      {same && same.length > 1 && <BoardTable c={c} entries={same} highlight={ride.id} />}
       {own && <GlobalBoard courseId={own.route} course={own.course} />}
     </div>
   );

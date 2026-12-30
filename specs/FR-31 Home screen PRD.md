@@ -182,7 +182,7 @@ Below the tiles is **Explore 40 routes on the map →**, with the real number of
 
 ## Keyboard help
 
-The keyboard help (**☰ → Help → Controls**) no longer opens after the setup dialog. It opens once, over the first ready card, before the first ride starts. Space does not start the ride while it is open. A rider who was set up before this version does not see it again.
+The keyboard help (**☰ → Help → Controls**) opens after the first setup dialog, and once more before the warm-up of the first race, so that it never comes between the warm-up and the race. A rider who was set up before this version does not see it again.
 
 ## Account wording
 

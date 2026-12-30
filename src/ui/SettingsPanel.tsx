@@ -26,9 +26,9 @@ const PHYSICS: NumField[] = [{ key: 'riderMass', label: 'Rider mass (kg)', step:
 /** Kept in the profile of the connected trainer (FR-26.6) */
 const TRAINER_MASS: NumField = {
   key: 'trainerMass',
-  label: 'Trainer mass (kg)',
+  label: 'Weight the trainer assumes (kg)',
   step: 0.5,
-  hint: 'The rider mass the trainer assumes when it turns gradient into resistance. Not your weight: that is rider mass. The trainer test measures it.',
+  hint: 'Your trainer guesses how heavy the rider is, to set how hard a climb feels. This is that guess, not your weight (that is rider mass). The trainer test measures it.',
 };
 const ALL = [...PHYSICAL, ...PHYSICS, TRAINER_MASS];
 
@@ -252,7 +252,7 @@ export function SettingsPanel(props: {
                     [
                       ['aheadGhost', 'Rider ahead'],
                       ['behindGhost', 'Rider behind'],
-                      ['yourGhost', 'Your best score'],
+                      ['yourGhost', 'Your best effort'],
                       ['parGhost', 'Par'],
                     ] as const
                   ).map(([key, label]) => (
@@ -421,7 +421,7 @@ export function SettingsPanel(props: {
       {confirmDelete && (
         <ConfirmDialog
           title="Delete this trainer profile?"
-          message="Its trainer mass and test result are removed from this device. The trainer starts again with the defaults."
+          message="Its assumed weight and test result are removed from this device. The trainer starts again with the defaults."
           confirmLabel="Delete profile"
           danger
           onConfirm={() => {

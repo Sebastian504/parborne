@@ -44,7 +44,7 @@ export function TrainerTestPanel(props: { controller: Controller; onClose: () =>
       <div class="panel">
         <h2>
           {kind === 'mass'
-            ? 'Trainer mass test'
+            ? 'Assumed weight test'
             : kind === 'gradient'
               ? 'Highest gradient test'
               : 'Trainer test'}
@@ -53,9 +53,9 @@ export function TrainerTestPanel(props: { controller: Controller; onClose: () =>
           <>
             <p class="hint">{c.trainerName}. Each test can be run on its own.</p>
             <button class="test-choice" onClick={() => setChosen('mass')}>
-              <strong>Trainer mass</strong>
+              <strong>Assumed weight</strong>
               <span class="hint">
-                Makes the resistance fit. About {minutes} minutes, easy. Now{' '}
+                Makes climbs feel as heavy as they should. About {minutes} minutes, easy. Now{' '}
                 {c.settings.trainerMass} kg.
               </span>
             </button>
@@ -121,7 +121,8 @@ export function TrainerTestPanel(props: { controller: Controller; onClose: () =>
 
         {phase === 'done' && kind === 'mass' && mass?.ok && (
           <p>
-            Trainer mass: <strong>{mass.mass} kg</strong> (before: {c.settings.trainerMass} kg).
+            Your trainer assumes a rider of <strong>{mass.mass} kg</strong> (before:{' '}
+            {c.settings.trainerMass} kg).
           </p>
         )}
         {phase === 'done' && mass && !mass.ok && (
