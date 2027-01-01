@@ -1,6 +1,8 @@
 import type { Ride } from './types';
 
 export const RIDE_DB = 'trainer-app';
+/** `?mock` on the live app keeps its rides apart */
+export const MOCK_RIDE_DB = 'trainer-app-mock';
 const IN_PROGRESS = 'in-progress';
 const HISTORY = 'history';
 export const HISTORY_LIMIT = 30;
@@ -61,9 +63,9 @@ function req<T>(r: IDBRequest<T>): Promise<T> {
 export class IdbStore implements RideStore {
   private db: Promise<IDBDatabase>;
 
-  constructor(factory: IDBFactory = indexedDB) {
+  constructor(factory: IDBFactory = indexedDB, name = RIDE_DB) {
     this.db = new Promise((res, rej) => {
-      const open = factory.open(RIDE_DB, 1);
+      const open = factory.open(name, 1);
       open.onupgradeneeded = () => {
         open.result.createObjectStore(IN_PROGRESS);
         open.result.createObjectStore(HISTORY, { keyPath: 'id' });

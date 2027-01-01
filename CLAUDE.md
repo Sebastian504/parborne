@@ -51,4 +51,4 @@ Keep these three behaviours when touching the update code. Never reload during a
 
 - Follow `specs/styleguide.md` for colors, type, shapes, and components.
 - Requirement IDs (FR-n) continue across PRDs; see the numbering note at the top of each PRD. A PRD's filename begins with its first FR number, padded to two digits (`specs/FR-07 Name PRD.md`).
-- `?mock` works on the dev server only: a fake trainer's rides must never reach the live boards.
+- `?mock` works on the live app too, but a fake trainer's rides must never reach the live boards or the rider's own data: there they have storage of their own and are sent nowhere. Shortcuts for development (test riders, made-up calibrations, filled skips) stay on the dev server.

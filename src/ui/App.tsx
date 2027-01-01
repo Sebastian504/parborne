@@ -136,21 +136,28 @@ export function App({
       signedIn: () => !!accounts.remembered(),
       field: (courseId: string, course: string) => accounts.field(courseId, course),
     };
-    // `mock` is of the dev server only: the built app never holds the test riders
+    // the built app never holds the test riders
     c.fieldSource = import.meta.env.DEV && mock ? mockFieldSource(server) : server;
   });
-  const [uploader] = useState(() => accounts && new Uploader(accounts, () => c.localRaces()));
+  // on the live app a fake trainer's races are never uploaded: there is nothing to pick from
+  const demo = mock && !import.meta.env.DEV;
+  const [uploader] = useState(
+    () => accounts && new Uploader(accounts, demo ? async () => [] : () => c.localRaces()),
+  );
   /** What waits for the rider to sign in */
   const [afterSignIn, setAfterSignIn] = useState<() => void>();
-  const uploading = uploader && {
-    uploader,
-    isSignedIn: () => !!accounts?.remembered()?.name,
-    signedIn: (then: () => void) => {
-      if (accounts?.remembered()?.name) return then();
-      setAfterSignIn(() => then);
-      setShowAccount(true);
-    },
-  };
+  const uploading =
+    uploader && !demo
+      ? {
+          uploader,
+          isSignedIn: () => !!accounts?.remembered()?.name,
+          signedIn: (then: () => void) => {
+            if (accounts?.remembered()?.name) return then();
+            setAfterSignIn(() => then);
+            setShowAccount(true);
+          },
+        }
+      : undefined;
   // automatic upload looks for work at the start, after a ride, and when back online
   useEffect(() => {
     if (!uploader) return;
@@ -1027,7 +1034,7 @@ export function App({
           {picker === 'race' && (
             <RacePanel
               controller={c}
-              mock={mock}
+              mock={import.meta.env.DEV && mock}
               library={routeLibrary}
               onClose={() => setPicker(undefined)}
               onLoad={load}

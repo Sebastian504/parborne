@@ -7,9 +7,17 @@ import type { TabChannel } from './coachLink';
 import { BOARD_DB, MOCK_BOARD_DB } from './boardStore';
 import { MOCK_RACE_DB, RACE_DB } from './raceStore';
 import { COACH_DB } from './coachSync';
-import { RIDE_DB } from './storage';
+import { MOCK_RIDE_DB, RIDE_DB } from './storage';
 
-export const DATABASES = [RIDE_DB, RACE_DB, MOCK_RACE_DB, BOARD_DB, MOCK_BOARD_DB, COACH_DB];
+export const DATABASES = [
+  RIDE_DB,
+  MOCK_RIDE_DB,
+  RACE_DB,
+  MOCK_RACE_DB,
+  BOARD_DB,
+  MOCK_BOARD_DB,
+  COACH_DB,
+];
 /** In sessionStorage, so that no link can ask for a deletion */
 export const WIPE_KEY = 'parborne-wipe';
 /** How long other tabs get to answer, and to leave */

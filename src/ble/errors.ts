@@ -68,8 +68,7 @@ function hint(e: unknown, kind: Kind): string | undefined {
     return `The device did not answer. Wake it up (spin the pedals or put the strap on), move closer, and make sure no other app (${other}) is connected to it. Most devices accept only one connection.`;
   if (/gatt error|not supported|not permitted/i.test(msg))
     return `The device rejected the request. Disconnect it from any other app (${other}) and try again.`;
-  if (/web bluetooth is not available/i.test(msg))
-    return 'Use Chrome or Chromium over HTTPS or localhost.';
+  if (/web bluetooth is not available/i.test(msg)) return 'Use Chrome or Chromium over HTTPS.';
   return undefined;
 }
 

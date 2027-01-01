@@ -14,7 +14,8 @@ import { loadSettings } from './settings';
 import { RouteLibrary } from './routeLibrary';
 import { BOARD_DB, IdbBoardStore, MOCK_BOARD_DB } from './boardStore';
 import { IdbRaceStore, MOCK_RACE_DB, RACE_DB } from './raceStore';
-import { IdbStore } from './storage';
+import { IdbStore, MOCK_RIDE_DB } from './storage';
+import { apart } from './mockStorage';
 import { WorkoutLibrary } from './workoutLibrary';
 import { ProfileStore } from './powerProfile';
 import { TrainerProfiles, TRAINERS_KEY } from './trainerProfile';
@@ -40,8 +41,13 @@ export function boot(
 ): void {
   const workoutLibrary = new WorkoutLibrary();
   const routeLibrary = new RouteLibrary();
-  // the fake trainer is for development only: its rides must never reach the live boards
-  const mock = import.meta.env.DEV && new URLSearchParams(location.search).has('mock');
+  // `?mock`: a fake trainer, strap, and shifter, no Bluetooth needed
+  const mock = new URLSearchParams(location.search).has('mock');
+  // On the live app a fake trainer's rides must never reach the boards or the rider's own data:
+  // they have storage of their own and are sent nowhere
+  const demo = mock && !import.meta.env.DEV;
+  // shortcuts for development, never on the live app
+  const devMock = mock && import.meta.env.DEV;
   let mockTrainer: MockTrainer | undefined;
 
   async function createTrainer(): Promise<TrainerLink> {
@@ -74,9 +80,9 @@ export function boot(
     return mockShifter;
   }
 
-  const profile = new ProfileStore();
+  const profile = new ProfileStore(demo ? apart(localStorage) : localStorage);
   // testing needs a threshold power: without one there is no par and there are no rivals
-  if (mock && !profile.profile.ability) {
+  if (devMock && !profile.profile.ability) {
     const at = new Date().toISOString();
     profile.addCalibration('short', { seconds: 180, watts: 283, at, course: 'mock' });
     profile.addCalibration('long', { seconds: 720, watts: 221, at, course: 'mock' });
@@ -94,7 +100,7 @@ export function boot(
     profile,
     library: workoutLibrary,
     routes: routeLibrary,
-    store: new IdbStore(),
+    store: new IdbStore(indexedDB, demo ? MOCK_RIDE_DB : undefined),
     races: new IdbRaceStore(mock ? MOCK_RACE_DB : RACE_DB),
     boards: new IdbBoardStore(mock ? MOCK_BOARD_DB : BOARD_DB),
     createTrainer,
@@ -103,9 +109,9 @@ export function boot(
     remembered: mock ? undefined : rememberedDevices(),
     download: downloadFit,
     // ?mock&nofill: Skip cuts short as with a real trainer
-    fillSkips: mock && !new URLSearchParams(location.search).has('nofill'),
-    onRideSaved: (ride) => sync.onRideSaved(ride),
-    onDiagnostics: (text, startedAt) => sync.onDiagnostics(text, startedAt),
+    fillSkips: devMock && !new URLSearchParams(location.search).has('nofill'),
+    onRideSaved: demo ? undefined : (ride) => sync.onRideSaved(ride),
+    onDiagnostics: demo ? undefined : (text, startedAt) => sync.onDiagnostics(text, startedAt),
   });
 
   const sync: CoachSync = new CoachSync({
@@ -118,9 +124,10 @@ export function boot(
     linksSkill,
     appUrl: `${location.origin}${import.meta.env.BASE_URL}`,
   });
-  void sync.init();
+  // without its folder the coach sync writes nothing
+  if (!demo) void sync.init();
   void controller.restoreDevices();
-  profile.subscribe(() => void sync.onProfileChanged());
+  if (!demo) profile.subscribe(() => void sync.onProfileChanged());
 
   const links: CoachLinks = new CoachLinks(
     {
@@ -196,7 +203,7 @@ export function boot(
     },
   });
   // For tests in a real browser: the page's private file system stands in for the folder picker
-  if (mock) Object.assign(window, { __trainer: { controller, sync } });
+  if (devMock) Object.assign(window, { __trainer: { controller, sync } });
 
   render(
     <App
