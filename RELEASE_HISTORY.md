@@ -7,6 +7,7 @@ Each heading is a MINOR version, which comes with a new feature (and its PRD in 
 - **Ride a route in a power zone.** Before a route, choose **Zone** instead of **Best effort**, and hold Z1 to Z5 from start to finish. The ride view shows the zone beside your power and says **Below**, **On target**, or **Above**.
 - **The climbs stay turnable.** With virtual gears the app sets up gears for the ride, so that you can turn 80 rpm on the steepest 500 m. With physical gears it lowers the difficulty for the ride, going by the chainrings and cassette of your bike (**☰ → Settings → Gearing**).
 - **How well you held it** is shown after the ride: the share of the time below, in, and above the zone. A zone ride that counts goes into the route’s table, marked with its zone, without a rank. The ride picture names the zone and shows your time in it instead of the average speed.
+- **Sorting the route list** now shows its effect at once, also on a phone: your recent routes are shown only while the list is in its order by name.
 
 ## 0.30: Timed calibration races
 

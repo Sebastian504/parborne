@@ -171,9 +171,12 @@ export function RoutePanel(props: Props) {
   const climbCount = counts('climb');
   const timeCount = counts('time');
   const lastRidden = library.lastRidden();
+  // Only in the default order: above a list sorted by something else, they look like a sort that
+  // did nothing, all the more on a phone, where they fill the screen
+  const byDefault = !active && effectiveSort === 'name';
   const recent = useMemo(
-    () => (active ? [] : recentRoutes(items, lastRidden, favorites)),
-    [items, favorites, active, library],
+    () => (byDefault ? recentRoutes(items, lastRidden, favorites) : []),
+    [items, favorites, byDefault, library],
   );
 
   // the first opening of the map, once every route is known (FR-23.5)
@@ -614,7 +617,10 @@ export function RoutePanel(props: Props) {
                   <button onClick={() => setFilters(NO_ROUTE_FILTERS)}>Clear filters</button>
                 </p>
               ) : (
-                <ul class="wo-list">{shown.map((r) => row(r, 'all'))}</ul>
+                <>
+                  {recent.length > 0 && <h3>All routes</h3>}
+                  <ul class="wo-list">{shown.map((r) => row(r, 'all'))}</ul>
+                </>
               )}
             </>
           )}

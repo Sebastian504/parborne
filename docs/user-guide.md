@@ -201,7 +201,7 @@ A workout is a list of timed steps: **steady** at a power target, **free** (you 
 
 Choose **Route…** to ride a real road from a GPX file. The app sets the gradient from the road's profile, scaled by the **difficulty** (10 to 100 %, so a steep climb can be made gentler).
 
-- The route list has search, filters for length, climb, and time, sorting, favorites, and your recent routes. Each row shows a profile, the length, the ascent, and the average gradient.
+- The route list has search, filters for length, climb, and time, sorting, favorites, and your recent routes (shown while the list is in its order by name, with no search or filter). Sorting by length, ascent, or time puts the smallest first, and by steepness the steepest; favorites stay on top. Each row shows a profile, the length, the ascent, and the average gradient.
 - **Map** (on a screen of at least 700 × 500 px) shows the same routes on a world map, at their starts. Drag to move, and zoom with **+** and **−**, the wheel, a pinch, or a double-click. A number stands for several routes close together. Pick a marker to zoom in on the route, with its line and **Load ride**, and close its card to go back; **Details** takes you to its row in the list. Search and filters work on the map too.
 - With a threshold power in your power profile, each route shows an **estimated time** at an easy, steady, or hard effort. It is a planning aid, not a promise.
 - On a route your **speed comes from your power**, not from how fast the wheel turns: your weight, the [bike](#bikes), the road, and the wind decide it, as outside. The gear makes no difference to your time. Speed builds up, carries over a crest, and starts from 0 after a pause. The top speed is 70 km/h.

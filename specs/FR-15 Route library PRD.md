@@ -120,7 +120,7 @@ The upper edge of a range belongs to the lower range, as in the workout picker. 
 
 Sort order, stored for the session: **Name** (default, A to Z, case-insensitive), **Length**, **Ascent**, **Steepness** (average gradient, steepest first), and **Time** (shortest first, only with an FTP). Ties fall back to the name. Favorites are listed first in every order, as in the workout picker (FR-13.17).
 
-**Recent** shows up to three routes ridden most recently, above the list and only while no filter or search is active, as in FR-13.17. A row shows "ridden 3 days ago".
+**Recent** shows up to three routes ridden most recently, above the list, under a heading of its own and followed by **All routes**, and only while no filter or search is active and the list is sorted by name. In another order the three would sit above the sorted list and hide that it changed, above all on a phone. A row shows "ridden 3 days ago".
 
 ### Rows
 
