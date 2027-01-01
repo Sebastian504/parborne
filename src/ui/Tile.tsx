@@ -7,6 +7,8 @@ export function Tile(props: {
   sub?: string;
   /** The power to hold now, shown large beside the value */
   target?: { watts: number; easing: boolean; zone?: number };
+  /** The zone to hold, and in words where the rider is (FR-39.6) */
+  band?: { label: string; state: string };
   big?: boolean;
   /** W′ running short (FR-21.17) */
   warn?: 'tight' | 'empty';
@@ -47,6 +49,12 @@ export function Tile(props: {
               {props.target.zone && ` · Z${props.target.zone}`}
             </div>
             <div class="tval">{props.target.watts}</div>
+          </div>
+        )}
+        {props.band && (
+          <div class="target band">
+            <div class="label">{props.band.label}</div>
+            <div class="tval">{props.band.state}</div>
           </div>
         )}
       </div>

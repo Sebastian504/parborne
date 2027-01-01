@@ -68,6 +68,8 @@ export class RideState {
   bailOut = 0;
   /** A gear preset for one ride only, in place of the setting (FR-32.4) */
   preset: GearPreset | undefined;
+  /** The gear table of a zone ride, in place of both (FR-39.3) */
+  zoneTable: readonly number[] | undefined;
   /** The bike of the ride; the normal one unless chosen for a route (FR-34.2) */
   bike: BikeId = 'normal';
   /** The ratio of the omafiets' one gear */
@@ -100,7 +102,7 @@ export class RideState {
   /** The gear table of the ride's preset or the chosen one, unless one was given */
   get table(): readonly number[] {
     if (this.oneGear) return new Array<number>(GEAR_COUNT).fill(this.omaRatio);
-    return this.fixedTable ?? gearTable(this.preset ?? this.settings.gearPreset);
+    return this.fixedTable ?? this.zoneTable ?? gearTable(this.preset ?? this.settings.gearPreset);
   }
 
   get ratio(): number {

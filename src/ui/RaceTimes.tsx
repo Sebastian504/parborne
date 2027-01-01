@@ -114,6 +114,13 @@ function Row(props: {
           <button class="time" aria-expanded={open}>
             {formatRaceTime(e.seconds)}
           </button>
+          {e.zone !== undefined && (
+            <span class="zone-mark">
+              {' '}
+              <span aria-hidden="true">Z{e.zone}</span>
+              <span class="sr-only">, ridden in zone {e.zone}</span>
+            </span>
+          )}
           {mark && (
             <span class="narrow-only">
               <Differs what={mark} />
@@ -291,6 +298,15 @@ export function RaceResult({ c, ride }: { c: Controller; ride: Ride }) {
     );
   }
   const stored = entries.find((e) => e.id === ride.id);
+  // a zone ride is not ranked or compared (FR-39.7)
+  if (ride.zoneRide) {
+    return (
+      <p class="race-result" role="status">
+        <strong>{time}</strong>
+        {stored && ` · in the route's table, marked Z${ride.zoneRide.zone}`}
+      </p>
+    );
+  }
   const outside =
     !stored && (race.rank ?? 0) > TABLE_SIZE
       ? { entry: entryOf(race, ride), rank: race.rank! }

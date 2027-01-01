@@ -7,7 +7,7 @@ import { GEAR_PRESETS, gearTable, type GearPreset } from './gearing';
 import { nearestGear, omaRatio, WHEEL_M, type RealGear } from './omafiets';
 import { steadySpeed, type Body } from './physics';
 import { headwindAt, type Route } from './route';
-import type { Gearing, Settings } from './types';
+import type { Gearing, Settings, ZoneTarget } from './types';
 import type { ResolvedWorkout } from './workout';
 
 /** The ride about to be loaded */
@@ -29,6 +29,21 @@ export interface Outlook {
   power?: number;
   /** A route or a scored race: the rider picks a bike (FR-34.2) */
   choose?: boolean;
+  /** A zone ride: how it is set up, for one bike (FR-39) */
+  zone?: ZonePlan;
+}
+
+/** How a zone ride is set up (FR-39.2 to FR-39.4) */
+export interface ZonePlan {
+  target: ZoneTarget;
+  /** Planning power, W */
+  power: number;
+  /** Percent, in force for the ride */
+  difficulty: number;
+  /** Virtual gears: the table of the ride, and the gear it starts in */
+  virtual?: { table: readonly number[]; ownTable: boolean; gear: number };
+  /** Physical gears: the lowest one, and whether some difficulty is low enough for it */
+  physical?: { lowest: RealGear; enough: boolean };
 }
 
 export const REMINDERS = [

@@ -158,6 +158,7 @@ The names are those of the server's database. Times (`seconds`, `par`) are in se
 | `bike`        | The bike ridden                                                                                                                                                                                                                                      |
 | `omaRatio`    | The ratio of the omafiets' one gear                                                                                                                                                                                                                  |
 | `gearing`     | `physical` for the bike's own gears; absent for virtual gears                                                                                                                                                                                        |
+| `zoneRide`    | A zone ride, see below                                                                                                                                                                                                                               |
 
 **`samples`:** `t` (Unix ms), `power` (W), `cadence` (rpm), `heartRate` (bpm), `speed` (virtual speed, m/s), `distance` (virtual distance since Start, m), `gear` (virtual gear number), `bailOut` (bail-out step, 1 to 3), `gradient` (the road's, as a fraction: 0.05 is 5 %), `target` (target power, W), `neutral` (`true` in a neutral zone, which counts in no average), and, on a route, `altitude` (m), `lat`, and `lon` (degrees).
 
@@ -167,6 +168,8 @@ The names are those of the server's database. Times (`seconds`, `par`) are in se
 
 **`route.race`:** the ride against the clock: `course` (fingerprint), `startedAt` (Unix ms), `seconds` (race time), `trace` (route position in metres for every second), `leftOut` (neutral seconds), `limit` (the time a race by time ends at, s), `trainers` (Bluetooth names), `joules` and `powerS` (work and the seconds with power, for the average), `beats` and `heartS` (the same for heart rate), `skipped`, `calibrated` (a calibration ride set the gradient during it), `ghost` (ID of the time raced), `setup` (`riderMass`, `bike`, `bikeMass`, `cda`, `crr`), and `rank`.
 
+**`zoneRide`:** `zone` (1 to 5), `low` (the first watt of the zone; absent for Z1), `high` (the last), `table` (the 24 gear ratios of the ride, with virtual gears), and `ownTable` (`true` when that table was made for this ride, in place of yours).
+
 **`ftpResults`:** `kind` (`ftp`, `ramp`, or `cp`; absent means `ftp`), `name`, `seconds` (ridden), `plannedSeconds`, `avg` (W), `max` (W), `best60` (best minute, W), `estimate` (estimated threshold power, W), and `cpWatts` (the power stored as a test effort).
 
 **`calibration.result`:** `why` (why it does not count), `seconds`, `watts` (average), `metres` (distance covered), `now` and `was` (threshold power after and before, W), `measured`, `kept` (an earlier, stronger effort stands, W), and `problem`.
@@ -175,7 +178,7 @@ The names are those of the server's database. Times (`seconds`, `par`) are in se
 
 ### `races`: your times on routes
 
-`id` (the ride's ID), `course` (fingerprint of road and wind), `model` (version of the speed model), `date` (Unix ms), `seconds`, `power` (average, W), `heartRate` (average, bpm), `trainers`, `riderMass`, `bike`, `bikeMass`, `cda`, `crr`, and `trace` (route position in metres for every second).
+`id` (the ride's ID), `course` (fingerprint of road and wind), `model` (version of the speed model), `date` (Unix ms), `seconds`, `power` (average, W), `heartRate` (average, bpm), `trainers`, `riderMass`, `bike`, `bikeMass`, `cda`, `crr`, `trace` (route position in metres for every second), and `zone` (the power zone of a zone ride).
 
 ### `board`: your scored races
 
@@ -214,18 +217,20 @@ Each key starts with `trainer-app.`, and each value is a **string**. Parse it as
 
 ### Settings
 
-| Field                                                                                                                                                         | Meaning                                           |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
-| `gearing`                                                                                                                                                     | `virtual` or `physical`                           |
-| `chainring`, `cog`                                                                                                                                            | Teeth of the bike's gear in use on the trainer    |
-| `riderMass`, `trainerMass`                                                                                                                                    | kg                                                |
-| `gearPreset`                                                                                                                                                  | The set of virtual gears                          |
-| `autoPause`, `reminders`, `parborneShifters`, `ghost`, `aheadGhost`, `behindGhost`, `yourGhost`, `parGhost`, `mapBackground`, `hideEmptyFields`, `nextTarget` | On or off                                         |
-| `historyWindowMin`                                                                                                                                            | Length of the small graphs, minutes               |
-| `fields`                                                                                                                                                      | The ride fields in order, each with `id` and `on` |
-| `fieldSize`                                                                                                                                                   | `small`, `medium`, or `large`                     |
-| `maxHr`                                                                                                                                                       | Maximum heart rate, bpm                           |
-| `zones`                                                                                                                                                       | `power` and `hr` boundaries, in percent           |
+| Field                                                                                                                                                         | Meaning                                                              |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| `gearing`                                                                                                                                                     | `virtual` or `physical`                                              |
+| `chainring`, `cog`                                                                                                                                            | Teeth of the bike's gear in use on the trainer                       |
+| `riderMass`, `trainerMass`                                                                                                                                    | kg                                                                   |
+| `gearPreset`                                                                                                                                                  | The set of virtual gears                                             |
+| `autoPause`, `reminders`, `parborneShifters`, `ghost`, `aheadGhost`, `behindGhost`, `yourGhost`, `parGhost`, `mapBackground`, `hideEmptyFields`, `nextTarget` | On or off                                                            |
+| `historyWindowMin`                                                                                                                                            | Length of the small graphs, minutes                                  |
+| `fields`                                                                                                                                                      | The ride fields in order, each with `id` and `on`                    |
+| `fieldSize`                                                                                                                                                   | `small`, `medium`, or `large`                                        |
+| `rideZone`                                                                                                                                                    | The zone of the last zone ride, 1 to 5                               |
+| `bikeChainrings`, `bikeCassette`                                                                                                                              | The gears of a bike with physical gears, such as `50/34` and `11-28` |
+| `maxHr`                                                                                                                                                       | Maximum heart rate, bpm                                              |
+| `zones`                                                                                                                                                       | `power` and `hr` boundaries, in percent                              |
 
 ### Power profile
 

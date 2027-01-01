@@ -1,6 +1,15 @@
 import { useEffect, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
-import { GEAR_PRESETS, presetRange, type GearPreset, type InclinationRange } from '../gearing';
+import {
+  BIKE_CASSETTES,
+  CHAINRINGS,
+  GEAR_PRESETS,
+  presetRange,
+  type BikeCassette,
+  type Chainrings,
+  type GearPreset,
+  type InclinationRange,
+} from '../gearing';
 import type { TrainerProfile } from '../trainerProfile';
 import { DEFAULT_SETTINGS, HISTORY_WINDOWS_MIN, type Gearing, type Settings } from '../types';
 import { backdrop } from './backdrop';
@@ -187,6 +196,38 @@ export function SettingsPanel(props: {
                         : 'The bike stays in one gear and the app shifts 24 virtual gears.'}
                   </span>
                 </label>
+                {physical && (
+                  <fieldset class="bike-gears">
+                    <legend>Your bike’s gears</legend>
+                    <label>
+                      Chainrings
+                      <select
+                        value={s.bikeChainrings}
+                        onChange={(e) =>
+                          setS({ ...s, bikeChainrings: e.currentTarget.value as Chainrings })
+                        }
+                      >
+                        {Object.keys(CHAINRINGS).map((id) => (
+                          <option key={id}>{id}</option>
+                        ))}
+                      </select>
+                    </label>
+                    <label>
+                      Cassette
+                      <select
+                        value={s.bikeCassette}
+                        onChange={(e) =>
+                          setS({ ...s, bikeCassette: e.currentTarget.value as BikeCassette })
+                        }
+                      >
+                        {Object.keys(BIKE_CASSETTES).map((id) => (
+                          <option key={id}>{id}</option>
+                        ))}
+                      </select>
+                    </label>
+                    <p class="hint">For zone rides, which ease a climb to suit your lowest gear.</p>
+                  </fieldset>
+                )}
                 <button type="button" class="link setup" onClick={props.onSetup}>
                   Guided setup…
                 </button>

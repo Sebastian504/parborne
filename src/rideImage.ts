@@ -5,6 +5,7 @@ import type { Ride, RideFtpResult, Sample } from './types';
 import { expandWorkout, lapsFor, peakWatts, totalSeconds, type Step } from './workout';
 import { boundaries, ZONE_COLORS, zoneOf } from './zones';
 import { raceOnly } from './race';
+import { zoneLabel, zoneShares } from './zoneRide';
 
 /** Ride image (FR-18): one card per ride, as an SVG string. */
 
@@ -22,6 +23,8 @@ const LABEL_PX = 30;
 const ROW_PITCH = 112;
 const MAX_PER_ROW = 4;
 const NOTE_PX = 32;
+/** The line of a zone ride's target, under the date */
+const TARGET_H = 44;
 /** From the top of a row of figures to the baseline of its labels */
 const ROW_H = 96;
 const MAX_SEGMENTS = 150;
@@ -102,6 +105,8 @@ export function cardFigures(full: Ride, kind: CardKind, opts: CardOptions = {}):
       : undefined;
   const hasSpeed = ride.samples.some((s) => s.speed !== undefined);
   const out: (Figure | undefined)[] = [];
+  const held = ride.zoneRide;
+  const shares = held && zoneShares(ride.samples, held);
   /** `label` is drawn on the card; `name` and `unit` make the description phrase */
   const fig = (
     v: number | undefined,
@@ -122,15 +127,22 @@ export function cardFigures(full: Ride, kind: CardKind, opts: CardOptions = {}):
       fig(ascentRidden(ride), 'Ascent m', w, 'Ascent', 'm'),
       fig(t.power.avg, 'Avg power W', w, 'Avg power', 'W'),
       fig(np, 'Norm. power W', w, 'NP', 'W'),
-      fig(
-        hasSpeed && t.timerSec > t.neutralSec
-          ? (t.distance / (t.timerSec - t.neutralSec)) * 3.6
-          : undefined,
-        'Speed km/h',
-        n1,
-        'Avg speed',
-        'km/h',
-      ),
+      // a zone ride is judged by how well the zone was held, not by its speed (FR-39.7)
+      held
+        ? shares && {
+            value: `${shares.on} %`,
+            label: `in Z${held.zone}`,
+            plain: `${shares.on} % in Z${held.zone}`,
+          }
+        : fig(
+            hasSpeed && t.timerSec > t.neutralSec
+              ? (t.distance / (t.timerSec - t.neutralSec)) * 3.6
+              : undefined,
+            'Speed km/h',
+            n1,
+            'Avg speed',
+            'km/h',
+          ),
       fig(t.heartRate.avg, 'Avg heart rate', w, 'Avg HR'),
     );
   } else if (kind === 'workout') {
@@ -219,6 +231,8 @@ function frame(
   most = MAX_PER_ROW,
   /** Taken from the name's line at its right end */
   aside = 0,
+  /** Height of a line under the date, which the graph leaves free */
+  extra = 0,
 ): Layout {
   const parts: string[] = [];
   const innerW = CARD_W - 2 * MARGIN_X;
@@ -248,7 +262,7 @@ function frame(
     }
   });
 
-  const gy = dateY + 24;
+  const gy = dateY + 24 + extra;
   return { parts, gx: MARGIN_X, gy, gw: innerW, gh: firstRowTop - 24 - gy, dateY };
 }
 
@@ -653,7 +667,16 @@ export function buildRideCard(full: Ride, opts: CardOptions = {}): string | unde
       : undefined;
   // four milestones leave no room beside the date: the note then ends the name's line
   const onTop = note !== undefined && stones.length > 3;
-  const L = frame(ride, name, figs, MAX_PER_ROW + 1, onTop ? 260 : 0);
+  const target = ride.zoneRide;
+  const L = frame(ride, name, figs, MAX_PER_ROW + 1, onTop ? 260 : 0, target ? TARGET_H : 0);
+  if (target) {
+    // the zone's colour, and its number and watts in words
+    const y = L.dateY + TARGET_H;
+    L.parts.push(
+      `<rect x="${L.gx}" y="${y - 24}" width="26" height="26" rx="5" fill="${ZONE_COLORS[target.zone - 1]}"/>`,
+      text(L.gx + 38, y, NOTE_PX, FG, `Zone ride ${zoneLabel(target)}`, 'start', 600),
+    );
+  }
 
   const width = stones.length * STONE_W + (stones.length - 1) * STONE_GAP;
   const left = L.gx + L.gw - width;

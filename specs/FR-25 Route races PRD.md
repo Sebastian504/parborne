@@ -78,6 +78,8 @@ The 10 fastest entries of the course, fastest first. Equal times rank by date, o
 | Trainer | Its Bluetooth name. Both names if the trainer was changed during the ride |
 | Setup | Rider and bike kg, CdA, crr |
 
+The time of a zone ride ([FR-39](FR-39%20Zone%20rides%20PRD.md)) is marked with its zone, and no rank is announced after it.
+
 On a narrow screen: rank, time, date, and W/kg; a tap shows the rest. A difference in setup to the current settings, or a trainer other than the connected one, is marked. All trainers share one table: the trainer does not change how power becomes speed, but each measures power a little differently, so the name is shown. Each entry can be deleted, after a confirmation.
 
 **Before the ride:** in the expanded route row and the preview, and the best time in the start dialog ("Best 42:17 on Dec 23"). Without entries: "No times yet. Finish the route at 100 % without a skip."

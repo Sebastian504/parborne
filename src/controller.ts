@@ -15,7 +15,7 @@ import {
 } from './abilityRace';
 import { CALIBRATION_COURSES } from './courses';
 import { makeBackup, restoreBackup, type Backup } from './backup';
-import type { Outlook, Upcoming } from './beforeRide';
+import type { Outlook, Upcoming, ZonePlan } from './beforeRide';
 import { BIKES, bodyOf, LEGACY_BIKE, setupOf, type BikeId } from './bikes';
 import { omaRatio } from './omafiets';
 import { MemoryBoardStore, type BoardStore } from './boardStore';
@@ -52,6 +52,7 @@ import type { ShifterLink, StrapLink, TrainerLink } from './ble/link';
 import type { DeviceKind, RememberedDevices } from './rememberedDevices';
 import {
   clampGear,
+  gearTable,
   BAIL_OUT_STEPS,
   encodeSimulation,
   simulationParams,
@@ -102,6 +103,7 @@ import type {
   RideScored,
   RideRoute,
   RideWorkout,
+  RideZoneRide,
   Sample,
   Settings,
 } from './types';
@@ -140,6 +142,16 @@ import {
   type Step,
 } from './workout';
 import type { RideZones } from './zones';
+import {
+  lowestRealGear,
+  planningPower,
+  startGear,
+  zoneDifficulty,
+  zoneGearTable,
+  zoneState,
+  zoneTarget,
+  type ZoneState,
+} from './zoneRide';
 import { keepScreenOn } from './wakelock';
 
 export const MIN_SEND_INTERVAL_MS = 250; // at most 4 commands per second
@@ -368,6 +380,8 @@ export class Controller {
   routeId?: string;
   /** Percent, 10 to 100 (FR-11.7) */
   difficulty = loadDifficulty();
+  /** The zone chosen for the route ride that waits for Start (FR-39.1) */
+  zone?: number;
   /** The summit is reached: the ride goes on as a free ride (FR-11.5) */
   routeComplete = false;
   /** Shows the "route complete" message */
@@ -591,6 +605,7 @@ export class Controller {
     if (this.recorder.status === 'running' || this.recorder.status === 'paused') return;
     this.state.bike = bike;
     if (this.state.oneGear && this.route) this.setOneGear(this.route, this.race?.kind === 'scored');
+    this.applyZone();
     this.requestSend();
     this.emit();
   }
@@ -603,8 +618,95 @@ export class Controller {
     this.state.bailOut = 0;
   }
 
+  // ---- zone rides (FR-39) ----
+
+  /** Ride the chosen route in a zone, or, without one, as fast as you can (FR-39.1) */
+  useZone(zone: number | undefined): void {
+    if (this.recorder.status === 'running' || this.recorder.status === 'paused') return;
+    if (zone === undefined) this.dropZone();
+    else if (this.route && !this.race && !this.state.oneGear) {
+      this.zone = zone;
+      this.applyZone();
+    }
+    this.requestSend();
+    this.emit();
+  }
+
+  /** How a zone ride on this route would be set up; nothing without a threshold power */
+  zonePlan(route: Route, zone: number, bike: BikeId): ZonePlan | undefined {
+    const threshold = this.profile.threshold;
+    if (!threshold) return undefined;
+    const s = this.settings;
+    const target = zoneTarget(zone, threshold, s.zones.power);
+    const power = planningPower(zone, threshold, s.zones.power);
+    const body = bodyOf(s.riderMass, bike);
+    if (s.gearing === 'physical') {
+      const lowest = lowestRealGear(s.bikeChainrings, s.bikeCassette);
+      const ratio = lowest.chainring / lowest.cog;
+      const { difficulty, enough } = zoneDifficulty(route, power, body, ratio);
+      return { target, power, difficulty, physical: { lowest, enough } };
+    }
+    const difficulty = this.storedDifficulty;
+    const base = gearTable(s.gearPreset);
+    const table = zoneGearTable(route, difficulty, power, body, base);
+    const virtual = { table, ownTable: table !== base, gear: startGear(table, power, body) };
+    return { target, power, difficulty, virtual };
+  }
+
+  /** The chosen zone ride before Start: its plan and expected time */
+  get readyZone(): Outlook | undefined {
+    const { route, zone } = this;
+    if (!route || zone === undefined) return undefined;
+    return this.rideOutlook({ kind: 'route', route }, { zone, bike: this.state.bike });
+  }
+
+  /** The zone to hold in the ride that is on, and where the 3 s average is (FR-39.6) */
+  get zoneNow(): { target: RideZoneRide; state?: ZoneState } | undefined {
+    const ride = this.recorder.ride;
+    if (!this.routeRunning || this.routeComplete || !ride?.zoneRide) return undefined;
+    const { power, power3s } = this.state.snapshot();
+    const known = power !== undefined && power3s !== undefined;
+    const target = ride.zoneRide;
+    return { target, ...(known ? { state: zoneState(power3s, target) } : {}) };
+  }
+
+  /** The gearing or difficulty of the chosen zone, before Start */
+  private applyZone(): void {
+    const { route, zone } = this;
+    if (!route || zone === undefined) return;
+    if (this.recorder.status === 'running' || this.recorder.status === 'paused') return;
+    const plan = this.zonePlan(route, zone, this.state.bike);
+    this.state.zoneTable = plan?.virtual?.table;
+    if (!plan) return;
+    if (plan.virtual) this.state.gear = plan.virtual.gear;
+    this.difficulty = plan.difficulty;
+  }
+
+  private dropZone(): void {
+    this.state.zoneTable = undefined;
+    if (this.zone === undefined) return;
+    this.zone = undefined;
+    this.difficulty = loadDifficulty();
+  }
+
+  /** The difficulty in force is this ride's alone, and is not kept for later ones */
+  private get ownDifficulty(): boolean {
+    const ride = this.recorder.ride;
+    if (this.routeRunning) {
+      return isRace(ride) || (!!ride?.zoneRide && ride.gearing === 'physical');
+    }
+    return this.zone !== undefined && this.settings.gearing === 'physical';
+  }
+
+  /** The rider's own difficulty, whatever a zone ride has set */
+  private get storedDifficulty(): number {
+    return this.zone !== undefined && this.settings.gearing === 'physical'
+      ? loadDifficulty()
+      : this.difficulty;
+  }
+
   /** What is known about a ride before it is loaded, for the reminders and the warning (FR-32) */
-  rideOutlook(u: Upcoming): Outlook {
+  rideOutlook(u: Upcoming, choice?: { zone: number; bike: BikeId }): Outlook {
     if (u.kind === 'workout') {
       return { name: u.resolved.name, seconds: totalSeconds(expandWorkout(u.resolved)) };
     }
@@ -622,10 +724,25 @@ export class Controller {
       const power = powerAt(valuesAt(a, Date.now()), u.seconds);
       return { name, route, difficulty: 100, seconds: u.seconds, power };
     }
-    const difficulty = this.difficulty;
-    const p = timeParams(this.settings, this.profile.threshold, loadEffort(), difficulty);
+    const zone = choice && this.zonePlan(route, choice.zone, choice.bike);
+    // once chosen, the difficulty in force: the rider may have changed it
+    const difficulty = !zone
+      ? this.storedDifficulty
+      : this.zone === undefined
+        ? zone.difficulty
+        : this.difficulty;
+    const own = timeParams(this.settings, this.profile.threshold, loadEffort(), difficulty);
+    const p = own && zone ? { ...own, power: zone.power } : own;
     const seconds = p && makeEstimator(p)(routeFacts(route)).seconds;
-    return { name, route, difficulty, seconds, power: p?.power, choose: true };
+    return {
+      name,
+      route,
+      difficulty,
+      seconds,
+      power: p?.power,
+      choose: true,
+      ...(zone ? { zone } : {}),
+    };
   }
 
   changeGradient(steps: number): void {
@@ -855,6 +972,7 @@ export class Controller {
     this.settings = s;
     this.state.settings = s;
     saveSettings(s);
+    this.applyZone();
     this.requestSend();
     this.emit();
   }
@@ -878,6 +996,7 @@ export class Controller {
     this.field = undefined;
     this.state.preset = undefined;
     this.state.bike = 'normal';
+    this.dropZone();
     if (this.workout) {
       this.clearWorkout();
       this.requestSend();
@@ -893,8 +1012,9 @@ export class Controller {
     const v = clampDifficulty(this.difficulty + steps * DIFFICULTY_STEP);
     if (v === this.difficulty) return;
     this.difficulty = v;
-    // a calibration race starts at 100 % and leaves the rider's preference alone
-    if (!this.routeRunning || !isRace(this.recorder.ride)) saveDifficulty(v);
+    // a calibration race starts at 100 % and leaves the rider's preference alone, as does the
+    // difficulty of a zone ride with physical gears (FR-39.4)
+    if (!this.ownDifficulty) saveDifficulty(v);
     const ride = this.recorder.ride;
     if (ride?.route && this.routeRunning) {
       ride.route.difficulty = v;
@@ -1560,8 +1680,8 @@ export class Controller {
   /** Read the ghost of the ride that is on: at Start the fastest time, after a reload the same one */
   private async loadGhost(ride: Ride): Promise<void> {
     const race = ride.route?.race;
-    // a race by time has no times to ride against
-    if (!race || ride.calibration) return;
+    // a race by time has no times to ride against, and a zone ride is not against the clock
+    if (!race || ride.calibration || ride.zoneRide) return;
     const resumed = race.ghost;
     try {
       const { ranked } = rankEntries(await this.races.list(race.course));
@@ -1715,6 +1835,7 @@ export class Controller {
     this.dropRace();
     this.state.preset = undefined;
     this.state.bike = 'normal';
+    this.dropZone();
     this.route = undefined;
     this.routeId = undefined;
     this.routeComplete = false;
@@ -2013,6 +2134,22 @@ export class Controller {
       this.position = undefined;
       this.routeComplete = false;
       this.routeMessage = false;
+      let zoneRide: RideZoneRide | undefined;
+      const plan =
+        this.route && this.zone !== undefined
+          ? this.zonePlan(this.route, this.zone, this.state.bike)
+          : undefined;
+      // set up with what is known now; a difficulty changed by the rider since stays
+      this.state.zoneTable = plan?.virtual?.table;
+      if (plan) {
+        const v = plan.virtual;
+        if (v) this.state.gear = v.gear;
+        zoneRide = {
+          ...plan.target,
+          ...(v ? { table: [...v.table] } : {}),
+          ...(v?.ownTable ? { ownTable: true as const } : {}),
+        };
+      }
       const rideRoute: RideRoute | undefined = this.route && {
         file: toRouteFile(this.route),
         difficulty: this.difficulty,
@@ -2025,9 +2162,17 @@ export class Controller {
       };
       const extra: Pick<
         Ride,
-        'ability' | 'standing' | 'calibration' | 'scored' | 'gearPreset' | 'bike' | 'omaRatio'
+        | 'ability'
+        | 'standing'
+        | 'calibration'
+        | 'scored'
+        | 'gearPreset'
+        | 'bike'
+        | 'omaRatio'
+        | 'zoneRide'
       > = {
         bike: this.state.bike,
+        zoneRide,
         ...(this.state.oneGear ? { omaRatio: this.state.omaRatio } : {}),
         ability: this.rideAbility(now),
         standing: this.profile.standing(now),
@@ -2051,6 +2196,7 @@ export class Controller {
       this.raceSeconds = 0;
       if (rideRoute) this.state.startModel(() => this.headwind);
       r.start(now, rideWorkout, rideRoute, extra);
+      this.zone = undefined;
       if (r.ride) void this.loadGhosts(r.ride);
       keepScreenOn(true);
       this.requestSend();
@@ -2084,7 +2230,8 @@ export class Controller {
     this.routeComplete = false;
     this.routeMessage = false;
     this.dropField();
-    if (isRace(ride)) this.difficulty = loadDifficulty();
+    this.dropZone();
+    if (isRace(ride) || ride?.zoneRide) this.difficulty = loadDifficulty();
     if (ride) {
       this.raiseAbility(ride);
       this.celebrate(ride);
@@ -2242,7 +2389,8 @@ export class Controller {
         this.route = parsed.value.route;
         this.routeId = undefined;
         this.difficulty = clampDifficulty(rr.difficulty);
-        if (!isRace(this.recovered)) saveDifficulty(this.difficulty);
+        const zonedReal = !!this.recovered.zoneRide && this.recovered.gearing === 'physical';
+        if (!isRace(this.recovered) && !zonedReal) saveDifficulty(this.difficulty);
         const last = (this.recovered.samples.at(-1)?.distance ?? 0) + roadNotRidden(rr);
         const timeUp = rr.race?.limit !== undefined && rr.race.seconds !== undefined;
         this.routeComplete = timeUp || (!rr.passing && last >= this.route.length);
@@ -2263,6 +2411,7 @@ export class Controller {
       }
     }
     this.state.preset = this.recovered.gearPreset;
+    this.state.zoneTable = this.recovered.zoneRide?.table;
     this.recorder.resumeRecovered(this.recovered);
     void this.loadGhosts(this.recovered);
     this.graphHistory.seed(this.recovered.samples, Date.now());

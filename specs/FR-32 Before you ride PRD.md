@@ -66,6 +66,8 @@ It opens on **Load ride** for a route, a race, or a workout, before any warm-up,
 
 A dialog with neither a warning nor a reminder is not shown. Nothing has to be ticked.
 
+For a route, the dialog also has a **Ride** section, with the choice of **Best effort** or a power zone. A zone ride replaces the gearing warning below ([FR-39](FR-39%20Zone%20rides%20PRD.md)).
+
 ### Expected time
 
 | Ride | Expected time |

@@ -188,6 +188,10 @@ Every recorded ride can raise it, from the best 3, 7, 12, and 20 minutes. A meas
 
 Below the lowest gear are three **bail-out gears**, B1 to B3 (87, 76, and 66 % of its resistance), for when you would stand on the road. With physical gears they are steps below your own gear. Route times, par, and scores come from your power and are not affected. The [PRD](specs/FR-32%20Before%20you%20ride%20PRD.md) has the rules.
 
+## Zone rides
+
+A route can be ridden to hold a power zone instead of for a time: choose **Zone** and Z1 to Z5 under **Ride** in the **Before you ride** dialog (it needs a threshold power). The ride view shows the zone beside your power with **Below**, **On target**, or **Above**, and there is no ghost. The app aims at 80 rpm on the steepest 500 m: with virtual gears it builds a gear table for that ride, with physical gears it lowers the difficulty for that ride, going by your bike's chainrings and cassette. Afterwards you see the share of the time below, in, and above the zone. The [PRD](specs/FR-39%20Zone%20rides%20PRD.md) has the rules.
+
 ## Virtual or physical gears
 
 - **Virtual gears** (default): the bike stays in one gear, usually a fixed cog, and the app shifts 24 virtual gears with the arrow keys or the on-screen buttons. Pick this when the bike's own shifting is worn or missing.
@@ -375,6 +379,7 @@ Out of scope so far: Zwift Click/Play controllers, Strava API upload, ANT+, iOS,
 - [Ride history graphs PRD](specs/FR-09%20Ride%20history%20graphs%20PRD.md): the rolling graphs behind the tiles
 - [Structured workouts PRD](specs/FR-10%20Structured%20workouts%20PRD.md): workout format, ERG, parameters, laps
 - [Route races PRD](specs/FR-25%20Route%20races%20PRD.md): the times of a route, and the ghost
+- [Zone rides PRD](specs/FR-39%20Zone%20rides%20PRD.md): a route in a power zone
 
 ## Licence
 

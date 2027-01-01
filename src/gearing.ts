@@ -19,6 +19,15 @@ export const CHAINRINGS = { '53/39': [53, 39], '50/34': [50, 34], '46/30': [46, 
 export const CASSETTES = { '11-28': [11, 28], '11-34': [11, 34], '10-32': [10, 32] } as const;
 export type Chainrings = keyof typeof CHAINRINGS;
 export type Cassette = keyof typeof CASSETTES;
+/** The cassettes of a bike with physical gears (FR-39.5) */
+export const BIKE_CASSETTES = {
+  '11-28': [11, 28],
+  '11-30': [11, 30],
+  '11-32': [11, 32],
+  '11-34': [11, 34],
+  '10-32': [10, 32],
+} as const;
+export type BikeCassette = keyof typeof BIKE_CASSETTES;
 /** `default`, or chainrings and cassette, e.g. `50/34 11-34` */
 export type GearPreset = 'default' | `${Chainrings} ${Cassette}`;
 

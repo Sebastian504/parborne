@@ -74,6 +74,8 @@ Each figure is a large value over a small label. A figure with no value is left 
 
 Normalized power and TSS need what the ride summary needs (30 s of power; TSS also needs an FTP), and are left out without them. Heart rate and cadence are left out without a strap or sensor. With virtual gears, speed and distance are virtual, as in the ride; with physical gears they are the trainer's.
 
+The card of a [zone ride](FR-39%20Zone%20rides%20PRD.md) shows the share of the time in the zone ("72 % in Z2") in place of the average speed, and names the target under the date, with a square in the zone's colour ("Zone ride Z2 · 139–188 W").
+
 When the route's difficulty was below 100 %, the card says so in one short line under the profile ("Difficulty 80 %"), because the gradients were gentler than the road.
 
 ### Drawing

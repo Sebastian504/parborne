@@ -321,6 +321,7 @@ const ride: Full<Ride> = {
   bike: 'normal',
   omaRatio: 1,
   gearing: 'physical',
+  zoneRide: { zone: 2, low: 1, high: 2, table: [1], ownTable: true },
 };
 
 const raceEntry: Full<RaceEntry> = {
@@ -333,6 +334,7 @@ const raceEntry: Full<RaceEntry> = {
   heartRate: 1,
   trainers: [],
   trace: [],
+  zone: 2,
   ...setup,
 };
 

@@ -19,6 +19,7 @@ import { RaceResult } from './RaceTimes';
 import { RideUpload, UploadContext } from './RideUpload';
 import { ScoreResult } from './Board';
 import { ZoneBars } from './ZoneBars';
+import { ZoneRideResult } from './ZoneRideResult';
 import { clock, rideTitle } from './format';
 import { backdrop } from './backdrop';
 import { raceOnly } from '../race';
@@ -132,6 +133,7 @@ export function PostRideDialog(props: {
         ) : (
           !ride.calibration && <RaceResult c={c} ride={ride} />
         )}
+        <ZoneRideResult ride={ride} />
         <div class="row start ride-actions">
           <button onClick={() => c.exportRide(ride)}>Download .fit only</button>
           {png && filename && (

@@ -2,7 +2,7 @@ import type { Standing } from './progress';
 import type { BikeId } from './bikes';
 import type { FieldSize } from './fieldLayout';
 import { defaultFields, type FieldPref } from './fields';
-import type { GearPreset } from './gearing';
+import type { BikeCassette, Chainrings, GearPreset } from './gearing';
 import type { RouteFile } from './route';
 import type { ParamValues, ResolvedWorkout } from './workout';
 import { DEFAULT_ZONES, type RideZones, type ZoneBounds } from './zones';
@@ -79,6 +79,11 @@ export interface Settings {
   zones: ZoneBounds;
   /** The next target on the home screen (FR-35.4) */
   nextTarget: boolean;
+  /** The zone of the last zone ride, preselected for the next (FR-39.1) */
+  rideZone: number;
+  /** The gears of a bike with physical gears (FR-39.5) */
+  bikeChainrings: Chainrings;
+  bikeCassette: BikeCassette;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -103,6 +108,9 @@ export const DEFAULT_SETTINGS: Settings = {
   hideEmptyFields: true,
   zones: DEFAULT_ZONES,
   nextTarget: true,
+  rideZone: 2,
+  bikeChainrings: '50/34',
+  bikeCassette: '11-28',
 };
 
 export interface TimerEvent {
@@ -252,6 +260,25 @@ export interface Ride {
   omaRatio?: number;
   /** Only set for physical gears; absent means virtual gears */
   gearing?: 'physical';
+  /** Set for a zone ride (FR-39.8) */
+  zoneRide?: RideZoneRide;
+}
+
+/** A power zone to hold, in watts */
+export interface ZoneTarget {
+  /** 1 to 5 */
+  zone: number;
+  /** The first watt of the zone; absent for Z1 */
+  low?: number;
+  /** The last */
+  high: number;
+}
+
+export interface RideZoneRide extends ZoneTarget {
+  /** Virtual gears: the gear table of the ride */
+  table?: number[];
+  /** The table was made for this ride, in place of the rider's */
+  ownTable?: true;
 }
 
 export interface RideAbility {

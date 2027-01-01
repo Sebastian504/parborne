@@ -58,7 +58,14 @@ export class Recorder {
     route?: RideRoute,
     extra?: Pick<
       Ride,
-      'ability' | 'standing' | 'calibration' | 'scored' | 'gearPreset' | 'bike' | 'omaRatio'
+      | 'ability'
+      | 'standing'
+      | 'calibration'
+      | 'scored'
+      | 'gearPreset'
+      | 'bike'
+      | 'omaRatio'
+      | 'zoneRide'
     >,
   ): void {
     if (this.status === 'running' || this.status === 'paused') return;
@@ -77,6 +84,7 @@ export class Recorder {
       ...(extra?.scored ? { scored: extra.scored } : {}),
       ...(extra?.gearPreset ? { gearPreset: extra.gearPreset } : {}),
       bike: extra?.bike ?? 'normal',
+      ...(extra?.zoneRide ? { zoneRide: extra.zoneRide } : {}),
       ...(extra?.omaRatio !== undefined ? { omaRatio: extra.omaRatio } : {}),
       ...(this.getZones ? { zones: this.getZones() } : {}),
       ...(this.getSettings().gearing === 'physical' ? { gearing: 'physical' as const } : {}),

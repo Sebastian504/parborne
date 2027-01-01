@@ -34,6 +34,8 @@ export interface RaceEntry {
   crr: number;
   /** Route position in whole metres for every second of race time, from second 0 */
   trace: number[];
+  /** The zone of a zone ride (FR-39.7) */
+  zone?: number;
 }
 
 // ---- course (FR-25.1) ----
@@ -180,6 +182,7 @@ export function entryOf(p: RaceProgress, ride: Ride): RaceEntry {
     ...(p.heartS > 0 ? { heartRate: Math.round(p.beats / p.heartS) } : {}),
     trainers: [...p.trainers],
     ...p.setup!,
+    ...(ride.zoneRide ? { zone: ride.zoneRide.zone } : {}),
     trace: [...p.trace],
   };
 }

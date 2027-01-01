@@ -120,6 +120,23 @@ The expected time is par in a race, 3 or 12 minutes in a calibration race, the e
 
 The dialog also warns when a route or race has a climb that is hard to turn: under 60 rpm on its steepest 500 m at your power for the ride. With virtual gears, **Easier gearing** may offer an easier gear table for this ride only; your setting stays. With physical gears, it says which cassette you would need. A free ride has no dialog.
 
+A route ride can also be a [zone ride](#zone-rides), which you choose in this dialog.
+
+### Zone rides
+
+A route ride normally has one aim: to be faster than before. As a **zone ride** it is a training ride: you hold a power zone from start to finish, and the app sets up the gearing so that you can do so on the climbs too.
+
+**Choosing.** In the **Before you ride** dialog of a route, under **Ride**, take **Zone** and one of Z1 to Z5 of your [power zones](#zones). **Best effort** is chosen every time the dialog opens. A zone ride needs a threshold power (an estimated one will do), and cannot be ridden on the omafiets, in a race, or in a workout. The expected time and the reminders follow your choice.
+
+**Gearing.** The app plans with the middle of the zone (90 % of the upper boundary for Z1) and aims at 80 rpm on the steepest 500 m.
+
+- **Virtual gears:** if your lowest gear is too hard for that, the app sets up 24 gears for this ride only. Descents are slower if the highest gear is easier than usual. Your setting stays.
+- **Physical gears:** the app cannot change your cassette, so it lowers the [difficulty](#routes) for this ride, which also flattens descents and shortens the time. Tell it the chainrings and cassette of your bike, in the dialog or under **☰ → Settings → Gearing**. If even 10 % is not enough, use the bail-out gears. A change of difficulty, by the app or by you, does not stay for later rides.
+
+**During the ride** the zone and its watts stand beside your power, with **Below**, **On target**, or **Above**, judged on the last 3 seconds. There is no ghost, and the zone cannot be changed.
+
+**After the ride** you see how the time was split, such as **72 % in Z2 · 18 % below · 10 % above**. A zone ride that [counts](#racing-your-own-times) (which with physical gears means at 100 % difficulty) goes into the route’s table, marked with its zone. No rank is given. The ride picture names the zone and shows your share of time in it in place of the average speed.
+
 ### Bikes
 
 **Load ride** on a route or a scored race also asks which bike you take. The **normal** bike is chosen every time; the **ⓘ** beside each shows what it is like, with its weight, drag (CdA), and rolling resistance (crr):

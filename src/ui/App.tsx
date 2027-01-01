@@ -11,13 +11,16 @@ import { FieldsDialog } from './FieldsDialog';
 import { RideTiles, useFit } from './RideTiles';
 import { ZonesDialog } from './ZonesDialog';
 import { powerZone } from '../zones';
+import { OFFERED_ZONES, zoneTarget, zoneWatts } from '../zoneRide';
 import { CalibrationPanel } from './CalibrationPanel';
 import { TrainerTestPanel } from './TrainerTestPanel';
 import { Accounts, serverConfig } from '../account';
 import { mockFieldSource } from '../mockField';
 import { AboutDialog } from './AboutDialog';
 import { gearName, nearestGear } from '../omafiets';
-import { BeforeRide, beforeRide, type BeforeRideContent } from './BeforeRide';
+import { BeforeRide, beforeRide, type RideChoice } from './BeforeRide';
+import { ZoneRideResult } from './ZoneRideResult';
+import type { BikeId } from '../bikes';
 import { AccountDialog } from './AccountDialog';
 import { BackupDialog } from './BackupDialog';
 import { HistoryPanel } from './HistoryPanel';
@@ -247,7 +250,6 @@ export function App({
   const [picker, setPicker] = useState<'workout' | 'route' | 'race'>();
   /** The dialog before a ride, and what **Continue** does (FR-32.1) */
   const [before, setBefore] = useState<{
-    content: BeforeRideContent;
     ride: Upcoming;
     go: () => void;
     /** What **Back** undoes; a picker stays open behind the dialog and needs nothing */
@@ -328,8 +330,25 @@ export function App({
     setPrepared(true);
     setPicker(undefined);
   };
-  const beforeContent = (ride: Upcoming) =>
-    beforeRide(c.rideOutlook(ride), c.settings, battery.current?.charging);
+  const beforeContent = (ride: Upcoming, choice?: { zone: number; bike: BikeId }) =>
+    beforeRide(c.rideOutlook(ride, choice), c.settings, battery.current?.charging);
+  /** Zone rides: on a route, not a race, and with a threshold power (FR-39.1) */
+  const rideChoice = (ride: Upcoming): RideChoice | undefined => {
+    const threshold = c.profile.threshold;
+    if (ride.kind !== 'route' || !threshold) return undefined;
+    const s = c.settings;
+    return {
+      zones: Array.from({ length: OFFERED_ZONES }, (_, i) =>
+        zoneTarget(i + 1, threshold, s.zones.power),
+      ),
+      zone: s.rideZone,
+      ...(s.gearing === 'physical'
+        ? { gears: { chainrings: s.bikeChainrings, cassette: s.bikeCassette } }
+        : {}),
+      onGears: (bikeChainrings, bikeCassette) =>
+        c.updateSettings({ ...c.settings, bikeChainrings, bikeCassette }),
+    };
+  };
   /** Before the warm-up of the first race: the keys once more, then `start` (FR-31) */
   const afterKeys = (ride: Upcoming, start: () => void) => {
     const race = ride.kind === 'calibration' || ride.kind === 'scored';
@@ -339,8 +358,7 @@ export function App({
   /** **Load ride**: first what to have ready, if there is anything to say */
   const load = (ride: Upcoming, go: () => void) => {
     // no reminders during a ride
-    const content = rideOn ? undefined : beforeContent(ride);
-    if (content) setBefore({ content, ride, go });
+    if (!rideOn && beforeContent(ride)) setBefore({ ride, go });
     else afterKeys(ride, go);
   };
   /** Back from the ready card: home, with nothing chosen */
@@ -497,8 +515,7 @@ export function App({
     const ride: Upcoming | undefined = c.workout
       ? { kind: 'workout', resolved: c.workout.resolved }
       : c.route && { kind: 'route', route: c.route };
-    const content = ride && beforeContent(ride);
-    if (ride && content) setBefore({ content, ride, go: () => undefined, back: cancelReady });
+    if (ride && beforeContent(ride)) setBefore({ ride, go: () => undefined, back: cancelReady });
   }, [linkNotice]);
   const live = c.state.snapshot();
   const rec = c.recorder;
@@ -735,6 +752,7 @@ export function App({
                 ) : (
                   c.recorder.ride && <RaceResult c={c} ride={c.recorder.ride} />
                 )}
+                {c.recorder.ride && <ZoneRideResult ride={c.recorder.ride} />}
               </div>
               <span class="row">
                 <button onClick={stop}>Stop ride</button>
@@ -837,8 +855,18 @@ export function App({
                     ? 'You are not riding yet. The clock starts when you press Start.'
                     : 'You are not riding yet.'}
                 </span>
-                {c.route && !c.race && <RouteEstimate c={c} route={c.route} />}
-                {c.route && !c.race && <BestTime c={c} route={c.route} />}
+                {c.readyZone?.zone ? (
+                  // a zone ride is not against the best time (FR-39.7)
+                  <span>
+                    Zone {c.readyZone.zone.target.zone} · {zoneWatts(c.readyZone.zone.target)}
+                    {c.readyZone.seconds !== undefined && ` · ${formatTime(c.readyZone.seconds)}`}
+                  </span>
+                ) : (
+                  <>
+                    {c.route && !c.race && <RouteEstimate c={c} route={c.route} />}
+                    {c.route && !c.race && <BestTime c={c} route={c.route} />}
+                  </>
+                )}
                 {c.status.trainer === 'disconnected' && (
                   <NoTrainer onConnect={() => void c.connect('trainer')} />
                 )}
@@ -1079,17 +1107,22 @@ export function App({
 
           {before && (
             <BeforeRide
-              content={before.content}
+              content={(choice) => beforeContent(before.ride, choice)!}
+              ride={rideChoice(before.ride)}
               onBack={() => {
                 setBefore(undefined);
                 before.back?.();
               }}
-              onContinue={(preset, bike) => {
+              onContinue={(preset, bike, zone) => {
                 setBefore(undefined);
                 afterKeys(before.ride, () => {
                   before.go();
                   if (preset) c.useGearPreset(preset);
                   if (bike && bike !== 'normal') c.useBike(bike);
+                  if (zone !== undefined) {
+                    c.updateSettings({ ...c.settings, rideZone: zone });
+                    c.useZone(zone);
+                  }
                 });
               }}
             />

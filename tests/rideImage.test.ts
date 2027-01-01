@@ -331,4 +331,19 @@ describe('ride card', () => {
     const svg = buildRideCard(workoutRide({ n: 400 }), { ftp: 250 })!;
     expect(svg).not.toContain('250 W');
   });
+
+  it('names the target of a zone ride, and shows the share in place of the speed', () => {
+    const zoneRide = { zone: 2, low: 139, high: 188 };
+    const r = routeRide({ zoneRide });
+    r.samples.forEach((s, i) => (s.power = i % 4 ? 160 : 250));
+    const figures = cardFigures(r, 'route');
+    expect(figures.map((f) => f.label)).not.toContain('Speed km/h');
+    expect(figures.find((f) => f.label === 'in Z2')).toMatchObject({
+      value: '75 %',
+      plain: '75 % in Z2',
+    });
+    const svg = buildRideCard(r)!;
+    expect(texts(svg).map((t) => t.body)).toContain('Zone ride Z2 · 139–188 W');
+    expect(buildRideCard(routeRide())).not.toContain('Zone ride');
+  });
 });

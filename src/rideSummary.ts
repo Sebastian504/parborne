@@ -1,6 +1,7 @@
 import { BIKES, LEGACY_BIKE } from './bikes';
 import { boundaries, timeInZone, type RideZones } from './zones';
 import { climbOf, fileBase, jumpsOf, totals } from './fit';
+import { zoneShares } from './zoneRide';
 
 export { fileBase };
 import { whyNotCounted, raceOnly } from './race';
@@ -61,13 +62,29 @@ export interface SummaryOptions {
   ftp?: number;
 }
 
-/** The race time and rank, or why the ride did not count (FR-25.7) */
-function raceSummary(rr: RideRoute) {
+/** The zone of a zone ride, and how well it was held (FR-39.8) */
+function zoneRideSummary({ zoneRide, samples }: Ride) {
+  if (!zoneRide) return undefined;
+  const s = zoneShares(samples, zoneRide);
+  return {
+    zone: zoneRide.zone,
+    ...(zoneRide.low !== undefined ? { fromW: zoneRide.low } : {}),
+    toW: zoneRide.high,
+    ...(s ? { percentBelow: s.below, percentIn: s.on, percentAbove: s.above } : {}),
+  };
+}
+
+/**
+ * The race time and rank, or why the ride did not count (FR-25.7). A zone ride announces no rank
+ * (FR-39.7).
+ */
+function raceSummary(rr: RideRoute, ranked: boolean) {
   // a ride from before route races has neither
   if (!rr.race) return {};
   const why = whyNotCounted(rr);
   if (why) return { race: { counted: false, reason: why } };
-  return { race: { counted: true, timeSeconds: rr.race.seconds, rank: rr.race.rank } };
+  const rank = ranked ? rr.race.rank : undefined;
+  return { race: { counted: true, timeSeconds: rr.race.seconds, rank } };
 }
 
 /** Par, score, and rank of a race, or why there is none (FR-29.8) */
@@ -183,7 +200,7 @@ export function summarizeRide(full: Ride, settings: Settings, opts: SummaryOptio
       ascentRiddenM: Math.round(gain),
       endAltitudeM: r1(ride.samples.findLast((s) => s.altitude !== undefined)?.altitude),
       ...(t.neutralSec ? { neutralSeconds: t.neutralSec } : {}),
-      ...raceSummary(ride.route),
+      ...raceSummary(ride.route, !ride.zoneRide),
       ...scoreSummary(ride),
     };
   }
@@ -210,6 +227,7 @@ export function summarizeRide(full: Ride, settings: Settings, opts: SummaryOptio
     heartRate: stat(t.heartRate),
     workout,
     route,
+    zoneRide: zoneRideSummary(ride),
     ftpUsedW: ftp,
     zones: ride.zones && zoneSummary(ride, ride.zones),
     setup: {
@@ -219,7 +237,11 @@ export function summarizeRide(full: Ride, settings: Settings, opts: SummaryOptio
         : {
             chainringTeeth: settings.chainring,
             cogTeeth: settings.cog,
-            gearPreset: ride.gearPreset ?? settings.gearPreset,
+            // a zone ride may have had a table of its own (FR-39.8)
+            ...(ride.zoneRide?.ownTable
+              ? {}
+              : { gearPreset: ride.gearPreset ?? settings.gearPreset }),
+            ...(ride.zoneRide?.table ? { gearTable: ride.zoneRide.table } : {}),
           }),
       riderMassKg: settings.riderMass,
       // rides from before bike types were on the old standard (FR-34.9)

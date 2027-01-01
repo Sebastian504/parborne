@@ -1,6 +1,6 @@
 import { FIELD_SIZES } from './fieldLayout';
 import { normalizeFields } from './fields';
-import { isGearPreset } from './gearing';
+import { BIKE_CASSETTES, CHAINRINGS, isGearPreset } from './gearing';
 import { DEFAULT_SETTINGS, HISTORY_WINDOWS_MIN, type Settings } from './types';
 import { isMaxHr, normalizeZones } from './zones';
 
@@ -27,6 +27,14 @@ export function loadSettings(): Settings {
     delete (s as unknown as Record<string, unknown>).bestGhost;
     if (s.gearing !== 'virtual' && s.gearing !== 'physical') s.gearing = DEFAULT_SETTINGS.gearing;
     if (!isGearPreset(s.gearPreset)) s.gearPreset = DEFAULT_SETTINGS.gearPreset;
+    // only Z1 to Z5 are offered
+    if (![1, 2, 3, 4, 5].includes(s.rideZone)) s.rideZone = DEFAULT_SETTINGS.rideZone;
+    if (!Object.hasOwn(CHAINRINGS, s.bikeChainrings)) {
+      s.bikeChainrings = DEFAULT_SETTINGS.bikeChainrings;
+    }
+    if (!Object.hasOwn(BIKE_CASSETTES, s.bikeCassette)) {
+      s.bikeCassette = DEFAULT_SETTINGS.bikeCassette;
+    }
     return s;
   } catch {
     return { ...DEFAULT_SETTINGS };

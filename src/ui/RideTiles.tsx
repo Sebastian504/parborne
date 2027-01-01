@@ -16,6 +16,7 @@ import {
   type Outlook,
 } from '../rideFigures';
 import { hrZone, powerZone } from '../zones';
+import { zoneLabel } from '../zoneRide';
 import { clock, dash, km, kmh, num } from './format';
 import { HistoryGraph } from './HistoryGraph';
 import { Tile } from './Tile';
@@ -26,6 +27,8 @@ export interface Fit {
   shown: FieldId[];
   wanted: FieldId[];
 }
+
+const ZONE_STATE = { below: 'Below', on: 'On target', above: 'Above' };
 
 const SMALL_SCREEN = '(max-width: 500px), (max-height: 640px)';
 const PORTRAIT = '(orientation: portrait)';
@@ -293,6 +296,12 @@ export function RideTiles({
     }
   };
 
+  const held = c.zoneNow;
+  const band = held && {
+    label: zoneLabel(held.target),
+    state: held.state ? ZONE_STATE[held.state] : dash,
+  };
+
   const tile = (id: FieldId, big = false) => (
     <Tile
       key={id}
@@ -310,6 +319,7 @@ export function RideTiles({
             }
           : undefined
       }
+      band={id === FIXED_FIELD ? band : undefined}
       graph={graph(id)}
       zone={scale(id)}
     />
