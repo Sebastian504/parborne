@@ -305,7 +305,10 @@ export function RaceResult({ c, ride }: { c: Controller; ride: Ride }) {
           race.rank !== undefined &&
           ` · ${ordinal(race.rank)} at the finish, deleted since`}
       </p>
-      <Table c={c} entries={entries} highlight={ride.id} outside={outside} />
+      {/* a first time would only repeat the figures above */}
+      {!(stored && entries.length === 1) && (
+        <Table c={c} entries={entries} highlight={ride.id} outside={outside} />
+      )}
     </div>
   );
 }

@@ -58,6 +58,12 @@ async function row(name: string, watts: number, mine = false): Promise<FieldRow>
 async function settle() {
   for (let i = 0; i < 20; i++) await new Promise((res) => setImmediate(res));
 }
+/** Waits for that I/O, however long the machine takes; the test's own expectation says if not */
+async function until(done: () => boolean) {
+  const end = performance.now() + 4000;
+  while (!done() && performance.now() < end) await new Promise((res) => setImmediate(res));
+}
+const fieldReady = (c: Controller) => until(() => c.raceNow?.field === 'ready');
 async function run(s: number) {
   await settle();
   await vi.advanceTimersByTimeAsync(s * 1000);
@@ -113,6 +119,7 @@ describe('rival ghosts', () => {
     const { c } = await rig(s);
     start(c);
     expect(s.field).toHaveBeenCalledTimes(1);
+    await fieldReady(c);
     await run(5);
     expect(c.raceNow!.ahead).toBeUndefined();
     expect(c.raceNow!.behind).toBeUndefined();
@@ -138,6 +145,7 @@ describe('rival ghosts', () => {
   it('switches each ghost off by itself, and all with Ghost', async () => {
     const { c } = await rig(source(await field()));
     start(c);
+    await fieldReady(c);
     await run(30);
     c.updateSettings({ ...c.settings, aheadGhost: false, parGhost: false });
     expect(c.raceNow!.ahead).toBeUndefined();
@@ -158,6 +166,7 @@ describe('rival ghosts', () => {
     expect(c.raceNow).toMatchObject({ field: 'loading' });
     expect(c.raceNow!.par).toBeDefined();
     arrive(await field());
+    await fieldReady(c);
     await run(1);
     expect(c.raceNow).toMatchObject({ field: 'ready', of: 3 });
     c.dispose();
@@ -179,12 +188,14 @@ describe('rival ghosts', () => {
     const s = source(await field());
     const { c, make, store } = await rig(s);
     start(c);
+    await fieldReady(c);
     await run(30);
     c.dispose();
     const next = make();
     await run(1);
     next.recovered = await store.loadInProgress();
     next.resumeRecovered();
+    await fieldReady(next);
     await run(30);
     expect(s.field).toHaveBeenCalledTimes(1);
     expect(next.raceNow).toMatchObject({ field: 'ready', of: 3 });
